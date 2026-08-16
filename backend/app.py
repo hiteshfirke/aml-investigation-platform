@@ -22,94 +22,61 @@ app.add_middleware(
 )
 
 
-def list_simulation_dirs() -> List[str]:
-    if not OUTPUTS_DIR.exists():
-        return []
-    return sorted([p.name for p in OUTPUTS_DIR.iterdir() if p.is_dir() and p.name.startswith("SIM_")])
+from backend.services import report_service, transaction_service, population_service
 
 
 @app.get("/api/simulations")
 def get_simulations():
-    sims = list_simulation_dirs()
+    sims = report_service.list_simulations()
     return JSONResponse({"simulations": sims})
 
 
 @app.get("/api/simulations/{sim_id}/report")
 def get_simulation_report(sim_id: str):
-    sim_dir = OUTPUTS_DIR / sim_id
-    if not sim_dir.exists() or not sim_dir.is_dir():
-        raise HTTPException(status_code=404, detail="simulation not found")
-    report_path = sim_dir / "simulation_report.json"
-    if not report_path.exists():
-        raise HTTPException(status_code=404, detail="simulation_report.json not found")
-    with report_path.open("r", encoding="utf-8") as f:
-        data = json.load(f)
-    return JSONResponse(data)
+    try:
+        data = report_service.get_simulation_report(sim_id)
+        return JSONResponse(data)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.get("/api/simulations/{sim_id}/transactions")
 def get_transactions(sim_id: str, limit: int = Query(100, ge=1, le=5000), offset: int = Query(0, ge=0)):
-    sim_dir = OUTPUTS_DIR / sim_id
-    if not sim_dir.exists() or not sim_dir.is_dir():
-        raise HTTPException(status_code=404, detail="simulation not found")
-    csv_path = sim_dir / "transactions.csv"
-    if not csv_path.exists():
-        raise HTTPException(status_code=404, detail="transactions.csv not found")
-
-    results: List[Dict[str, Any]] = []
     try:
-        with csv_path.open("r", encoding="utf-8") as fh:
-            reader = csv.DictReader(fh)
-            # skip offset
-            for _ in range(offset):
-                try:
-                    next(reader)
-                except StopIteration:
-                    break
-            for i, row in enumerate(reader):
-                if i >= limit:
-                    break
-                results.append(row)
+        data = transaction_service.get_transactions(sim_id, limit=limit, offset=offset)
+        return JSONResponse(data)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"error reading CSV: {e}")
-
-    return JSONResponse({"count": len(results), "rows": results})
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.get("/api/simulations/{sim_id}/transactions/stream")
 def stream_transactions_head(sim_id: str, rows: int = Query(100, ge=1, le=10000)):
-    # Convenience endpoint that returns the first N rows (like head)
-    return get_transactions(sim_id, limit=rows, offset=0)
+    try:
+        data = transaction_service.stream_transactions_head(sim_id, rows=rows)
+        return JSONResponse(data)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.get("/api/simulations/{sim_id}/customers")
 def get_customers(sim_id: str, limit: int = Query(200, ge=1, le=2000), offset: int = Query(0, ge=0)):
-    sim_dir = OUTPUTS_DIR / sim_id
-    if not sim_dir.exists() or not sim_dir.is_dir():
-        raise HTTPException(status_code=404, detail="simulation not found")
-    csv_path = sim_dir / "customers.csv"
-    if not csv_path.exists():
-        raise HTTPException(status_code=404, detail="customers.csv not found")
-
-    results: List[Dict[str, Any]] = []
     try:
-        with csv_path.open("r", encoding="utf-8") as fh:
-            reader = csv.DictReader(fh)
-            for _ in range(offset):
-                try:
-                    next(reader)
-                except StopIteration:
-                    break
-            for i, row in enumerate(reader):
-                if i >= limit:
-                    break
-                results.append(row)
+        data = population_service.get_customers(sim_id, limit=limit, offset=offset)
+        return JSONResponse(data)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"error reading CSV: {e}")
-
-    return JSONResponse({"count": len(results), "rows": results})
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.get("/api/health")
 def health():
-    return JSONResponse({"status": "ok", "outputs_dir": str(OUTPUTS_DIR), "available_simulations": list_simulation_dirs()})
+    # Lightweight health that uses the service layer
+    sims = report_service.list_simulations()
+    return JSONResponse({"status": "ok", "outputs_dir": str(OUTPUTS_DIR), "available_simulations": sims})
