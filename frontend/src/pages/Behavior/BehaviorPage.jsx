@@ -4,6 +4,8 @@ import DeviceDistribution from './DeviceDistribution'
 import BeneficiaryGrowth from './BeneficiaryGrowth'
 import CustomerComparison from './CustomerComparison'
 
+const API_BASE = '/api'
+
 export default function BehaviorPage() {
   const [hourly, setHourly] = useState(null)
   const [devices, setDevices] = useState(null)
@@ -11,10 +13,54 @@ export default function BehaviorPage() {
   const [comparison, setComparison] = useState(null)
 
   useEffect(() => {
-    fetch('/behavior_hourly.json').then((r) => r.json()).then(setHourly).catch(() => {})
-    fetch('/behavior_device_distribution.json').then((r) => r.json()).then(setDevices).catch(() => {})
-    fetch('/behavior_beneficiary_growth.json').then((r) => r.json()).then(setBeneficiaries).catch(() => {})
-    fetch('/behavior_customer_comparison.json').then((r) => r.json()).then(setComparison).catch(() => {})
+    const loadHourly = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/behavior/hourly`)
+        if (!res.ok) throw new Error('hourly api unavailable')
+        setHourly(await res.json())
+      } catch {
+        const fallback = await fetch('/behavior_hourly.json').then((r) => r.json())
+        setHourly(fallback)
+      }
+    }
+
+    const loadDevices = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/behavior/device-distribution`)
+        if (!res.ok) throw new Error('device api unavailable')
+        setDevices(await res.json())
+      } catch {
+        const fallback = await fetch('/behavior_device_distribution.json').then((r) => r.json())
+        setDevices(fallback)
+      }
+    }
+
+    const loadBeneficiaries = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/behavior/beneficiary-growth`)
+        if (!res.ok) throw new Error('beneficiary api unavailable')
+        setBeneficiaries(await res.json())
+      } catch {
+        const fallback = await fetch('/behavior_beneficiary_growth.json').then((r) => r.json())
+        setBeneficiaries(fallback)
+      }
+    }
+
+    const loadComparison = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/behavior/customer-comparison?groupA=students&groupB=employees`)
+        if (!res.ok) throw new Error('comparison api unavailable')
+        setComparison(await res.json())
+      } catch {
+        const fallback = await fetch('/behavior_customer_comparison.json').then((r) => r.json())
+        setComparison(fallback)
+      }
+    }
+
+    loadHourly()
+    loadDevices()
+    loadBeneficiaries()
+    loadComparison()
   }, [])
 
   return (

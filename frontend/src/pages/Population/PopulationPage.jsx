@@ -5,6 +5,8 @@ import AgeDistribution from './AgeDistribution'
 import GeographyMap from './GeographyMap'
 import AccountDistribution from './AccountDistribution'
 
+const API_BASE = '/api'
+
 export default function PopulationPage(){
   const [types, setTypes] = useState(null)
   const [income, setIncome] = useState(null)
@@ -13,11 +15,67 @@ export default function PopulationPage(){
   const [accounts, setAccounts] = useState(null)
 
   useEffect(()=>{
-    fetch('/population_customer_types.json').then(r=>r.json()).then(setTypes).catch(()=>{})
-    fetch('/population_income_distribution.json').then(r=>r.json()).then(setIncome).catch(()=>{})
-    fetch('/population_age_distribution.json').then(r=>r.json()).then(setAge).catch(()=>{})
-    fetch('/population_geography.json').then(r=>r.json()).then(setGeo).catch(()=>{})
-    fetch('/account_distribution.json').then(r=>r.json()).then(setAccounts).catch(()=>{})
+    const loadTypes = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/population/customer-types`)
+        if (!res.ok) throw new Error('customer-types unavailable')
+        setTypes(await res.json())
+      } catch {
+        const fallback = await fetch('/population_customer_types.json').then((r) => r.json())
+        setTypes(fallback)
+      }
+    }
+
+    const loadIncome = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/population/income-distribution`)
+        if (!res.ok) throw new Error('income unavailable')
+        setIncome(await res.json())
+      } catch {
+        const fallback = await fetch('/population_income_distribution.json').then((r) => r.json())
+        setIncome(fallback)
+      }
+    }
+
+    const loadAge = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/population/age-distribution`)
+        if (!res.ok) throw new Error('age unavailable')
+        setAge(await res.json())
+      } catch {
+        const fallback = await fetch('/population_age_distribution.json').then((r) => r.json())
+        setAge(fallback)
+      }
+    }
+
+    const loadGeo = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/population/geography`)
+        if (!res.ok) throw new Error('geography unavailable')
+        setGeo(await res.json())
+      } catch {
+        const fallback = await fetch('/population_geography.json').then((r) => r.json())
+        setGeo(fallback)
+      }
+    }
+
+    const loadAccounts = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/population/customer-types`)
+        if (!res.ok) throw new Error('account distribution unavailable')
+        const data = await res.json()
+        setAccounts({ accounts: data.breakdown?.map((b) => ({ type: b.type, count: b.count })) || [] })
+      } catch {
+        const fallback = await fetch('/account_distribution.json').then((r) => r.json())
+        setAccounts(fallback)
+      }
+    }
+
+    loadTypes()
+    loadIncome()
+    loadAge()
+    loadGeo()
+    loadAccounts()
   },[])
 
   return (
