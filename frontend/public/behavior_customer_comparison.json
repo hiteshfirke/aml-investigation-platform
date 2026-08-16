@@ -1,0 +1,5 @@
+{
+  "groupA": {"name":"students","avg_tx_per_month": 3.8, "avg_amount": 4200},
+  "groupB": {"name":"employees","avg_tx_per_month": 7.2, "avg_amount": 12500},
+  "comparison": {"diff_tx_per_month": -3.4, "diff_avg_amount": -8300}
+}

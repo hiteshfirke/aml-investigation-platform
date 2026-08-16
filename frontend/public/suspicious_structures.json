@@ -1,0 +1,7 @@
+{
+  "structures": [
+    {"type":"Money Mule","accounts":18,"shared_devices":4,"example":"ACC_10928"},
+    {"type":"Circular Transfers","accounts":7,"total_transferred":1800000,"example":"ACC_10928"},
+    {"type":"Shell Companies","companies":4,"shared_directors":2,"example":"COM_77"}
+  ]
+}

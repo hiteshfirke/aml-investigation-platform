@@ -1,0 +1,11 @@
+{
+  "count": 6,
+  "rows": [
+    {"transaction_id":"TX_0001","sender_account_id":"ACC_10291","receiver_account_id":"ACC_77182","amount":485000.0,"currency":"INR","transaction_type":"IMPS","channel":"Internet Banking","sender_country":"IN","receiver_country":"AE","timestamp":"2026-07-17T09:15:00Z","risk":91,"device_id":"DEV_118","ip":"103.45.22.11","beneficiary_id":"BEN_0091"},
+    {"transaction_id":"TX_0002","sender_account_id":"ACC_20011","receiver_account_id":"ACC_33112","amount":4500.0,"currency":"INR","transaction_type":"UPI","channel":"Mobile Banking","sender_country":"IN","receiver_country":"IN","timestamp":"2026-07-17T10:12:00Z","risk":5,"device_id":"DEV_901","ip":"103.55.12.21","beneficiary_id":"BEN_0132"},
+    {"transaction_id":"TX_0003","sender_account_id":"ACC_55521","receiver_account_id":"ACC_33321","amount":124000.0,"currency":"INR","transaction_type":"NEFT","channel":"Internet Banking","sender_country":"IN","receiver_country":"SG","timestamp":"2026-07-16T15:20:00Z","risk":72,"device_id":"DEV_452","ip":"45.32.11.99","beneficiary_id":"BEN_0018"},
+    {"transaction_id":"TX_0004","sender_account_id":"ACC_10928","receiver_account_id":"ACC_10929","amount":200000.0,"currency":"INR","transaction_type":"RTGS","channel":"Branch","sender_country":"IN","receiver_country":"IN","timestamp":"2026-07-15T09:00:00Z","risk":88,"device_id":"DEV_01","ip":"203.23.11.12","beneficiary_id":""},
+    {"transaction_id":"TX_0005","sender_account_id":"ACC_70012","receiver_account_id":"ACC_80013","amount":78000.0,"currency":"INR","transaction_type":"WIRE","channel":"Merchant Payment","sender_country":"IN","receiver_country":"HK","timestamp":"2026-07-14T18:45:00Z","risk":65,"device_id":"DEV_77","ip":"18.45.99.33","beneficiary_id":"BEN_045"},
+    {"transaction_id":"TX_0006","sender_account_id":"ACC_12121","receiver_account_id":"ACC_14141","amount":320.0,"currency":"INR","transaction_type":"ATM","channel":"ATM","sender_country":"IN","receiver_country":"IN","timestamp":"2026-07-13T08:30:00Z","risk":2,"device_id":"","ip":"","beneficiary_id":""}
+  ]
+}

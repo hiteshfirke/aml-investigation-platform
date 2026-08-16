@@ -1,0 +1,501 @@
+merchant_id,merchant_name,merchant_category,country,risk_profile
+MER_54657513740d,Synthetic Grocery 592,GROCERY,AE,medium
+MER_650c546f61a1,Synthetic Fuel 749,FUEL,AE,medium
+MER_1354b0c71a58,Synthetic Grocery 445,GROCERY,GB,medium
+MER_24f86c41b2c2,Synthetic Travel 154,TRAVEL,GB,medium
+MER_838b69c6ed5f,Synthetic Grocery 553,GROCERY,IN,medium
+MER_c8dff00bc9d7,Synthetic Healthcare 746,HEALTHCARE,US,high
+MER_d1ba99cad653,Synthetic Restaurant 860,RESTAURANT,SG,medium
+MER_0071a6ec874f,Synthetic Entertainment 394,ENTERTAINMENT,IN,high
+MER_92c41adedb0d,Synthetic Healthcare 623,HEALTHCARE,IN,medium
+MER_974c270630b2,Synthetic Restaurant 599,RESTAURANT,GB,high
+MER_3835e36e0e53,Synthetic Professional Services 270,PROFESSIONAL_SERVICES,IN,medium
+MER_e1352b8d37a6,Synthetic Professional Services 242,PROFESSIONAL_SERVICES,SG,medium
+MER_166fc40131ad,Synthetic Travel 696,TRAVEL,AE,medium
+MER_92b96f0ec9e6,Synthetic Entertainment 441,ENTERTAINMENT,IN,high
+MER_8b44135d4731,Synthetic Travel 794,TRAVEL,US,medium
+MER_7ebc038aaba1,Synthetic Grocery 954,GROCERY,US,medium
+MER_d4afde0b1cec,Synthetic Entertainment 808,ENTERTAINMENT,US,low
+MER_d5010db91498,Synthetic Healthcare 356,HEALTHCARE,IN,medium
+MER_6c844ebc4364,Synthetic Grocery 195,GROCERY,US,medium
+MER_20a74e654495,Synthetic E Commerce 272,E_COMMERCE,US,medium
+MER_f726369dbef5,Synthetic Fuel 270,FUEL,IN,low
+MER_b9109d075486,Synthetic Grocery 971,GROCERY,SG,medium
+MER_471edfcde725,Synthetic Professional Services 941,PROFESSIONAL_SERVICES,AE,medium
+MER_6de39f41c421,Synthetic E Commerce 130,E_COMMERCE,US,medium
+MER_a93501b23dc3,Synthetic Travel 601,TRAVEL,US,low
+MER_d7d83037fc5c,Synthetic Healthcare 874,HEALTHCARE,US,medium
+MER_5f7b135cbf16,Synthetic Grocery 769,GROCERY,US,medium
+MER_e052e2d1f670,Synthetic Fuel 655,FUEL,IN,low
+MER_1844400d0474,Synthetic Entertainment 975,ENTERTAINMENT,AE,medium
+MER_83f30390f3d0,Synthetic Professional Services 245,PROFESSIONAL_SERVICES,AE,low
+MER_3b633e89c5a1,Synthetic Restaurant 671,RESTAURANT,SG,high
+MER_2ed92a23ba0b,Synthetic Professional Services 905,PROFESSIONAL_SERVICES,US,high
+MER_b7b960438503,Synthetic Fuel 990,FUEL,IN,high
+MER_95d8d3166f79,Synthetic Restaurant 404,RESTAURANT,AE,medium
+MER_4d33bc9d68fa,Synthetic Entertainment 171,ENTERTAINMENT,GB,low
+MER_16df1c473837,Synthetic Grocery 475,GROCERY,GB,low
+MER_5f81183fa29b,Synthetic E Commerce 957,E_COMMERCE,SG,high
+MER_576a176568d2,Synthetic Entertainment 433,ENTERTAINMENT,GB,high
+MER_91291ec7902c,Synthetic E Commerce 466,E_COMMERCE,AE,low
+MER_5034429a7bc1,Synthetic Grocery 402,GROCERY,US,low
+MER_c8a6d1b47b75,Synthetic Restaurant 394,RESTAURANT,GB,low
+MER_557d33cdca55,Synthetic Restaurant 200,RESTAURANT,AE,low
+MER_2fde5a558f4a,Synthetic Entertainment 914,ENTERTAINMENT,SG,low
+MER_a1dc27ab451a,Synthetic Grocery 391,GROCERY,SG,medium
+MER_102224f61955,Synthetic Travel 418,TRAVEL,AE,medium
+MER_767f6b0d5633,Synthetic Healthcare 139,HEALTHCARE,SG,medium
+MER_c3d4da8ba0bb,Synthetic Healthcare 606,HEALTHCARE,GB,high
+MER_1c07cacb43af,Synthetic E Commerce 609,E_COMMERCE,AE,medium
+MER_3eead05d9480,Synthetic Grocery 414,GROCERY,IN,low
+MER_3dc715885bf7,Synthetic E Commerce 549,E_COMMERCE,DE,low
+MER_f1301c422e53,Synthetic Professional Services 395,PROFESSIONAL_SERVICES,US,high
+MER_00bde2fade38,Synthetic Professional Services 197,PROFESSIONAL_SERVICES,DE,low
+MER_412829dc326e,Synthetic Professional Services 686,PROFESSIONAL_SERVICES,SG,medium
+MER_960ca9e94d22,Synthetic Grocery 820,GROCERY,US,high
+MER_57aa5babd689,Synthetic Healthcare 960,HEALTHCARE,DE,medium
+MER_feaf6814dcab,Synthetic Healthcare 337,HEALTHCARE,US,medium
+MER_440a10c31b2b,Synthetic E Commerce 664,E_COMMERCE,AE,medium
+MER_9d2528a4ef18,Synthetic E Commerce 389,E_COMMERCE,DE,low
+MER_e3757fbbdb01,Synthetic Entertainment 288,ENTERTAINMENT,AE,low
+MER_73f1361af6ca,Synthetic Grocery 211,GROCERY,US,high
+MER_42138f468d80,Synthetic Fuel 112,FUEL,DE,medium
+MER_32b129be8f52,Synthetic Fuel 951,FUEL,SG,medium
+MER_d293f155e752,Synthetic Entertainment 573,ENTERTAINMENT,US,high
+MER_3d737ba9236f,Synthetic Entertainment 385,ENTERTAINMENT,IN,medium
+MER_0e6cdcb4785b,Synthetic Healthcare 834,HEALTHCARE,AE,high
+MER_e969cacc4b38,Synthetic Entertainment 826,ENTERTAINMENT,US,high
+MER_320c169ce0e2,Synthetic Healthcare 432,HEALTHCARE,SG,high
+MER_b4fcc0de4a8c,Synthetic Restaurant 641,RESTAURANT,GB,medium
+MER_983b80850299,Synthetic E Commerce 765,E_COMMERCE,IN,high
+MER_a650cdb92090,Synthetic Entertainment 896,ENTERTAINMENT,DE,medium
+MER_f54e66e5ada2,Synthetic Grocery 687,GROCERY,IN,low
+MER_5afe19115d83,Synthetic Healthcare 634,HEALTHCARE,GB,high
+MER_cb92124a5487,Synthetic Restaurant 811,RESTAURANT,GB,medium
+MER_e38c9b361a01,Synthetic E Commerce 557,E_COMMERCE,GB,medium
+MER_6f86a87c703b,Synthetic Restaurant 251,RESTAURANT,SG,low
+MER_7f505663f5d0,Synthetic Fuel 920,FUEL,IN,low
+MER_2d9e2c9b251c,Synthetic Grocery 976,GROCERY,US,low
+MER_453c4f90243b,Synthetic E Commerce 750,E_COMMERCE,DE,medium
+MER_95a3ce38cb17,Synthetic Travel 726,TRAVEL,US,medium
+MER_76eace1c5b25,Synthetic Grocery 735,GROCERY,IN,high
+MER_aeb078e63e5f,Synthetic Professional Services 606,PROFESSIONAL_SERVICES,GB,low
+MER_42d1318a05ec,Synthetic Entertainment 343,ENTERTAINMENT,AE,high
+MER_8e2af44ce63b,Synthetic Professional Services 544,PROFESSIONAL_SERVICES,GB,medium
+MER_7d7e011cd255,Synthetic Travel 636,TRAVEL,DE,medium
+MER_39fbb559b4d2,Synthetic Entertainment 795,ENTERTAINMENT,DE,high
+MER_39c304b7d04d,Synthetic Professional Services 742,PROFESSIONAL_SERVICES,DE,high
+MER_3953eb22651c,Synthetic Entertainment 900,ENTERTAINMENT,DE,medium
+MER_17ef8f528ed6,Synthetic Healthcare 969,HEALTHCARE,SG,low
+MER_388700cc5c07,Synthetic Professional Services 668,PROFESSIONAL_SERVICES,SG,high
+MER_227c3adeb0b6,Synthetic Grocery 529,GROCERY,AE,low
+MER_7769d62b7198,Synthetic Professional Services 594,PROFESSIONAL_SERVICES,IN,medium
+MER_6b9a960513cb,Synthetic Restaurant 917,RESTAURANT,AE,medium
+MER_b2246cab5d9a,Synthetic Travel 257,TRAVEL,US,medium
+MER_5056f423a044,Synthetic E Commerce 455,E_COMMERCE,US,low
+MER_4fa96ca223c7,Synthetic Professional Services 607,PROFESSIONAL_SERVICES,AE,medium
+MER_f20ac51981fa,Synthetic Entertainment 255,ENTERTAINMENT,GB,medium
+MER_d93a048af9a4,Synthetic Entertainment 610,ENTERTAINMENT,US,high
+MER_9b93d9388374,Synthetic Professional Services 425,PROFESSIONAL_SERVICES,US,low
+MER_c0f5bb601964,Synthetic Entertainment 955,ENTERTAINMENT,AE,medium
+MER_901bd06c8954,Synthetic Entertainment 124,ENTERTAINMENT,US,high
+MER_6f1d1bb1d8ad,Synthetic Entertainment 276,ENTERTAINMENT,US,high
+MER_289a42d5a1a6,Synthetic Grocery 733,GROCERY,GB,high
+MER_d6e633665392,Synthetic Grocery 968,GROCERY,GB,low
+MER_af3eb2c7cd27,Synthetic E Commerce 789,E_COMMERCE,DE,low
+MER_1e89dcc3a136,Synthetic Professional Services 665,PROFESSIONAL_SERVICES,AE,medium
+MER_90779931a14b,Synthetic Entertainment 149,ENTERTAINMENT,IN,low
+MER_98f01908396a,Synthetic Fuel 151,FUEL,DE,low
+MER_1c5066667c2e,Synthetic Grocery 331,GROCERY,US,high
+MER_890bb556051b,Synthetic Travel 566,TRAVEL,US,high
+MER_bfc06946f98d,Synthetic Restaurant 853,RESTAURANT,DE,high
+MER_4c3b6c118a21,Synthetic Fuel 451,FUEL,DE,high
+MER_28007e8f2dfe,Synthetic Fuel 767,FUEL,SG,high
+MER_03b53b30c959,Synthetic Grocery 910,GROCERY,GB,medium
+MER_7eee8c139d90,Synthetic Restaurant 575,RESTAURANT,IN,high
+MER_0090676efece,Synthetic Healthcare 508,HEALTHCARE,DE,high
+MER_71642af4da68,Synthetic Grocery 148,GROCERY,AE,low
+MER_f0816bcc1971,Synthetic Fuel 574,FUEL,GB,low
+MER_5fb267241097,Synthetic Professional Services 977,PROFESSIONAL_SERVICES,GB,low
+MER_b7be5c7f671c,Synthetic E Commerce 745,E_COMMERCE,US,low
+MER_0de87cf69519,Synthetic Entertainment 969,ENTERTAINMENT,GB,medium
+MER_e3a79d099f4e,Synthetic Fuel 124,FUEL,GB,low
+MER_0adaf87202da,Synthetic Grocery 597,GROCERY,GB,high
+MER_739c7abfe26b,Synthetic Fuel 980,FUEL,US,medium
+MER_6ae9e4f7c939,Synthetic Professional Services 533,PROFESSIONAL_SERVICES,GB,low
+MER_95fbd271123b,Synthetic Restaurant 569,RESTAURANT,AE,medium
+MER_733b17c363ed,Synthetic Grocery 325,GROCERY,GB,medium
+MER_d2aa3077e88d,Synthetic Professional Services 908,PROFESSIONAL_SERVICES,US,low
+MER_90bc02a52b8f,Synthetic Fuel 305,FUEL,AE,low
+MER_6d2da45d2852,Synthetic E Commerce 211,E_COMMERCE,GB,low
+MER_6d806ea7ef3a,Synthetic Fuel 662,FUEL,AE,low
+MER_1b63c32fe9f5,Synthetic Entertainment 763,ENTERTAINMENT,AE,high
+MER_acf02bf6e8f0,Synthetic Restaurant 933,RESTAURANT,IN,medium
+MER_0a3008a15d85,Synthetic Grocery 277,GROCERY,SG,low
+MER_782443bc69ef,Synthetic E Commerce 308,E_COMMERCE,IN,high
+MER_780928788d0b,Synthetic Professional Services 965,PROFESSIONAL_SERVICES,IN,medium
+MER_639d024698e5,Synthetic Travel 392,TRAVEL,SG,medium
+MER_efedab3786b5,Synthetic E Commerce 362,E_COMMERCE,DE,high
+MER_670aff7481fa,Synthetic Travel 298,TRAVEL,GB,medium
+MER_2fe13c5952c1,Synthetic Professional Services 486,PROFESSIONAL_SERVICES,IN,low
+MER_9ca92df42736,Synthetic Grocery 444,GROCERY,AE,high
+MER_f6bd752b13fd,Synthetic Professional Services 226,PROFESSIONAL_SERVICES,DE,medium
+MER_029a44641051,Synthetic Travel 465,TRAVEL,SG,low
+MER_0a5b862ed841,Synthetic Entertainment 111,ENTERTAINMENT,IN,low
+MER_3505b1161148,Synthetic Restaurant 155,RESTAURANT,SG,medium
+MER_125b3c876535,Synthetic Restaurant 828,RESTAURANT,DE,high
+MER_989017bb64b1,Synthetic Fuel 951,FUEL,SG,medium
+MER_6301671a2c1c,Synthetic Grocery 736,GROCERY,IN,medium
+MER_d3dad5a689d0,Synthetic Entertainment 295,ENTERTAINMENT,GB,low
+MER_f47ec66e57af,Synthetic E Commerce 576,E_COMMERCE,AE,high
+MER_9910cc04acdb,Synthetic E Commerce 515,E_COMMERCE,US,low
+MER_704a64fdbac9,Synthetic E Commerce 993,E_COMMERCE,SG,low
+MER_33d4aaff53d8,Synthetic Travel 959,TRAVEL,US,high
+MER_5cf847228f2c,Synthetic Travel 854,TRAVEL,SG,high
+MER_9961321b06b4,Synthetic Professional Services 287,PROFESSIONAL_SERVICES,DE,medium
+MER_9218df4b3169,Synthetic Healthcare 780,HEALTHCARE,AE,high
+MER_1abd61bbc5cf,Synthetic Restaurant 344,RESTAURANT,IN,low
+MER_ebb03a0dd4bd,Synthetic Professional Services 394,PROFESSIONAL_SERVICES,SG,medium
+MER_e0344c71e951,Synthetic Healthcare 615,HEALTHCARE,GB,high
+MER_2de7ae5d0a42,Synthetic E Commerce 791,E_COMMERCE,DE,high
+MER_9f0de90da017,Synthetic Grocery 336,GROCERY,GB,medium
+MER_01c3210fc35b,Synthetic Travel 401,TRAVEL,IN,low
+MER_76d5653ff603,Synthetic Entertainment 109,ENTERTAINMENT,DE,medium
+MER_e53ef4b6bc54,Synthetic Entertainment 330,ENTERTAINMENT,US,medium
+MER_e75b84c97098,Synthetic Entertainment 156,ENTERTAINMENT,US,low
+MER_4a4f2d868717,Synthetic Travel 140,TRAVEL,DE,medium
+MER_e291bfe0a1bc,Synthetic Professional Services 610,PROFESSIONAL_SERVICES,IN,medium
+MER_f63b2e981989,Synthetic E Commerce 232,E_COMMERCE,DE,high
+MER_bb0fe5396230,Synthetic Fuel 625,FUEL,US,high
+MER_f299fa6c3aed,Synthetic Grocery 577,GROCERY,US,high
+MER_b36d7cfac628,Synthetic Fuel 905,FUEL,GB,medium
+MER_babb1b31b032,Synthetic E Commerce 720,E_COMMERCE,DE,low
+MER_029c50a8de6c,Synthetic Travel 686,TRAVEL,US,medium
+MER_a181fab3008f,Synthetic Healthcare 106,HEALTHCARE,AE,high
+MER_9ad3e93c1c76,Synthetic Fuel 880,FUEL,AE,low
+MER_7767de605418,Synthetic Professional Services 996,PROFESSIONAL_SERVICES,DE,low
+MER_4a4df31dfc7e,Synthetic Entertainment 512,ENTERTAINMENT,DE,high
+MER_d6743ce46af2,Synthetic E Commerce 373,E_COMMERCE,DE,medium
+MER_85b5a0e67f2a,Synthetic E Commerce 698,E_COMMERCE,DE,low
+MER_80d46361123e,Synthetic Professional Services 479,PROFESSIONAL_SERVICES,IN,low
+MER_1f023a88ba11,Synthetic E Commerce 708,E_COMMERCE,GB,low
+MER_6db7c925a4f8,Synthetic E Commerce 309,E_COMMERCE,AE,high
+MER_28651f2b3abc,Synthetic Entertainment 240,ENTERTAINMENT,GB,medium
+MER_86f38d627a54,Synthetic Travel 740,TRAVEL,AE,high
+MER_50e7c13ae53a,Synthetic E Commerce 185,E_COMMERCE,US,high
+MER_b4341a8cf27d,Synthetic Fuel 750,FUEL,IN,medium
+MER_64800dd14015,Synthetic Travel 786,TRAVEL,SG,high
+MER_7b1c5c5ff12f,Synthetic Travel 640,TRAVEL,AE,medium
+MER_d89479817988,Synthetic Grocery 760,GROCERY,IN,high
+MER_edc812a7f83d,Synthetic Entertainment 620,ENTERTAINMENT,DE,high
+MER_24e41b8036b8,Synthetic Restaurant 769,RESTAURANT,SG,high
+MER_46ea1ed821d2,Synthetic Entertainment 958,ENTERTAINMENT,SG,low
+MER_998dcf543a21,Synthetic Restaurant 248,RESTAURANT,DE,medium
+MER_d03fa2e5a028,Synthetic Travel 503,TRAVEL,AE,medium
+MER_95dd98830ff5,Synthetic E Commerce 817,E_COMMERCE,IN,high
+MER_67869732690e,Synthetic Grocery 475,GROCERY,SG,high
+MER_07dae58ff783,Synthetic Healthcare 276,HEALTHCARE,SG,medium
+MER_d519ca051563,Synthetic E Commerce 119,E_COMMERCE,AE,medium
+MER_7feaf9994823,Synthetic Travel 590,TRAVEL,IN,high
+MER_21c33c8ad774,Synthetic Restaurant 683,RESTAURANT,DE,medium
+MER_96a5d4ef1fdb,Synthetic Restaurant 105,RESTAURANT,SG,low
+MER_ce14bf49c6d3,Synthetic Professional Services 974,PROFESSIONAL_SERVICES,DE,high
+MER_99e3f41929a7,Synthetic Fuel 392,FUEL,SG,low
+MER_d8b24223b2d4,Synthetic Entertainment 492,ENTERTAINMENT,SG,high
+MER_ae81c6cd1ed6,Synthetic Travel 420,TRAVEL,AE,low
+MER_3e9eff99f505,Synthetic Grocery 462,GROCERY,DE,low
+MER_81b68fefe23a,Synthetic Healthcare 392,HEALTHCARE,AE,low
+MER_c2fa02a04d99,Synthetic Fuel 692,FUEL,SG,medium
+MER_a10922a93825,Synthetic E Commerce 343,E_COMMERCE,US,medium
+MER_7bd20f85b3bc,Synthetic Grocery 542,GROCERY,SG,high
+MER_702e60c7a9fa,Synthetic Travel 959,TRAVEL,GB,low
+MER_5dda8b74a69c,Synthetic E Commerce 894,E_COMMERCE,AE,high
+MER_a26ea320e0bb,Synthetic Entertainment 722,ENTERTAINMENT,IN,medium
+MER_ae1791cef72f,Synthetic Travel 409,TRAVEL,DE,low
+MER_aeb2d169230f,Synthetic Fuel 983,FUEL,DE,medium
+MER_b7ee5f2acd66,Synthetic Professional Services 461,PROFESSIONAL_SERVICES,GB,medium
+MER_1a3cb5304b0e,Synthetic Grocery 136,GROCERY,DE,low
+MER_f9706dc280c0,Synthetic Travel 660,TRAVEL,GB,medium
+MER_851e83a38221,Synthetic Professional Services 807,PROFESSIONAL_SERVICES,DE,medium
+MER_84607a540054,Synthetic Professional Services 640,PROFESSIONAL_SERVICES,GB,high
+MER_a94727969eb9,Synthetic Entertainment 161,ENTERTAINMENT,DE,high
+MER_3ea3c5aa31eb,Synthetic Professional Services 743,PROFESSIONAL_SERVICES,DE,low
+MER_bd1265a7cd37,Synthetic Restaurant 275,RESTAURANT,AE,low
+MER_e79276938ab6,Synthetic E Commerce 278,E_COMMERCE,IN,medium
+MER_423363263acc,Synthetic Entertainment 221,ENTERTAINMENT,GB,medium
+MER_084a10568674,Synthetic Healthcare 194,HEALTHCARE,US,low
+MER_171b25f569a2,Synthetic Restaurant 387,RESTAURANT,DE,low
+MER_442a818ff73b,Synthetic Entertainment 988,ENTERTAINMENT,DE,low
+MER_d0eb7aa54f6d,Synthetic Grocery 299,GROCERY,US,low
+MER_e5949ad8fbcb,Synthetic Healthcare 436,HEALTHCARE,US,medium
+MER_9b258de9f4ae,Synthetic Fuel 802,FUEL,DE,medium
+MER_821d5d23a80b,Synthetic Fuel 662,FUEL,US,medium
+MER_f0ec57a0297b,Synthetic Travel 860,TRAVEL,DE,medium
+MER_58d13e56c8a0,Synthetic Grocery 360,GROCERY,SG,high
+MER_ae1fbc0b2c41,Synthetic Healthcare 837,HEALTHCARE,IN,medium
+MER_ffc8185b9cac,Synthetic Healthcare 987,HEALTHCARE,IN,high
+MER_a639549ceb34,Synthetic Grocery 277,GROCERY,DE,high
+MER_2d3669d8a84f,Synthetic Professional Services 640,PROFESSIONAL_SERVICES,GB,medium
+MER_d221234e0ee3,Synthetic Fuel 562,FUEL,AE,high
+MER_a2f3633422d1,Synthetic Travel 649,TRAVEL,US,medium
+MER_c7d9a1f1b9b4,Synthetic Fuel 143,FUEL,AE,medium
+MER_678bcd37a92e,Synthetic E Commerce 916,E_COMMERCE,DE,high
+MER_9afe721e026d,Synthetic Travel 145,TRAVEL,US,high
+MER_c76369ec04ce,Synthetic E Commerce 843,E_COMMERCE,DE,medium
+MER_8bded2121ec0,Synthetic Restaurant 120,RESTAURANT,US,medium
+MER_b5de4eee2632,Synthetic Restaurant 149,RESTAURANT,DE,low
+MER_4836e85d3f4b,Synthetic Travel 665,TRAVEL,SG,high
+MER_0dca3cabec8b,Synthetic Healthcare 421,HEALTHCARE,AE,high
+MER_2185fcac6e82,Synthetic Fuel 925,FUEL,SG,low
+MER_32a796ebc2a7,Synthetic Professional Services 315,PROFESSIONAL_SERVICES,DE,high
+MER_611f01c827df,Synthetic Restaurant 780,RESTAURANT,IN,medium
+MER_f061c8c7b6a9,Synthetic Travel 690,TRAVEL,GB,medium
+MER_cd76cb8c69fe,Synthetic E Commerce 765,E_COMMERCE,IN,high
+MER_8b417f02ad56,Synthetic Grocery 177,GROCERY,US,low
+MER_a5877a337326,Synthetic Entertainment 219,ENTERTAINMENT,IN,high
+MER_61936cd19336,Synthetic Restaurant 921,RESTAURANT,SG,high
+MER_b0bc71f65e4a,Synthetic Professional Services 204,PROFESSIONAL_SERVICES,AE,medium
+MER_256efcddfd14,Synthetic Entertainment 268,ENTERTAINMENT,AE,medium
+MER_1b8561574545,Synthetic Restaurant 340,RESTAURANT,IN,high
+MER_cb85f6cb2401,Synthetic Entertainment 229,ENTERTAINMENT,GB,medium
+MER_e19fd0698c61,Synthetic Healthcare 984,HEALTHCARE,GB,high
+MER_421ef5420ce9,Synthetic Grocery 171,GROCERY,GB,high
+MER_428862fabda4,Synthetic E Commerce 678,E_COMMERCE,AE,medium
+MER_e7d5193952a4,Synthetic Entertainment 693,ENTERTAINMENT,IN,high
+MER_82f6450ef7a9,Synthetic Professional Services 528,PROFESSIONAL_SERVICES,SG,medium
+MER_6a18071818ad,Synthetic Entertainment 506,ENTERTAINMENT,IN,low
+MER_fb06a4317c0a,Synthetic Entertainment 807,ENTERTAINMENT,US,low
+MER_ff44b46f0efd,Synthetic Restaurant 454,RESTAURANT,AE,medium
+MER_59efb84d5c23,Synthetic Fuel 351,FUEL,IN,medium
+MER_07e0a0a70f56,Synthetic Healthcare 655,HEALTHCARE,AE,low
+MER_f916dba38da4,Synthetic Fuel 255,FUEL,DE,high
+MER_992893b78100,Synthetic Grocery 972,GROCERY,IN,medium
+MER_b86a70e1f2c3,Synthetic Healthcare 393,HEALTHCARE,AE,low
+MER_85623b627733,Synthetic Healthcare 133,HEALTHCARE,SG,medium
+MER_a920c082c79f,Synthetic Professional Services 936,PROFESSIONAL_SERVICES,US,high
+MER_4cfb81fae6a8,Synthetic Fuel 413,FUEL,IN,high
+MER_f06cf57f8677,Synthetic E Commerce 485,E_COMMERCE,IN,low
+MER_378d136d48f2,Synthetic Healthcare 483,HEALTHCARE,GB,low
+MER_e886aeefea02,Synthetic Grocery 896,GROCERY,SG,medium
+MER_e5b5cc787cea,Synthetic Travel 691,TRAVEL,GB,medium
+MER_b401bf7d983b,Synthetic Professional Services 910,PROFESSIONAL_SERVICES,AE,medium
+MER_47d614754904,Synthetic Professional Services 538,PROFESSIONAL_SERVICES,IN,low
+MER_194c37117f11,Synthetic Healthcare 910,HEALTHCARE,IN,medium
+MER_465165a7963a,Synthetic E Commerce 356,E_COMMERCE,GB,high
+MER_dc9c88ccef66,Synthetic Restaurant 148,RESTAURANT,SG,low
+MER_8665ec30539d,Synthetic Healthcare 582,HEALTHCARE,IN,medium
+MER_2edb762432d5,Synthetic Healthcare 528,HEALTHCARE,GB,low
+MER_819e0677113a,Synthetic Travel 216,TRAVEL,IN,low
+MER_4dfc6e82851f,Synthetic Fuel 241,FUEL,GB,high
+MER_7294df90b3a2,Synthetic Healthcare 617,HEALTHCARE,IN,medium
+MER_0b0a48a6b64b,Synthetic Professional Services 445,PROFESSIONAL_SERVICES,US,high
+MER_b238fd3da595,Synthetic Travel 226,TRAVEL,IN,low
+MER_2093716b5ee7,Synthetic Travel 689,TRAVEL,GB,medium
+MER_45c6003b7502,Synthetic Healthcare 792,HEALTHCARE,US,high
+MER_56c0757581b5,Synthetic Travel 840,TRAVEL,SG,low
+MER_028ef95dfe4f,Synthetic Restaurant 182,RESTAURANT,DE,low
+MER_fbd486150470,Synthetic Entertainment 804,ENTERTAINMENT,SG,high
+MER_ff8c5616cd80,Synthetic Professional Services 931,PROFESSIONAL_SERVICES,SG,low
+MER_3dd0c332afd5,Synthetic Grocery 855,GROCERY,DE,medium
+MER_439b4475683e,Synthetic Grocery 839,GROCERY,AE,medium
+MER_7501d71a4915,Synthetic Healthcare 231,HEALTHCARE,IN,low
+MER_5ecafe1f78fb,Synthetic Professional Services 960,PROFESSIONAL_SERVICES,SG,medium
+MER_f5004ab4fb83,Synthetic E Commerce 415,E_COMMERCE,GB,medium
+MER_d1c97caf0aac,Synthetic Fuel 440,FUEL,GB,high
+MER_8ac71e55be9a,Synthetic Restaurant 156,RESTAURANT,GB,low
+MER_9303b7566e4f,Synthetic Restaurant 809,RESTAURANT,SG,medium
+MER_d4e10edaee72,Synthetic Entertainment 215,ENTERTAINMENT,SG,low
+MER_bf3893209580,Synthetic E Commerce 301,E_COMMERCE,DE,low
+MER_306be5c9e2f6,Synthetic Restaurant 112,RESTAURANT,IN,low
+MER_64f89efd0f88,Synthetic Restaurant 763,RESTAURANT,DE,high
+MER_2566f34743bc,Synthetic Professional Services 907,PROFESSIONAL_SERVICES,SG,medium
+MER_76b871f8bdca,Synthetic Healthcare 387,HEALTHCARE,GB,high
+MER_fb1444ddecec,Synthetic Restaurant 791,RESTAURANT,DE,medium
+MER_ebcba4ccd624,Synthetic Travel 329,TRAVEL,AE,low
+MER_6bca8658f90e,Synthetic Healthcare 563,HEALTHCARE,AE,medium
+MER_a63908792dd4,Synthetic Entertainment 112,ENTERTAINMENT,IN,high
+MER_91f10b3a85ee,Synthetic Healthcare 617,HEALTHCARE,DE,medium
+MER_d6e7e5b5d903,Synthetic Fuel 290,FUEL,US,high
+MER_68f286b7fe35,Synthetic Travel 762,TRAVEL,US,low
+MER_e0a5749a21f6,Synthetic Restaurant 634,RESTAURANT,GB,medium
+MER_33902784d77b,Synthetic Travel 851,TRAVEL,SG,low
+MER_8e4b5e0735b3,Synthetic Grocery 888,GROCERY,US,medium
+MER_e24dc00d0c7d,Synthetic Restaurant 186,RESTAURANT,IN,low
+MER_f5911c63cfb5,Synthetic Fuel 277,FUEL,IN,low
+MER_053289c4aa47,Synthetic Healthcare 546,HEALTHCARE,IN,high
+MER_3ab949de5dd3,Synthetic E Commerce 267,E_COMMERCE,US,high
+MER_e890e22a2be4,Synthetic Fuel 245,FUEL,AE,medium
+MER_1abed2d7a174,Synthetic Professional Services 935,PROFESSIONAL_SERVICES,DE,high
+MER_1f0a44a04492,Synthetic Fuel 682,FUEL,US,high
+MER_b2406a6e365f,Synthetic Healthcare 220,HEALTHCARE,DE,low
+MER_c5c0fd64cf53,Synthetic E Commerce 490,E_COMMERCE,DE,low
+MER_c5f408a7d4e7,Synthetic E Commerce 421,E_COMMERCE,IN,low
+MER_83ce82cc4b6a,Synthetic E Commerce 923,E_COMMERCE,SG,high
+MER_8cda3b6a9861,Synthetic Healthcare 836,HEALTHCARE,DE,high
+MER_403246eb8d7d,Synthetic Healthcare 238,HEALTHCARE,US,low
+MER_dc1a29d0cb93,Synthetic Healthcare 687,HEALTHCARE,US,medium
+MER_94feefd83fe4,Synthetic Travel 432,TRAVEL,GB,medium
+MER_2ad32febf703,Synthetic Travel 539,TRAVEL,GB,low
+MER_aad3a2689e99,Synthetic Healthcare 382,HEALTHCARE,AE,medium
+MER_6e14c658c4f7,Synthetic Grocery 642,GROCERY,US,high
+MER_4a5241ddf65b,Synthetic Travel 584,TRAVEL,GB,high
+MER_7639e35f9575,Synthetic Fuel 825,FUEL,DE,low
+MER_d66e5ca0cd8e,Synthetic Travel 687,TRAVEL,GB,medium
+MER_5968bfa66a8f,Synthetic Restaurant 614,RESTAURANT,US,low
+MER_5c26e84ed766,Synthetic Fuel 914,FUEL,GB,high
+MER_8fe405a4affd,Synthetic Travel 103,TRAVEL,US,low
+MER_860eee2cce2e,Synthetic Grocery 261,GROCERY,DE,high
+MER_8d46a6054f43,Synthetic Travel 637,TRAVEL,SG,low
+MER_ac1af3a37c22,Synthetic Professional Services 831,PROFESSIONAL_SERVICES,SG,medium
+MER_f08631d32833,Synthetic Entertainment 514,ENTERTAINMENT,SG,medium
+MER_20972a0c7a5b,Synthetic E Commerce 568,E_COMMERCE,IN,medium
+MER_855c61ca9129,Synthetic E Commerce 346,E_COMMERCE,SG,medium
+MER_0dc868526e26,Synthetic Travel 916,TRAVEL,GB,medium
+MER_27d3a40bb1d6,Synthetic Travel 923,TRAVEL,IN,medium
+MER_5afdd35f237d,Synthetic Restaurant 791,RESTAURANT,SG,low
+MER_a30390225fb1,Synthetic Grocery 810,GROCERY,SG,low
+MER_6ff74b099bc0,Synthetic Entertainment 117,ENTERTAINMENT,SG,low
+MER_a3d106abe828,Synthetic Restaurant 119,RESTAURANT,AE,high
+MER_711b8bd8b070,Synthetic E Commerce 998,E_COMMERCE,AE,high
+MER_d8eece6fa3ee,Synthetic Grocery 197,GROCERY,IN,high
+MER_96d3de5c5c70,Synthetic Healthcare 768,HEALTHCARE,DE,low
+MER_a16a246c3fac,Synthetic Healthcare 551,HEALTHCARE,GB,medium
+MER_8e15b9d94263,Synthetic E Commerce 121,E_COMMERCE,IN,medium
+MER_2e0cb1cf208f,Synthetic Fuel 758,FUEL,GB,low
+MER_6dd932c2d6bc,Synthetic Travel 498,TRAVEL,DE,medium
+MER_45f6c27fa620,Synthetic Healthcare 761,HEALTHCARE,SG,high
+MER_d0858c4f70e8,Synthetic Healthcare 862,HEALTHCARE,US,medium
+MER_b5caaa84a774,Synthetic Grocery 624,GROCERY,IN,medium
+MER_723624fe00fa,Synthetic Healthcare 590,HEALTHCARE,AE,low
+MER_2802b1202859,Synthetic Healthcare 727,HEALTHCARE,SG,high
+MER_8954c1534801,Synthetic Entertainment 560,ENTERTAINMENT,IN,high
+MER_1fe44dbf1ff1,Synthetic E Commerce 704,E_COMMERCE,DE,medium
+MER_c66736bc6571,Synthetic Fuel 117,FUEL,DE,low
+MER_c061aa3883d0,Synthetic Fuel 416,FUEL,IN,medium
+MER_5ecb3a2c63b1,Synthetic Professional Services 250,PROFESSIONAL_SERVICES,AE,low
+MER_3f29957293af,Synthetic Grocery 306,GROCERY,GB,high
+MER_7ade9266edb1,Synthetic Healthcare 793,HEALTHCARE,US,medium
+MER_74665e20794c,Synthetic Professional Services 254,PROFESSIONAL_SERVICES,US,low
+MER_79352467e063,Synthetic Entertainment 178,ENTERTAINMENT,AE,medium
+MER_bb44eefc36f1,Synthetic Healthcare 140,HEALTHCARE,AE,medium
+MER_14ccea841ed7,Synthetic Healthcare 964,HEALTHCARE,GB,medium
+MER_8c6f77b5a6e7,Synthetic Travel 839,TRAVEL,IN,low
+MER_57b26db0f38b,Synthetic Restaurant 341,RESTAURANT,SG,high
+MER_98881a149df9,Synthetic Healthcare 444,HEALTHCARE,AE,medium
+MER_355ccc16f0b0,Synthetic Travel 977,TRAVEL,SG,medium
+MER_6fd1bd298099,Synthetic Professional Services 374,PROFESSIONAL_SERVICES,SG,medium
+MER_3be32597b357,Synthetic Travel 149,TRAVEL,AE,low
+MER_ec3b43c33b11,Synthetic Healthcare 106,HEALTHCARE,AE,high
+MER_7bd2b8bca68b,Synthetic Fuel 703,FUEL,US,low
+MER_1a61d11eae54,Synthetic Healthcare 298,HEALTHCARE,GB,high
+MER_adc8f8baa846,Synthetic Professional Services 926,PROFESSIONAL_SERVICES,IN,low
+MER_305a3e8bcf71,Synthetic Fuel 389,FUEL,GB,high
+MER_8bf6f8f3b47f,Synthetic Travel 903,TRAVEL,DE,high
+MER_dcf7996c2c8c,Synthetic Grocery 363,GROCERY,IN,low
+MER_8f4f938b9f58,Synthetic Grocery 495,GROCERY,IN,low
+MER_bd63cd653395,Synthetic Professional Services 894,PROFESSIONAL_SERVICES,DE,low
+MER_863a31862540,Synthetic Healthcare 669,HEALTHCARE,IN,high
+MER_d6a80c35baa7,Synthetic E Commerce 978,E_COMMERCE,IN,medium
+MER_acf26b820618,Synthetic Restaurant 953,RESTAURANT,GB,low
+MER_685a622e4108,Synthetic Restaurant 422,RESTAURANT,IN,low
+MER_f73df558eabd,Synthetic Professional Services 982,PROFESSIONAL_SERVICES,GB,high
+MER_e70482a267cd,Synthetic Healthcare 125,HEALTHCARE,US,low
+MER_6892c5ff73ad,Synthetic Entertainment 429,ENTERTAINMENT,IN,low
+MER_65d28700958b,Synthetic Healthcare 861,HEALTHCARE,GB,low
+MER_af8035fdd357,Synthetic Professional Services 810,PROFESSIONAL_SERVICES,SG,medium
+MER_ae593f48d808,Synthetic Professional Services 439,PROFESSIONAL_SERVICES,IN,low
+MER_6374f467e2c3,Synthetic Fuel 996,FUEL,US,medium
+MER_aa8700c986ff,Synthetic Travel 495,TRAVEL,IN,medium
+MER_0be5ccc9c0ad,Synthetic Fuel 914,FUEL,DE,high
+MER_1e250d8a5f83,Synthetic Grocery 829,GROCERY,AE,medium
+MER_ffbb063d311b,Synthetic Professional Services 898,PROFESSIONAL_SERVICES,GB,low
+MER_a4b4af16a4d7,Synthetic Fuel 732,FUEL,GB,medium
+MER_ff9471d9a77f,Synthetic E Commerce 639,E_COMMERCE,IN,high
+MER_d5511b25751d,Synthetic Grocery 985,GROCERY,IN,medium
+MER_b0908b420072,Synthetic E Commerce 615,E_COMMERCE,SG,high
+MER_5c1530e81ada,Synthetic Grocery 986,GROCERY,US,high
+MER_75dcf598247d,Synthetic Restaurant 158,RESTAURANT,SG,low
+MER_8ac89d8ae396,Synthetic Entertainment 906,ENTERTAINMENT,SG,high
+MER_452a68e88551,Synthetic Grocery 767,GROCERY,IN,high
+MER_4386c1cc680b,Synthetic E Commerce 473,E_COMMERCE,AE,medium
+MER_8fd434a22e4c,Synthetic Entertainment 827,ENTERTAINMENT,SG,low
+MER_ca76841a44a9,Synthetic Fuel 715,FUEL,AE,high
+MER_1d2dbeed25c7,Synthetic Professional Services 859,PROFESSIONAL_SERVICES,GB,low
+MER_16a4ce765371,Synthetic Travel 766,TRAVEL,SG,low
+MER_ae5ecb470709,Synthetic Healthcare 224,HEALTHCARE,DE,medium
+MER_cdbdfec33929,Synthetic Travel 149,TRAVEL,AE,high
+MER_2749c7f8e63e,Synthetic Fuel 910,FUEL,DE,low
+MER_78fdcd72f386,Synthetic E Commerce 853,E_COMMERCE,SG,medium
+MER_47b533267733,Synthetic Fuel 731,FUEL,DE,high
+MER_9f158ec92160,Synthetic Healthcare 618,HEALTHCARE,SG,low
+MER_6a7bcb46468c,Synthetic Healthcare 102,HEALTHCARE,US,medium
+MER_19c9ec196a9e,Synthetic Entertainment 953,ENTERTAINMENT,GB,medium
+MER_c122866f8c0a,Synthetic E Commerce 435,E_COMMERCE,IN,low
+MER_0bf602a3c1de,Synthetic Healthcare 922,HEALTHCARE,IN,low
+MER_260927a49cec,Synthetic Fuel 733,FUEL,US,high
+MER_a2783ca2404b,Synthetic Grocery 328,GROCERY,SG,low
+MER_b2879512cbed,Synthetic Travel 446,TRAVEL,DE,low
+MER_eb1908905171,Synthetic Professional Services 729,PROFESSIONAL_SERVICES,US,high
+MER_0f031e3417c4,Synthetic Entertainment 299,ENTERTAINMENT,SG,medium
+MER_2e0739c947b5,Synthetic Professional Services 136,PROFESSIONAL_SERVICES,SG,low
+MER_c9cf10e4ab2c,Synthetic Restaurant 784,RESTAURANT,AE,high
+MER_8acbc779a047,Synthetic Professional Services 797,PROFESSIONAL_SERVICES,AE,low
+MER_b387bfe6e69d,Synthetic E Commerce 595,E_COMMERCE,US,medium
+MER_136e31f98e3b,Synthetic Restaurant 991,RESTAURANT,DE,medium
+MER_f3da7d0c7a8a,Synthetic Healthcare 940,HEALTHCARE,SG,low
+MER_8d0fdbca26fe,Synthetic Fuel 505,FUEL,US,high
+MER_b76b211df09a,Synthetic E Commerce 430,E_COMMERCE,SG,medium
+MER_2fc5510fab3a,Synthetic Healthcare 560,HEALTHCARE,GB,high
+MER_f00be17bd353,Synthetic Travel 256,TRAVEL,US,high
+MER_dddc4631bfbb,Synthetic Fuel 461,FUEL,SG,medium
+MER_9b48c322da29,Synthetic Grocery 575,GROCERY,AE,low
+MER_ad345b8ffe14,Synthetic Fuel 966,FUEL,AE,high
+MER_dd2935028d17,Synthetic Fuel 974,FUEL,SG,high
+MER_22d2938ee04e,Synthetic Healthcare 702,HEALTHCARE,GB,medium
+MER_6f4482e17265,Synthetic Fuel 864,FUEL,US,low
+MER_c02a65d454b8,Synthetic Healthcare 850,HEALTHCARE,US,medium
+MER_265097f0b14f,Synthetic Travel 705,TRAVEL,GB,medium
+MER_d4279e9c099d,Synthetic E Commerce 431,E_COMMERCE,IN,low
+MER_040f94a4b588,Synthetic Grocery 480,GROCERY,GB,medium
+MER_d9fb8bd7aa11,Synthetic Professional Services 302,PROFESSIONAL_SERVICES,SG,low
+MER_72a30a7c99d0,Synthetic Travel 625,TRAVEL,AE,low
+MER_968ab545441c,Synthetic Healthcare 846,HEALTHCARE,AE,low
+MER_4371616d6d83,Synthetic Restaurant 619,RESTAURANT,DE,low
+MER_bc53909a761a,Synthetic Grocery 574,GROCERY,DE,medium
+MER_c5b84cdd12df,Synthetic Professional Services 677,PROFESSIONAL_SERVICES,IN,medium
+MER_c021b8265c03,Synthetic Entertainment 558,ENTERTAINMENT,AE,low
+MER_77c3ab43cdbe,Synthetic Healthcare 516,HEALTHCARE,GB,medium
+MER_9154ac9853ff,Synthetic Travel 698,TRAVEL,IN,medium
+MER_66bae51539b4,Synthetic Travel 800,TRAVEL,US,medium
+MER_38d053313360,Synthetic Travel 311,TRAVEL,AE,low
+MER_daafae013fe4,Synthetic Entertainment 140,ENTERTAINMENT,IN,medium
+MER_21650cc9f7da,Synthetic Restaurant 846,RESTAURANT,US,high
+MER_9058f37b236b,Synthetic E Commerce 493,E_COMMERCE,SG,low
+MER_ed47f590222b,Synthetic Fuel 876,FUEL,AE,low
+MER_51208ecad6ab,Synthetic Fuel 458,FUEL,US,high
+MER_0e1f70fcf752,Synthetic Professional Services 453,PROFESSIONAL_SERVICES,DE,low
+MER_ce9d83fe3986,Synthetic Travel 339,TRAVEL,DE,medium
+MER_12533f21207d,Synthetic Travel 236,TRAVEL,US,medium
+MER_7c994c813279,Synthetic Entertainment 493,ENTERTAINMENT,IN,medium
+MER_6c29b151675b,Synthetic Fuel 316,FUEL,IN,high
+MER_38d1a17c9e66,Synthetic Fuel 456,FUEL,GB,high
+MER_bd2bfc95c221,Synthetic Grocery 495,GROCERY,AE,low
+MER_bd2d6c382c8a,Synthetic Grocery 496,GROCERY,GB,medium
+MER_77c2e8b6d274,Synthetic Entertainment 511,ENTERTAINMENT,GB,high
+MER_5adbdeb5cfa7,Synthetic Healthcare 918,HEALTHCARE,AE,high
+MER_8cb9dc3a1f54,Synthetic Healthcare 623,HEALTHCARE,IN,medium
+MER_bac29bb42e56,Synthetic Entertainment 679,ENTERTAINMENT,IN,low
+MER_400b2118e899,Synthetic Fuel 829,FUEL,SG,high
+MER_f9bafb28c0eb,Synthetic Entertainment 340,ENTERTAINMENT,AE,high
+MER_075d141d967e,Synthetic Fuel 863,FUEL,DE,medium
+MER_9bfe85e68e8e,Synthetic Grocery 917,GROCERY,GB,low
+MER_c800b2c225b5,Synthetic Fuel 125,FUEL,AE,medium
+MER_7d0e0cce1ede,Synthetic E Commerce 608,E_COMMERCE,DE,medium
+MER_6d84c11b6175,Synthetic Healthcare 946,HEALTHCARE,US,low
+MER_bf867d010313,Synthetic Healthcare 352,HEALTHCARE,SG,medium
+MER_dab3809e2b34,Synthetic Travel 103,TRAVEL,DE,high
+MER_8469c2fbaef0,Synthetic Grocery 439,GROCERY,AE,high
+MER_3977c20ee1df,Synthetic Professional Services 721,PROFESSIONAL_SERVICES,SG,low
+MER_292cb16c2511,Synthetic Restaurant 183,RESTAURANT,US,low
+MER_d5e4fac1008e,Synthetic Healthcare 956,HEALTHCARE,AE,high
+MER_01662dc5080f,Synthetic Professional Services 484,PROFESSIONAL_SERVICES,SG,low

@@ -1,0 +1,22 @@
+{
+  "nodes": [
+    {"id":"ACC_10928","type":"account","label":"ACC_10928","x":300,"y":200,"risk_score":92},
+    {"id":"ACC_10929","type":"account","label":"ACC_10929","x":420,"y":240,"risk_score":76},
+    {"id":"ACC_10930","type":"account","label":"ACC_10930","x":180,"y":260,"risk_score":45},
+    {"id":"DEV_01","type":"device","label":"DEV_01","x":360,"y":110},
+    {"id":"DEV_02","type":"device","label":"DEV_02","x":120,"y":120},
+    {"id":"BEN_001","type":"beneficiary","label":"BEN_001","x":540,"y":220},
+    {"id":"COM_77","type":"company","label":"COM_77","x":600,"y":360},
+    {"id":"IP_9","type":"ip","label":"IP_9","x":240,"y":120}
+  ],
+  "edges": [
+    {"source":"ACC_10928","target":"DEV_01","type":"USES"},
+    {"source":"ACC_10928","target":"BEN_001","type":"BENEFICIARY_OF"},
+    {"source":"ACC_10928","target":"ACC_10929","type":"TRANSFERS_TO"},
+    {"source":"ACC_10929","target":"DEV_01","type":"USES"},
+    {"source":"ACC_10930","target":"DEV_02","type":"USES"},
+    {"source":"ACC_10930","target":"IP_9","type":"LOGGED_IN_FROM"},
+    {"source":"ACC_10929","target":"COM_77","type":"WORKS_FOR"},
+    {"source":"ACC_10928","target":"COM_77","type":"WORKS_FOR"}
+  ]
+}

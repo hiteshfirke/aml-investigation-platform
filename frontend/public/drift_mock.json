@@ -1,0 +1,14 @@
+{
+  "periods": [
+    {"id": "baseline", "label": "Period A", "start_day": 1, "end_day": 90},
+    {"id": "drift_1", "label": "Period B", "start_day": 91, "end_day": 180},
+    {"id": "drift_2", "label": "Period C", "start_day": 181, "end_day": 270},
+    {"id": "drift_3", "label": "Period D", "start_day": 271, "end_day": 365}
+  ],
+  "profiles": {
+    "baseline": { "mean_amount": 12000, "median_amount": 5300, "p95_amount": 48000, "channel_weights": {"IMPS": 1.0}, "international_pct": 4.0, "device_shared_fraction": 0.02 },
+    "drift_1": { "mean_amount": 28000, "median_amount": 12000, "p95_amount": 95000, "channel_weights": {"UPI": 0.45, "NEFT": 0.3, "IMPS": 0.2, "RTGS": 0.05}, "international_pct": 8.0, "device_shared_fraction": 0.05 },
+    "drift_2": { "mean_amount": 45000, "median_amount": 20000, "p95_amount": 120000, "channel_weights": {"UPI": 0.5, "NEFT": 0.25, "IMPS": 0.2, "RTGS": 0.05}, "international_pct": 15.0, "device_shared_fraction": 0.12 },
+    "drift_3": { "mean_amount": 70000, "median_amount": 45000, "p95_amount": 250000, "channel_weights": {"WIRE": 0.4, "NEFT": 0.3, "UPI": 0.2, "IMPS": 0.1}, "international_pct": 22.0, "device_shared_fraction": 0.18 }
+  }
+}

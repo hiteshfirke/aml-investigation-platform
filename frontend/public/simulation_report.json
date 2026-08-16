@@ -1,0 +1,160 @@
+{
+  "simulation_id": "SIM_fa048c458d",
+  "concept_drift_enabled": true,
+  "difficulty_level": "medium",
+  "summary": {
+    "customers": 1000,
+    "accounts": 1300,
+    "companies": 150,
+    "merchants": 500,
+    "devices": 700,
+    "ips": 500,
+    "beneficiaries": 1800,
+    "transactions": 30411,
+    "scenarios": 55,
+    "suspicious_transaction_pct": 0.97,
+    "international_transaction_pct": 10.18,
+    "night_transaction_pct": 14.58,
+    "average_amount": 22435.01,
+    "median_amount": 7297.26,
+    "amount_95th_percentile": 97472.39,
+    "avg_transactions_per_account_per_day": 0.7798,
+    "avg_devices_per_account": 1.37,
+    "avg_beneficiaries_per_account": 5.1,
+    "avg_accounts_per_customer": 1.78,
+    "valid_transaction_timestamps_pct": 100.0,
+    "valid_login_timestamps_pct": 100.0
+  },
+  "integrity": {
+    "total_scenarios": 55,
+    "scenarios_with_issues": 0,
+    "total_issues": 0,
+    "issue_breakdown": {},
+    "issues": []
+  },
+  "data_integrity": {
+    "total_issues": 0,
+    "issue_breakdown": {},
+    "issues": []
+  },
+  "drift": {
+    "period_counts": {
+      "baseline": 18,
+      "drift_3": 16,
+      "drift_1": 12,
+      "drift_2": 9
+    },
+    "profile_counts": {
+      "pattern_a": 18,
+      "pattern_d": 16,
+      "pattern_b": 12,
+      "pattern_c": 9
+    },
+    "difficulty_counts": {
+      "medium": 55
+    }
+  },
+  "drift_checks": {
+    "profiles": {
+      "pattern_a": {
+        "count": 4273,
+        "mean_amount": 16249.13676339808,
+        "median_amount": 5309.27,
+        "amount_std": 29184.662519271824,
+        "hourly_counts": {
+          "0": 549,
+          "1": 540,
+          "2": 547,
+          "3": 533,
+          "4": 517,
+          "5": 508,
+          "22": 556,
+          "23": 523
+        },
+        "channel_counts": {
+          "IMPS": 4273
+        },
+        "international_pct": 10.578,
+        "device_shared_fraction": 0.9958
+      },
+      "pattern_b": {
+        "count": 9358,
+        "mean_amount": 19949.367653344732,
+        "median_amount": 6455.5,
+        "amount_std": 35630.99409395657,
+        "hourly_counts": {
+          "9": 1034,
+          "10": 1031,
+          "11": 1029,
+          "12": 990,
+          "13": 1051,
+          "14": 1104,
+          "15": 1062,
+          "16": 1041,
+          "17": 1016
+        },
+        "channel_counts": {
+          "NEFT": 4738,
+          "IMPS": 4620
+        },
+        "international_pct": 9.649,
+        "device_shared_fraction": 0.9128
+      },
+      "pattern_c": {
+        "count": 11189,
+        "mean_amount": 24863.429515595675,
+        "median_amount": 8453.33,
+        "amount_std": 44100.820297367194,
+        "hourly_counts": {
+          "9": 1240,
+          "10": 1238,
+          "11": 1278,
+          "12": 1232,
+          "13": 1256,
+          "14": 1264,
+          "15": 1222,
+          "16": 1263,
+          "17": 1196
+        },
+        "channel_counts": {
+          "UPI": 5641,
+          "NEFT": 5548
+        },
+        "international_pct": 10.698,
+        "device_shared_fraction": 0.9148
+      },
+      "pattern_d": {
+        "count": 5297,
+        "mean_amount": 22267.018115914667,
+        "median_amount": 7546.47,
+        "amount_std": 40344.22901899538,
+        "hourly_counts": {
+          "9": 572,
+          "10": 604,
+          "11": 592,
+          "12": 583,
+          "13": 571,
+          "14": 588,
+          "15": 580,
+          "16": 602,
+          "17": 605
+        },
+        "channel_counts": {
+          "IMPS": 1806,
+          "NEFT": 1765,
+          "UPI": 1726
+        },
+        "international_pct": 9.987,
+        "device_shared_fraction": 0.9013
+      }
+    },
+    "comparisons": {
+      "pattern_a_vs_pattern_b": -0.18548111169459885,
+      "pattern_a_vs_pattern_c": -0.34646438242939287,
+      "pattern_a_vs_pattern_d": -0.2702598669112094,
+      "pattern_b_vs_pattern_c": -0.19764215789976117,
+      "pattern_b_vs_pattern_d": -0.10408445578590808,
+      "pattern_c_vs_pattern_d": 0.11660346195278402
+    }
+  }
+}

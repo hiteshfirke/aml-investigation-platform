@@ -1,0 +1,32 @@
+{
+  "simulation_id": "SIM_abd9fbebbd",
+  "concept_drift_enabled": true,
+  "difficulty_level": "medium",
+  "summary": {
+    "customers": 1000,
+    "accounts": 1300,
+    "companies": 150,
+    "merchants": 500,
+    "devices": 700,
+    "ips": 500,
+    "beneficiaries": 1800,
+    "transactions": 30012,
+    "scenarios": 55,
+    "suspicious_transaction_pct": 0.98,
+    "international_transaction_pct": 9.57,
+    "night_transaction_pct": 12.34,
+    "average_amount": 15538.01,
+    "median_amount": 4910.59,
+    "amount_95th_percentile": 67367.16,
+    "avg_transactions_per_account_per_day": 0.7695,
+    "avg_devices_per_account": 1.37,
+    "avg_beneficiaries_per_account": 5.1
+  },
+  "integrity": {
+    "total_scenarios": 55,
+    "scenarios_with_issues": 0,
+    "total_issues": 0,
+    "issue_breakdown": {},
+    "issues": []
+  }
+}

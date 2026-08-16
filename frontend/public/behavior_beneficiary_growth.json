@@ -1,0 +1,11 @@
+{
+  "months": [
+    {"month":"2026-01","total_beneficiaries":1200},
+    {"month":"2026-02","total_beneficiaries":1300},
+    {"month":"2026-03","total_beneficiaries":1400},
+    {"month":"2026-04","total_beneficiaries":1500},
+    {"month":"2026-05","total_beneficiaries":1650},
+    {"month":"2026-06","total_beneficiaries":1780},
+    {"month":"2026-07","total_beneficiaries":1900}
+  ]
+}

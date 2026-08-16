@@ -1,0 +1,151 @@
+company_id,company_name,industry,country,city,registration_date,status,company_type,risk_profile
+COM_a6f06eb2fd6f,"Delacruz, Miller and Holmes Synthetic",SOFTWARE,IN,Sandovalview,2018-06-07,active,PRIVATE,medium
+COM_f622fb486f6c,Park PLC Synthetic,SOFTWARE,AE,Seanmouth,2024-09-25,active,SOLE_PROPRIETORSHIP,medium
+COM_8c6c41b595d2,Chambers-Stephens Synthetic,MANUFACTURING,IN,East Lauren,2024-07-20,active,LIMITED,medium
+COM_1b46cc86867b,"Diaz, Smith and Moore Synthetic",SOFTWARE,AE,Quinnhaven,2017-11-15,inactive,PRIVATE,medium
+COM_c0184df42d7f,Salazar LLC Synthetic,HEALTHCARE,GB,Claytonfurt,2025-01-11,inactive,LIMITED,high
+COM_324295d66a8a,Thomas Ltd Synthetic,CONSTRUCTION,GB,North Michaelstad,2016-06-30,suspended,PRIVATE,low
+COM_2e65eafa64fc,Thompson-Dixon Synthetic,CONSULTING,AE,West Megan,2015-11-20,active,PRIVATE,high
+COM_53831110aca6,King-Edwards Synthetic,CONSTRUCTION,US,Jasonfurt,2021-10-27,active,LIMITED,medium
+COM_701d7eaf8cc2,Garcia-Powell Synthetic,CONSTRUCTION,US,Schmidtborough,2023-07-23,suspended,LIMITED,high
+COM_cb967c133f89,Duran-Dennis Synthetic,RETAIL,IN,Jeanettemouth,2017-04-16,suspended,PRIVATE,low
+COM_55519f0d5d5c,Kelly LLC Synthetic,IMPORT_EXPORT,AE,Port Keithburgh,2023-08-08,inactive,PRIVATE,medium
+COM_119ccac3bfd0,Weber PLC Synthetic,MANUFACTURING,IN,Leslieshire,2016-09-03,suspended,LIMITED,medium
+COM_17bb9c726524,King Group Synthetic,CONSULTING,AE,Jenniferport,2018-10-20,active,LIMITED,high
+COM_159df54d745d,Oliver-Herrera Synthetic,CONSTRUCTION,GB,Jeffreyside,2018-03-29,inactive,LIMITED,low
+COM_76604eb94957,King Ltd Synthetic,CONSTRUCTION,DE,North Ricardo,2022-04-05,active,SOLE_PROPRIETORSHIP,high
+COM_2d597bb7e42a,"Martin, Barrett and Gregory Synthetic",SOFTWARE,GB,South Ericmouth,2020-06-08,suspended,LIMITED,high
+COM_e67dcbc89d48,Rodriguez PLC Synthetic,MANUFACTURING,GB,Castanedaside,2015-08-07,suspended,SOLE_PROPRIETORSHIP,high
+COM_271a3d9938a3,Sanchez LLC Synthetic,HEALTHCARE,AE,Lake Maryhaven,2020-05-28,active,PRIVATE,low
+COM_2b8ba1c01a21,Adams Ltd Synthetic,LOGISTICS,GB,Hamiltonshire,2025-07-08,inactive,PRIVATE,high
+COM_ee7ce32cc12e,Hernandez-Bonilla Synthetic,RETAIL,US,New Bradleyside,2018-02-06,active,PRIVATE,low
+COM_81c2d6a6c861,"Martinez, Jones and Spencer Synthetic",RETAIL,DE,Normanland,2015-12-27,inactive,LIMITED,low
+COM_b28cf01dffd2,Harper-Blake Synthetic,RETAIL,US,North Brianburgh,2024-01-09,suspended,SOLE_PROPRIETORSHIP,high
+COM_a62249c716e4,Marshall Group Synthetic,CONSULTING,IN,New Amymouth,2016-07-24,suspended,SOLE_PROPRIETORSHIP,medium
+COM_17540be168ca,Williams-Pierce Synthetic,IMPORT_EXPORT,US,Micheleport,2020-07-01,suspended,PRIVATE,low
+COM_5d21f255abdf,Smith-Bennett Synthetic,LOGISTICS,AE,New Sabrina,2022-05-15,suspended,SOLE_PROPRIETORSHIP,low
+COM_0cde22978cda,"Smith, Caldwell and Reyes Synthetic",IMPORT_EXPORT,GB,Melanieport,2015-03-30,inactive,SOLE_PROPRIETORSHIP,medium
+COM_73b3cd183a99,Green-Johnson Synthetic,SOFTWARE,DE,Hallfurt,2016-10-21,suspended,LIMITED,high
+COM_93f4c5900e86,Stuart-Peterson Synthetic,HEALTHCARE,DE,Port Mary,2023-04-02,suspended,LIMITED,low
+COM_8e3f65afd7d4,"Fernandez, Hernandez and Thomas Synthetic",CONSTRUCTION,US,Racheltown,2016-01-04,suspended,SOLE_PROPRIETORSHIP,medium
+COM_46e6dade14c2,Goodman Group Synthetic,CONSTRUCTION,IN,Port Yvetteburgh,2024-07-04,active,PRIVATE,high
+COM_fe2be376e485,"Larson, Lawson and Ochoa Synthetic",HEALTHCARE,AE,Houseville,2023-03-01,inactive,LIMITED,low
+COM_8a51a9f07d01,Campbell Inc Synthetic,CONSULTING,SG,Powersstad,2023-05-30,suspended,SOLE_PROPRIETORSHIP,low
+COM_6779eb5278dc,Hill-Mason Synthetic,CONSULTING,DE,Kennethmouth,2024-02-29,suspended,SOLE_PROPRIETORSHIP,high
+COM_c2a33cd1a1ee,Wagner and Sons Synthetic,IMPORT_EXPORT,DE,Jenniferchester,2023-02-07,suspended,SOLE_PROPRIETORSHIP,high
+COM_16937d4b28c0,Herrera-Myers Synthetic,RETAIL,IN,Port Wendyhaven,2020-09-05,inactive,LIMITED,low
+COM_37f5052cc21d,Harrison LLC Synthetic,RETAIL,DE,West David,2015-05-28,inactive,PRIVATE,medium
+COM_e661603ea5b4,"Olson, Castro and Love Synthetic",LOGISTICS,AE,Thomasfurt,2022-04-12,suspended,LIMITED,low
+COM_ceaeb1da4edc,Gonzales Inc Synthetic,RETAIL,DE,Karenchester,2018-12-07,active,PRIVATE,medium
+COM_475597c17ad1,White-Berry Synthetic,CONSULTING,AE,South Heathermouth,2023-12-27,inactive,PRIVATE,medium
+COM_c1bc4492df62,Hall-Larson Synthetic,SOFTWARE,GB,Fletcherfurt,2018-02-21,suspended,SOLE_PROPRIETORSHIP,low
+COM_0c4838a3f689,Bradshaw Ltd Synthetic,RETAIL,AE,Lake Katherineview,2025-06-09,inactive,LIMITED,high
+COM_8cc787362ec7,Jordan Ltd Synthetic,MANUFACTURING,US,New Susanville,2016-04-27,active,PRIVATE,high
+COM_af5011892f8c,Williams-Taylor Synthetic,MANUFACTURING,AE,North Roseview,2019-04-28,active,SOLE_PROPRIETORSHIP,medium
+COM_b73c43659c74,Thomas Ltd Synthetic,MANUFACTURING,GB,Duncanview,2022-10-03,suspended,SOLE_PROPRIETORSHIP,low
+COM_40ffafab6e1e,Dennis-Webster Synthetic,SOFTWARE,US,Humphreyside,2021-05-21,active,PRIVATE,high
+COM_d667e81b66f2,Johnson-Ramirez Synthetic,SOFTWARE,IN,Tammyville,2023-03-14,active,LIMITED,medium
+COM_f29e1d31ac53,"Morgan, Miller and Anderson Synthetic",LOGISTICS,DE,Wilsonhaven,2023-05-01,inactive,SOLE_PROPRIETORSHIP,low
+COM_099a4f4032aa,Brown-Brown Synthetic,RETAIL,AE,Munozland,2014-09-27,active,SOLE_PROPRIETORSHIP,low
+COM_c6843369e3af,Dean-Blackburn Synthetic,CONSULTING,SG,South Anthony,2022-01-03,active,SOLE_PROPRIETORSHIP,low
+COM_b2fb26acaa3f,"Johnson, Christian and Myers Synthetic",IMPORT_EXPORT,SG,East Elaine,2021-10-20,active,SOLE_PROPRIETORSHIP,low
+COM_dcbff745fe5d,"Bennett, Arnold and Rodriguez Synthetic",RETAIL,AE,West Nicholestad,2015-12-18,active,PRIVATE,medium
+COM_e90f47d5782c,Travis PLC Synthetic,SOFTWARE,IN,New Heather,2018-05-12,active,PRIVATE,medium
+COM_b9c1b02e5afb,Smith Group Synthetic,MANUFACTURING,AE,Port Jessica,2025-09-07,suspended,SOLE_PROPRIETORSHIP,low
+COM_ff7e58e939fa,"Shannon, Taylor and Turner Synthetic",CONSTRUCTION,SG,Ronaldside,2020-04-26,inactive,PRIVATE,medium
+COM_9f71777047ff,Fitzgerald-Turner Synthetic,IMPORT_EXPORT,DE,Lake Sharonstad,2015-04-03,inactive,PRIVATE,medium
+COM_3a3219646524,"Thompson, Smith and Payne Synthetic",MANUFACTURING,US,Smithberg,2026-02-17,active,SOLE_PROPRIETORSHIP,low
+COM_723a283e9819,Figueroa-Rogers Synthetic,SOFTWARE,IN,Rogersberg,2025-01-09,suspended,SOLE_PROPRIETORSHIP,medium
+COM_d9c51311b980,Mcguire Inc Synthetic,LOGISTICS,AE,Longborough,2023-03-04,active,SOLE_PROPRIETORSHIP,high
+COM_bff3fe46a13e,"Flores, Aguilar and Robbins Synthetic",IMPORT_EXPORT,IN,Melissaview,2024-08-25,inactive,PRIVATE,high
+COM_e1d18343bf5a,"Fox, Cruz and Dalton Synthetic",MANUFACTURING,AE,South Andrew,2022-11-03,active,SOLE_PROPRIETORSHIP,medium
+COM_2bf4026e7bd1,Lee-Jackson Synthetic,SOFTWARE,IN,South Julie,2017-08-10,suspended,SOLE_PROPRIETORSHIP,low
+COM_8b0f38e09975,Shaw-Hernandez Synthetic,HEALTHCARE,IN,East Andreaberg,2021-01-01,active,LIMITED,medium
+COM_cf7c45bcc2e7,"Pugh, Patton and Morris Synthetic",HEALTHCARE,US,Rodneyland,2020-03-03,active,LIMITED,high
+COM_dde75a4488c2,Evans-Bond Synthetic,LOGISTICS,AE,Whitemouth,2020-12-31,active,LIMITED,medium
+COM_7323c6f78265,Floyd Inc Synthetic,RETAIL,IN,New Janice,2019-11-21,active,LIMITED,high
+COM_fc07ecb3bf61,Deleon-Dixon Synthetic,CONSTRUCTION,SG,Port Shirleyside,2016-11-05,suspended,SOLE_PROPRIETORSHIP,high
+COM_f72eea5060d0,"Rodriguez, Mendez and Bryant Synthetic",CONSTRUCTION,US,Lake Kevin,2023-02-02,inactive,LIMITED,medium
+COM_bff6c451c84d,Thornton PLC Synthetic,HEALTHCARE,DE,New Camerontown,2022-02-06,active,SOLE_PROPRIETORSHIP,low
+COM_bc1258e172fc,Barajas-Walsh Synthetic,CONSTRUCTION,DE,Tylermouth,2024-01-08,inactive,PRIVATE,medium
+COM_81a9ad3468e8,"Lopez, Wyatt and Farrell Synthetic",RETAIL,SG,Taylorburgh,2025-10-28,active,LIMITED,low
+COM_edd27e19069b,Bautista-Burns Synthetic,CONSULTING,DE,Martinfurt,2021-05-31,suspended,LIMITED,high
+COM_8b1fff7820dc,"Peterson, Scott and Villarreal Synthetic",IMPORT_EXPORT,DE,South Carolyn,2014-10-05,inactive,SOLE_PROPRIETORSHIP,high
+COM_3ebf6193ec89,Gonzalez Group Synthetic,CONSTRUCTION,GB,Robinberg,2023-10-29,suspended,PRIVATE,low
+COM_5e93c421c9a1,Tran-Spencer Synthetic,RETAIL,SG,Melindafurt,2021-05-18,suspended,PRIVATE,medium
+COM_8574cebdef08,Martinez-Webb Synthetic,IMPORT_EXPORT,IN,North John,2023-09-04,suspended,SOLE_PROPRIETORSHIP,high
+COM_08e51ffa8ac7,Cobb-Brown Synthetic,RETAIL,GB,Sylviaberg,2014-10-03,suspended,PRIVATE,high
+COM_a3c6d7c4119e,Lewis-Gregory Synthetic,LOGISTICS,SG,Mitchellhaven,2016-08-30,inactive,PRIVATE,high
+COM_fd53d93cd327,Chang-Hughes Synthetic,MANUFACTURING,DE,Michelletown,2017-07-12,suspended,LIMITED,high
+COM_b8f9b99a7706,"Lewis, Young and Holland Synthetic",SOFTWARE,DE,Jamesport,2020-08-26,active,LIMITED,low
+COM_04d0c72591a4,Bowen-Green Synthetic,IMPORT_EXPORT,SG,Brownfurt,2018-10-31,inactive,PRIVATE,high
+COM_38f645118b6c,Williams Group Synthetic,IMPORT_EXPORT,DE,Burnsport,2020-03-06,active,LIMITED,low
+COM_de289b0d2b27,"Patel, Martin and Perry Synthetic",HEALTHCARE,US,Lewisfort,2015-04-02,active,PRIVATE,medium
+COM_64211bec096b,Coffey Inc Synthetic,HEALTHCARE,IN,South Amytown,2015-11-03,active,LIMITED,low
+COM_911f6710f734,"Heath, Mason and Fowler Synthetic",RETAIL,IN,Lake Damonfurt,2016-12-11,inactive,SOLE_PROPRIETORSHIP,medium
+COM_4fdb4b297a5b,Fields LLC Synthetic,RETAIL,SG,Port Michelleberg,2022-07-10,inactive,PRIVATE,low
+COM_a51e507f725e,Baker-Cook Synthetic,SOFTWARE,DE,Dianamouth,2020-08-26,suspended,PRIVATE,low
+COM_56d1b5feb346,"Vance, Calderon and Randolph Synthetic",CONSULTING,AE,Pooletown,2015-12-20,suspended,SOLE_PROPRIETORSHIP,low
+COM_b8baef6820e5,Lawson Ltd Synthetic,IMPORT_EXPORT,AE,Jessicaborough,2024-06-03,inactive,SOLE_PROPRIETORSHIP,medium
+COM_372ddcf35442,Roberts LLC Synthetic,RETAIL,AE,Lauriefort,2024-09-23,active,PRIVATE,medium
+COM_e77eee484417,Rodriguez and Sons Synthetic,CONSTRUCTION,IN,South Susanshire,2018-01-08,active,SOLE_PROPRIETORSHIP,high
+COM_6cf4e349fdc1,"Roberts, Ashley and Hayden Synthetic",LOGISTICS,GB,Sarabury,2021-04-30,inactive,LIMITED,low
+COM_30d354f314fc,"Flowers, Stephenson and Jenkins Synthetic",CONSULTING,US,Bairdburgh,2023-06-16,inactive,SOLE_PROPRIETORSHIP,medium
+COM_8b1a06550b3c,Greer-Robinson Synthetic,IMPORT_EXPORT,GB,Smithfurt,2019-10-06,suspended,LIMITED,medium
+COM_ae0437d01cf3,Shaw-Olsen Synthetic,SOFTWARE,US,Thomasberg,2025-08-13,inactive,PRIVATE,medium
+COM_8ddb53b7409a,Potter PLC Synthetic,IMPORT_EXPORT,DE,West Martintown,2020-01-08,suspended,PRIVATE,high
+COM_dc90da58581d,Mitchell-Ramirez Synthetic,IMPORT_EXPORT,SG,North Vickie,2020-01-20,inactive,PRIVATE,high
+COM_2020ff2458d5,Thompson-Hall Synthetic,HEALTHCARE,GB,East Alicia,2015-06-06,active,SOLE_PROPRIETORSHIP,medium
+COM_2d183a06b45e,Phillips Inc Synthetic,LOGISTICS,GB,Lake Brianmouth,2020-12-25,active,PRIVATE,low
+COM_e82a3036c341,Green PLC Synthetic,IMPORT_EXPORT,AE,East Barbaraberg,2026-07-17,active,SOLE_PROPRIETORSHIP,high
+COM_121bd4383f92,Strickland Ltd Synthetic,SOFTWARE,AE,Port Williamchester,2024-05-13,suspended,LIMITED,medium
+COM_46ebcd38045c,"Lopez, Arnold and Lee Synthetic",MANUFACTURING,GB,Lake Zoestad,2016-12-26,suspended,LIMITED,medium
+COM_a2bb46410ff3,Rose LLC Synthetic,RETAIL,GB,North Rose,2020-12-07,suspended,LIMITED,low
+COM_0f86e61e1a63,Boyle-Owens Synthetic,CONSTRUCTION,US,East Amy,2015-07-17,suspended,LIMITED,high
+COM_c31d1bcca2c2,Park-Foster Synthetic,RETAIL,SG,North Kimberlyberg,2023-07-07,inactive,PRIVATE,high
+COM_6bdc99ba77cf,"Armstrong, Caldwell and Price Synthetic",MANUFACTURING,AE,South Meredith,2017-08-27,active,SOLE_PROPRIETORSHIP,high
+COM_d48dbd4ae5db,Johnson Inc Synthetic,MANUFACTURING,AE,Port Timothyside,2017-08-20,suspended,SOLE_PROPRIETORSHIP,high
+COM_a5d7addaf6a4,Richards Group Synthetic,HEALTHCARE,DE,Harrisshire,2014-10-08,inactive,PRIVATE,low
+COM_f3dc75506774,Valentine-Todd Synthetic,MANUFACTURING,DE,Johnburgh,2024-03-13,active,LIMITED,low
+COM_12845ff5a075,"Campbell, Martin and Wallace Synthetic",RETAIL,GB,Grahamberg,2018-06-28,inactive,LIMITED,medium
+COM_4217260a8777,Vargas Inc Synthetic,LOGISTICS,US,West Kim,2019-09-08,active,PRIVATE,medium
+COM_53e7fa442f71,"White, Boyer and Price Synthetic",CONSULTING,DE,Walshchester,2019-09-04,suspended,LIMITED,low
+COM_6dc7c414e0f3,Nelson Inc Synthetic,IMPORT_EXPORT,SG,Fishertown,2016-04-06,inactive,LIMITED,low
+COM_a679cdb6a4c7,"Reid, Clark and Reed Synthetic",MANUFACTURING,SG,North Davidside,2026-01-06,inactive,PRIVATE,high
+COM_dcce04a9a699,Wallace-Holland Synthetic,CONSTRUCTION,AE,Victoriamouth,2017-07-20,active,LIMITED,low
+COM_124de2df8676,Oneal Ltd Synthetic,MANUFACTURING,US,New Randy,2025-01-26,suspended,LIMITED,medium
+COM_8254845f2cfb,Delacruz Group Synthetic,CONSULTING,SG,Bryanborough,2020-09-20,inactive,LIMITED,high
+COM_f4925d889229,"Parker, Simmons and Olsen Synthetic",IMPORT_EXPORT,AE,Tiffanyhaven,2020-01-12,suspended,SOLE_PROPRIETORSHIP,high
+COM_ef3cf20a800a,Humphrey-Moore Synthetic,RETAIL,SG,East Jacob,2023-01-19,active,PRIVATE,high
+COM_220de926a4c4,"Price, Fitzgerald and Fisher Synthetic",RETAIL,SG,Payneberg,2023-07-25,active,LIMITED,high
+COM_64a96f293a56,Ross-Robinson Synthetic,CONSTRUCTION,GB,East Tiffany,2017-01-06,suspended,PRIVATE,low
+COM_589e9b1cfd96,Bryant-Reid Synthetic,CONSTRUCTION,SG,South Brandon,2024-06-01,suspended,PRIVATE,low
+COM_3de6bf2da9c1,Brock Group Synthetic,RETAIL,SG,Paulfurt,2020-11-07,suspended,LIMITED,medium
+COM_86e30a5f3e48,"Johnson, Smith and Fisher Synthetic",SOFTWARE,SG,New Kimberlyfurt,2019-03-02,inactive,LIMITED,medium
+COM_e359fa958257,"Petersen, Gibson and Bradley Synthetic",CONSULTING,IN,North Feliciashire,2024-04-23,active,PRIVATE,medium
+COM_9524f283eae7,Garcia-Rogers Synthetic,HEALTHCARE,DE,North Timothyburgh,2021-08-03,active,PRIVATE,medium
+COM_05cf35173fcb,Johnson-Holland Synthetic,IMPORT_EXPORT,GB,Richardport,2025-06-15,inactive,SOLE_PROPRIETORSHIP,medium
+COM_3fbd1f43044b,Conner-Shea Synthetic,LOGISTICS,SG,Perezbury,2026-05-12,suspended,LIMITED,medium
+COM_40065144bafc,"Johnson, Carter and Kerr Synthetic",RETAIL,SG,North Natalie,2019-05-22,suspended,LIMITED,low
+COM_aded1d089476,"Long, Smith and Koch Synthetic",CONSULTING,SG,New Tracy,2016-09-24,inactive,PRIVATE,low
+COM_a0b1c44894cf,Holt-Floyd Synthetic,RETAIL,SG,Lake Brandifort,2018-03-24,active,LIMITED,low
+COM_a72039c3a4d0,Thornton PLC Synthetic,IMPORT_EXPORT,AE,West Debbie,2018-06-10,active,PRIVATE,high
+COM_2b7e18e23940,"Patrick, Reynolds and Reid Synthetic",IMPORT_EXPORT,GB,Beverlybury,2023-06-14,inactive,SOLE_PROPRIETORSHIP,medium
+COM_aa8857b4a86c,Cunningham-Lewis Synthetic,CONSTRUCTION,US,Jillmouth,2014-12-06,suspended,PRIVATE,high
+COM_999beff13fb3,Kramer-Gates Synthetic,CONSULTING,IN,Owensberg,2018-04-14,inactive,SOLE_PROPRIETORSHIP,low
+COM_b452b36ce6f4,"Goodwin, Hansen and Martinez Synthetic",IMPORT_EXPORT,DE,Jeanborough,2023-02-09,inactive,PRIVATE,high
+COM_688ec88269ec,Robinson Inc Synthetic,CONSULTING,AE,Matthewmouth,2018-12-03,active,LIMITED,low
+COM_8bc4415a4e09,Anderson-Rich Synthetic,RETAIL,AE,Rachelhaven,2017-03-30,active,SOLE_PROPRIETORSHIP,low
+COM_ac4a9ddd8759,Graves and Sons Synthetic,MANUFACTURING,IN,Port Michael,2017-04-26,inactive,PRIVATE,medium
+COM_8005293b54bb,"Trevino, Mcdonald and Moran Synthetic",CONSTRUCTION,IN,Lake Stevenside,2016-05-24,inactive,SOLE_PROPRIETORSHIP,medium
+COM_6f68969c7a64,Sawyer Ltd Synthetic,IMPORT_EXPORT,US,Denisemouth,2023-07-31,active,PRIVATE,medium
+COM_460cf733bbbc,Hoover Ltd Synthetic,RETAIL,IN,New Sandra,2019-03-11,suspended,LIMITED,high
+COM_0bfe39b0e8f0,"Mack, Daniels and Lopez Synthetic",CONSULTING,SG,Stephenmouth,2022-03-29,suspended,PRIVATE,medium
+COM_98b3912de75b,"Anderson, Cole and Holland Synthetic",HEALTHCARE,AE,Debraville,2014-12-16,suspended,PRIVATE,medium
+COM_d629227fad11,"Walsh, Anderson and Goodwin Synthetic",MANUFACTURING,AE,South Amandachester,2025-03-27,suspended,PRIVATE,low
+COM_e6e7bff31b4f,Holland and Sons Synthetic,CONSTRUCTION,GB,Andrewsville,2020-08-14,suspended,SOLE_PROPRIETORSHIP,high
+COM_54fb600dc636,Cooper-Smith Synthetic,LOGISTICS,AE,Courtneyhaven,2016-08-10,suspended,LIMITED,low
+COM_58e798daba39,"Miller, Williams and Fisher Synthetic",HEALTHCARE,SG,Katelynburgh,2021-07-10,inactive,LIMITED,high
+COM_208e8aa72e26,"Armstrong, Rodriguez and Harris Synthetic",RETAIL,SG,East Christina,2016-06-01,active,LIMITED,low
+COM_3a06196972ea,"Moreno, Moore and Hamilton Synthetic",CONSTRUCTION,DE,East Johnberg,2016-12-30,inactive,SOLE_PROPRIETORSHIP,high
+COM_ff5c80d6295a,"Nguyen, Miller and Joyce Synthetic",IMPORT_EXPORT,GB,Markland,2023-09-29,inactive,LIMITED,high

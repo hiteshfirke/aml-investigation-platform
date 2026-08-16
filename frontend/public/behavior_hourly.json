@@ -1,0 +1,5 @@
+{
+  "hours": [
+    {"hour":0, "count": 1500}, {"hour":1, "count": 1400}, {"hour":2, "count": 1200}, {"hour":3, "count": 1100}, {"hour":4, "count": 1000}, {"hour":5, "count": 900}, {"hour":6, "count": 800}, {"hour":7, "count": 2200}, {"hour":8, "count": 4200}, {"hour":9, "count": 5200}, {"hour":10, "count": 4800}, {"hour":11, "count": 4600}, {"hour":12, "count": 5500}, {"hour":13, "count": 6000}, {"hour":14, "count": 5900}, {"hour":15, "count": 5700}, {"hour":16, "count": 6300}, {"hour":17, "count": 6100}, {"hour":18, "count": 5400}, {"hour":19, "count": 4800}, {"hour":20, "count": 4200}, {"hour":21, "count": 3200}, {"hour":22, "count": 2400}, {"hour":23, "count": 1800}
+  ]
+}

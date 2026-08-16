@@ -1,0 +1,1001 @@
+customer_id,customer_type,age,occupation,country,city,income_monthly,customer_since,risk_profile,status
+CUS_d28e36ff3587,employee,37,Employee,IN,Penningtonland,218184,2022-05-15,low,active
+CUS_4212c1dc634d,employee,47,Employee,DE,Ellentown,143457,2020-09-04,low,active
+CUS_b73c3bd61328,self_employed,53,Self-employed,GB,Justintown,399450,2024-02-11,medium,active
+CUS_63f9a63f7a5b,student,18,Student,SG,Maryburgh,17508,2021-12-03,low,active
+CUS_f65fae285f0c,high_net_worth,61,High Net Worth,SG,Lake Matthewborough,3326166,2021-09-10,medium,active
+CUS_e6dc7a498037,employee,51,Employee,AE,Port Jonathan,126353,2018-09-26,low,active
+CUS_5513fd96e06f,student,24,Student,DE,Martinchester,6595,2026-07-07,low,active
+CUS_55a840447882,business_owner,58,Business Owner,US,West Donald,248361,2021-07-09,medium,active
+CUS_2b7051a0e7c8,employee,24,Employee,SG,Wilsonburgh,243407,2024-03-12,low,active
+CUS_39e54bc90ed2,self_employed,60,Self-employed,AE,Port John,387152,2020-08-13,medium,active
+CUS_c4aa7c34e418,student,21,Student,GB,Heatherton,6095,2025-02-28,low,active
+CUS_f7a9c6e1ca42,business_owner,31,Business Owner,US,Aaronmouth,1111681,2024-09-04,medium,active
+CUS_8766b0141813,small_business,41,Small Business Owner,DE,New Nicholeshire,294369,2026-03-12,medium,active
+CUS_d76e05b71262,student,20,Student,AE,Jenniferchester,24891,2023-10-08,low,active
+CUS_cb6cd8e9b22e,employee,46,Employee,AE,Lloydstad,132033,2025-07-20,low,active
+CUS_8c7a25ec5943,business_owner,34,Business Owner,SG,Morganberg,1131948,2022-10-01,medium,active
+CUS_a64e13bd3962,retired,73,Retired,IN,Bakerville,67519,2019-12-23,low,active
+CUS_7240db2c3beb,retired,66,Retired,US,Heatherchester,47641,2022-11-14,low,active
+CUS_44e2726ddd6c,employee,54,Employee,AE,South Mark,89873,2021-06-10,low,active
+CUS_cfa7a772c002,employee,46,Employee,AE,Jacobsville,212365,2026-04-03,low,active
+CUS_38905c3e2e46,employee,50,Employee,US,Sextonchester,202057,2023-08-19,low,active
+CUS_87db477a9e50,business_owner,51,Business Owner,US,Laurafurt,375918,2026-04-03,medium,active
+CUS_d719a201b23a,student,21,Student,IN,Cantutown,19218,2023-01-14,low,active
+CUS_9450f410b481,employee,27,Employee,US,Maryburgh,123913,2019-10-08,low,active
+CUS_bd57f30285cd,student,23,Student,IN,North Thomasville,19130,2021-08-09,low,active
+CUS_eba41a427ad7,business_owner,55,Business Owner,GB,Mendozaberg,704525,2024-09-12,medium,active
+CUS_8ca8108bda52,student,23,Student,GB,Lake Shelly,12598,2019-07-06,low,active
+CUS_64ad18c12dcf,employee,23,Employee,AE,North Laura,246116,2022-01-22,low,active
+CUS_e2792ef1f58b,employee,57,Employee,IN,Morrowport,217015,2023-08-26,low,active
+CUS_7f4c59c2cac8,employee,30,Employee,AE,West Tinastad,217525,2022-07-17,low,active
+CUS_2141a6b5d7d3,employee,37,Employee,IN,South James,173931,2018-10-13,low,active
+CUS_d68e6beff506,self_employed,46,Self-employed,GB,West Timothyfort,498170,2019-07-17,medium,active
+CUS_472085a7ec6d,employee,37,Employee,AE,South Sarahton,208154,2024-10-05,low,active
+CUS_47866a36b0e2,employee,28,Employee,IN,Michelleport,48882,2025-03-01,low,active
+CUS_d47246800e9b,self_employed,52,Self-employed,US,Port Zacharyland,247082,2024-08-10,medium,active
+CUS_5c3aeddc7ad5,student,19,Student,IN,Lake Josephfort,28451,2020-03-02,low,active
+CUS_010114007348,business_owner,44,Business Owner,IN,Lake Andrewview,568618,2025-03-03,medium,active
+CUS_ea3a52b77a1f,employee,35,Employee,GB,Barnesstad,178832,2025-11-08,low,active
+CUS_f1ba60121320,employee,56,Employee,SG,Henrymouth,44721,2022-09-19,low,active
+CUS_e9f84b62d8c7,small_business,29,Small Business Owner,DE,Lake Paul,324697,2023-06-15,medium,active
+CUS_70d285df4b06,business_owner,43,Business Owner,US,Brownberg,363091,2019-01-14,medium,active
+CUS_0769a3eaacfa,self_employed,63,Self-employed,US,Cherylland,152735,2019-11-28,medium,active
+CUS_c925da8fd1cf,employee,48,Employee,IN,Jonesport,86254,2024-12-27,low,active
+CUS_dc10b0a82b28,high_net_worth,33,High Net Worth,SG,Port Megan,899611,2026-04-13,medium,active
+CUS_1fa3de58ba79,employee,47,Employee,US,Haleyshire,93840,2025-07-27,low,active
+CUS_1442e3fefdc8,employee,42,Employee,DE,Johnsonville,129221,2021-06-05,low,active
+CUS_ef8882fa5a00,self_employed,43,Self-employed,GB,Hicksmouth,368147,2021-12-01,medium,active
+CUS_f17b502ee30b,business_owner,42,Business Owner,GB,Lake Ashley,219855,2019-02-19,medium,active
+CUS_157e5e629a70,business_owner,50,Business Owner,US,Danielport,156266,2020-02-12,medium,active
+CUS_f764aa186bb1,employee,36,Employee,SG,Port Edward,65377,2021-11-02,low,active
+CUS_461145f6590d,employee,45,Employee,US,Katelynburgh,57517,2025-01-12,low,active
+CUS_540a4baaa50f,student,18,Student,AE,Roberthaven,24837,2025-04-03,low,active
+CUS_ad2a0561f16b,high_net_worth,69,High Net Worth,SG,Lake Kevin,3030987,2020-07-13,medium,active
+CUS_20781ccab741,student,20,Student,IN,North Davidfurt,12368,2021-12-14,low,active
+CUS_ff3587179338,small_business,41,Small Business Owner,SG,Hollowayfort,411727,2023-03-13,medium,active
+CUS_3f23d438542e,employee,50,Employee,SG,Brownborough,87065,2020-09-23,low,active
+CUS_581dde0fcab8,student,21,Student,IN,West Williamville,28445,2020-06-30,low,active
+CUS_f325f30b4216,student,22,Student,AE,West John,25189,2023-06-01,low,active
+CUS_d2d835276a48,employee,41,Employee,DE,North Angelamouth,142151,2019-12-16,low,active
+CUS_929c94c0467f,employee,37,Employee,US,New Jeremiah,106827,2024-05-29,low,active
+CUS_5c714bd133f2,retired,71,Retired,AE,Port Jasonmouth,25518,2021-05-31,low,active
+CUS_165f01178f9b,employee,41,Employee,US,East Frankhaven,174847,2025-10-17,low,active
+CUS_b81e7d9af525,employee,30,Employee,US,Wellshaven,173370,2018-08-13,low,active
+CUS_2fb81d2a8738,self_employed,53,Self-employed,IN,West Katiehaven,180719,2021-12-11,medium,active
+CUS_cd15007ea450,high_net_worth,69,High Net Worth,AE,East Anthony,1382005,2024-10-03,medium,active
+CUS_8b69d113c831,student,18,Student,SG,Port Cody,18670,2024-04-17,low,active
+CUS_3127e06ab37f,retired,70,Retired,DE,East Chase,75618,2022-03-12,low,active
+CUS_6999da55c8b3,small_business,37,Small Business Owner,AE,North Kaylaburgh,526123,2021-03-10,medium,active
+CUS_a11aaecdda86,student,24,Student,DE,South Nicole,11399,2019-07-04,low,active
+CUS_31d199e0dc0a,employee,55,Employee,IN,East Timothyburgh,144960,2023-05-20,low,active
+CUS_1d248cd05f9e,employee,56,Employee,IN,East Alexa,248284,2024-12-02,low,active
+CUS_95f62fb45bf4,self_employed,60,Self-employed,DE,South Nancyville,427452,2026-01-26,medium,active
+CUS_4177fd479a84,retired,62,Retired,SG,Brandonton,53914,2024-05-05,low,active
+CUS_9fe5ae070b0b,self_employed,36,Self-employed,GB,West Jessicabury,187724,2020-05-26,medium,active
+CUS_02fb8a477e42,employee,53,Employee,US,Jenniferstad,46255,2021-02-25,low,active
+CUS_ef32873e74f5,employee,48,Employee,DE,South Rogertown,26194,2025-08-09,low,active
+CUS_436f091bc37b,employee,23,Employee,IN,Blakeport,52620,2024-02-13,low,active
+CUS_e16ab0eb733b,employee,51,Employee,AE,North Monica,193016,2020-11-20,low,active
+CUS_8eac5eab16b7,student,23,Student,IN,Amyborough,26864,2022-09-09,low,active
+CUS_fe5ff18a0c89,employee,29,Employee,US,East Theodore,249556,2019-03-24,low,active
+CUS_4e1deba4cf5f,small_business,44,Small Business Owner,SG,Wangville,425555,2022-05-11,medium,active
+CUS_c15f63c956b0,employee,27,Employee,AE,Wrighttown,64212,2022-08-01,low,active
+CUS_6f445d2c9a7d,employee,22,Employee,DE,Travisview,177473,2019-12-07,low,active
+CUS_db6a373d9e2a,student,18,Student,US,Kellyburgh,28187,2022-05-10,low,active
+CUS_4b58b187ae65,student,20,Student,DE,Kaylamouth,9994,2022-02-28,low,active
+CUS_7dabc411b6b2,business_owner,57,Business Owner,US,Stephaniemouth,156202,2021-08-07,medium,active
+CUS_65cbd9d6addc,employee,37,Employee,GB,Jessicafurt,52844,2023-01-05,low,active
+CUS_edf98113c03f,employee,55,Employee,AE,Billychester,243952,2023-05-21,low,active
+CUS_da079c4519c0,student,21,Student,AE,Ayalachester,21571,2025-07-03,low,active
+CUS_e0c0f99b7e82,employee,56,Employee,DE,Port John,241064,2020-11-22,low,active
+CUS_ade36d6c4d5d,employee,43,Employee,IN,New Mandychester,149919,2020-05-12,low,active
+CUS_f56f9d660a25,employee,44,Employee,IN,South Jason,187747,2021-10-22,low,active
+CUS_df71ebb6ff61,employee,22,Employee,IN,Joannastad,242402,2020-09-13,low,active
+CUS_22744af029eb,high_net_worth,53,High Net Worth,US,North Justin,3770130,2021-01-24,medium,active
+CUS_af1438387f51,student,22,Student,DE,Longmouth,24619,2023-02-03,low,active
+CUS_b21d49469da9,employee,22,Employee,US,Jeremybury,89784,2023-09-20,low,active
+CUS_c6bb405b8a1e,self_employed,42,Self-employed,SG,Lake Thomaschester,139341,2026-06-27,medium,active
+CUS_8681b84b374b,business_owner,46,Business Owner,DE,New Courtneyburgh,1123875,2020-08-10,medium,active
+CUS_a1aa360042e5,business_owner,36,Business Owner,IN,East Luisfurt,530331,2019-04-08,medium,active
+CUS_e4f0fcfe8c55,employee,35,Employee,GB,Marybury,50588,2022-07-21,low,active
+CUS_f0b1e18b73ed,retired,66,Retired,GB,South Alexandraport,49042,2025-11-02,low,active
+CUS_1d81c4a0f497,employee,30,Employee,US,Crossside,248780,2026-03-16,low,active
+CUS_275f9dd53047,self_employed,63,Self-employed,DE,Johnberg,79480,2023-01-29,medium,active
+CUS_fc349e825f73,student,18,Student,IN,Wrightville,13946,2020-08-05,low,active
+CUS_4d2bce784382,retired,67,Retired,DE,Josephview,38275,2024-01-30,low,active
+CUS_d9681806c18c,high_net_worth,35,High Net Worth,IN,North Ericaborough,3113230,2021-04-18,medium,active
+CUS_cb45d157daf6,employee,42,Employee,SG,North Amberhaven,59563,2022-02-12,low,active
+CUS_989c643d208f,employee,26,Employee,IN,Patrickton,184533,2024-07-27,low,active
+CUS_7798bd074730,employee,51,Employee,SG,East Jamieville,37010,2022-02-20,low,active
+CUS_5f7df71c1bff,business_owner,48,Business Owner,SG,South Brian,975535,2019-05-03,medium,active
+CUS_1de03ad8da62,employee,57,Employee,US,Brownshire,138518,2021-03-29,low,active
+CUS_be86e7a6620b,retired,79,Retired,IN,West David,55238,2021-04-19,low,active
+CUS_fba6c1cb58c4,employee,54,Employee,AE,Lake Jeffery,78267,2025-09-01,low,active
+CUS_9435914cd9cd,student,19,Student,SG,Sandrafort,28721,2023-05-19,low,active
+CUS_c0872ce5a949,employee,22,Employee,DE,West Lauraburgh,109063,2023-04-20,low,active
+CUS_4d80a3451825,employee,40,Employee,DE,Lake Joshuahaven,45997,2025-05-20,low,active
+CUS_b932f66402bc,employee,36,Employee,US,East Daryl,233089,2022-04-20,low,active
+CUS_29516d0d3b46,retired,62,Retired,DE,New Mark,75052,2022-04-07,low,active
+CUS_3b427190f51b,small_business,37,Small Business Owner,GB,Wandamouth,651519,2021-10-19,medium,active
+CUS_0fb8aa362178,business_owner,56,Business Owner,US,West Shannonbury,762563,2020-09-27,medium,active
+CUS_45eb3d87ab69,employee,51,Employee,AE,Christopherburgh,145615,2024-10-15,low,active
+CUS_79cb65f5a6b6,retired,71,Retired,SG,Lake Raymond,77527,2022-07-25,low,active
+CUS_9893853b8a89,employee,46,Employee,AE,Morrisview,168901,2022-11-01,low,active
+CUS_6f004a85c10a,employee,31,Employee,SG,West Jamesville,122564,2021-12-28,low,active
+CUS_6f5b0472d6b5,employee,43,Employee,SG,South Adamfurt,77328,2019-06-01,low,active
+CUS_6ca8082b5069,employee,35,Employee,AE,Randyshire,190812,2025-05-16,low,active
+CUS_5352c0318393,employee,28,Employee,AE,West Dennisside,179292,2026-02-14,low,active
+CUS_ac9ccb21545d,high_net_worth,41,High Net Worth,DE,South Shelley,3452962,2023-04-14,medium,active
+CUS_f958bbe6359f,student,23,Student,SG,Port Diane,13209,2024-04-18,low,active
+CUS_1cca71f6466a,retired,71,Retired,GB,Port Desireemouth,51693,2026-05-29,low,active
+CUS_fa0abc4e2324,self_employed,46,Self-employed,US,Port Meagan,280379,2024-01-12,medium,active
+CUS_6d4449360466,employee,44,Employee,US,Williehaven,64761,2022-05-11,low,active
+CUS_93f3833705be,employee,43,Employee,GB,Glenntown,181329,2020-11-25,low,active
+CUS_53b9ccbe2f5d,employee,52,Employee,GB,Jasmineshire,239314,2022-01-13,low,active
+CUS_41594dc04d18,employee,44,Employee,GB,East Ashleyview,188286,2021-10-10,low,active
+CUS_a35603e0fc67,high_net_worth,33,High Net Worth,IN,New Toddstad,3700057,2020-10-05,medium,active
+CUS_1880f8149584,small_business,31,Small Business Owner,SG,Davidfort,650663,2024-11-07,medium,active
+CUS_7002d0bc908f,self_employed,47,Self-employed,US,Lake Anna,498430,2019-08-27,medium,active
+CUS_50e662e7568f,high_net_worth,33,High Net Worth,US,Lake Petershire,1490901,2025-12-26,medium,active
+CUS_5cd4f0869184,employee,43,Employee,GB,Hudsonborough,142123,2021-03-02,low,active
+CUS_5b6a4f0fa394,employee,26,Employee,IN,Davidberg,152113,2025-09-30,low,active
+CUS_97f6922f2961,student,22,Student,GB,North Kelly,21981,2021-02-14,low,active
+CUS_d889489f7bf6,self_employed,61,Self-employed,GB,Clineport,405645,2022-11-06,medium,active
+CUS_a7c4a6ffdf5a,student,21,Student,DE,Brandyside,8478,2021-10-21,low,active
+CUS_436c52b879b7,employee,50,Employee,US,North Rebecca,51348,2022-07-06,low,active
+CUS_28f78c0b451b,business_owner,28,Business Owner,SG,New Maria,890844,2023-05-03,medium,active
+CUS_215f3b3a9275,self_employed,31,Self-employed,US,North Yvonneburgh,345478,2022-05-09,medium,active
+CUS_0ba57dea80ed,retired,67,Retired,US,Gayburgh,76283,2022-02-27,low,active
+CUS_49101c4bb575,employee,50,Employee,GB,Larryton,106943,2019-11-23,low,active
+CUS_d86fbe40a035,employee,33,Employee,IN,New Carlburgh,241291,2023-07-05,low,active
+CUS_10ac419ce32c,high_net_worth,52,High Net Worth,US,Shirleychester,2358148,2025-10-12,medium,active
+CUS_55a77adccb06,self_employed,39,Self-employed,GB,Santiagoland,112719,2025-01-14,medium,active
+CUS_4db6abde5eb4,high_net_worth,44,High Net Worth,GB,Brownburgh,3967417,2025-02-27,medium,active
+CUS_718c68ca55a6,employee,39,Employee,DE,Chanbury,171681,2019-12-29,low,active
+CUS_cd795aa893eb,business_owner,58,Business Owner,SG,Pattonfort,1144361,2024-02-26,medium,active
+CUS_cd102fca62c7,retired,62,Retired,GB,Lake John,80845,2024-07-18,low,active
+CUS_9db2f595ad07,employee,39,Employee,IN,South Jeremyville,157358,2021-08-25,low,active
+CUS_fbfa413ebee5,employee,46,Employee,SG,Leahburgh,46527,2022-02-11,low,active
+CUS_9e536bd961c7,retired,69,Retired,DE,Tarastad,37151,2023-10-22,low,active
+CUS_51e8c238f3d6,employee,38,Employee,AE,Elizabethhaven,27720,2025-06-23,low,active
+CUS_592bc56cc46e,high_net_worth,59,High Net Worth,GB,New Josephton,3972081,2020-03-13,medium,active
+CUS_46752aa1db09,small_business,29,Small Business Owner,DE,Gonzalestown,83128,2025-03-29,medium,active
+CUS_9c3a7a880650,employee,50,Employee,IN,Lake Laurafort,213301,2018-09-11,low,active
+CUS_ef4742acefa0,small_business,29,Small Business Owner,GB,Caseymouth,67974,2025-05-29,medium,active
+CUS_2b56b764d4ae,business_owner,49,Business Owner,US,Tonytown,163102,2019-09-09,medium,active
+CUS_2adc6345515d,employee,54,Employee,AE,Waltonmouth,80331,2019-05-03,low,active
+CUS_81d81f43e3b9,employee,52,Employee,US,Heathville,199772,2023-02-06,low,active
+CUS_3a87d405f384,high_net_worth,37,High Net Worth,GB,East Karen,1657869,2025-12-06,medium,active
+CUS_d584cc2ab81a,employee,22,Employee,IN,East Julie,26221,2025-12-16,low,active
+CUS_5017dc1d5f0b,business_owner,27,Business Owner,US,Isaachaven,1177253,2025-10-13,medium,active
+CUS_456aee81f9c4,employee,32,Employee,AE,Vasquezberg,216116,2023-04-13,low,active
+CUS_bcb7a83a8abc,self_employed,25,Self-employed,DE,Lake Ryanchester,485052,2021-05-09,medium,active
+CUS_52e0ac7eabc4,self_employed,58,Self-employed,US,Reynoldsfort,358116,2023-06-14,medium,active
+CUS_1d4218f652db,employee,52,Employee,AE,North Joshuamouth,127643,2024-03-30,low,active
+CUS_bdad7a72973c,employee,47,Employee,GB,Port Christine,138519,2025-05-03,low,active
+CUS_c5257d7ba3b2,business_owner,54,Business Owner,DE,Huberville,158067,2024-03-27,medium,active
+CUS_249036b2a629,employee,51,Employee,IN,North Waltermouth,190289,2026-03-13,low,active
+CUS_d01ab91972cf,employee,28,Employee,US,North Dianaburgh,47495,2019-08-06,low,active
+CUS_7e2fb1086e9c,small_business,54,Small Business Owner,GB,Sanchezbury,508657,2022-03-27,medium,active
+CUS_8d5e70c0dd38,business_owner,27,Business Owner,IN,Bakerville,64992,2025-12-20,medium,active
+CUS_7bf2366813e1,retired,70,Retired,SG,Port Craig,68218,2024-09-20,low,active
+CUS_afb518a658dd,employee,28,Employee,AE,Stephanieville,198306,2020-11-01,low,active
+CUS_3fa77ed67a91,small_business,48,Small Business Owner,GB,Port Christopherchester,393920,2024-05-18,medium,active
+CUS_c131aa21a37b,business_owner,56,Business Owner,GB,Lake Crystal,1054868,2025-12-25,medium,active
+CUS_142958b13642,employee,30,Employee,GB,Port Williammouth,237855,2020-11-06,low,active
+CUS_4d7987dc171c,student,20,Student,US,New Haileyberg,18438,2021-07-17,low,active
+CUS_d00be02f3a3f,business_owner,42,Business Owner,IN,Victoriachester,1132277,2026-03-03,medium,active
+CUS_3e4ec14bc5b8,student,19,Student,SG,New Adam,22271,2019-06-06,low,active
+CUS_f70d428868a4,student,18,Student,DE,New Bonnieside,7980,2023-01-18,low,active
+CUS_fe8e808ad9ec,employee,26,Employee,AE,Johnborough,46017,2024-09-14,low,active
+CUS_d592eb85d54f,employee,50,Employee,SG,North Kellieborough,162472,2025-11-19,low,active
+CUS_a4d5782d700f,employee,44,Employee,SG,West Debbiefurt,59524,2020-06-02,low,active
+CUS_f3a04c63c0da,employee,56,Employee,GB,Hawkinschester,157368,2023-10-16,low,active
+CUS_630314865ac8,employee,33,Employee,SG,South Bretttown,92201,2025-12-12,low,active
+CUS_63e6ee984b0a,student,19,Student,IN,Stevensport,10639,2023-12-27,low,active
+CUS_fbaa618fd669,student,22,Student,US,Amberburgh,19742,2020-06-21,low,active
+CUS_3f22063297cf,business_owner,48,Business Owner,GB,New Ronaldview,803773,2020-11-09,medium,active
+CUS_74a229120235,self_employed,36,Self-employed,GB,West Danielle,191069,2023-06-28,medium,active
+CUS_35c3f672bf33,employee,41,Employee,GB,Hullshire,165852,2024-11-20,low,active
+CUS_955345076b72,student,20,Student,US,Melodyfurt,25207,2024-07-31,low,active
+CUS_c79b34f7fa58,retired,62,Retired,DE,Jeffreyfurt,84079,2024-02-17,low,active
+CUS_d054a669171f,student,21,Student,US,Davisport,11719,2024-05-07,low,active
+CUS_92d0609d2f3d,employee,40,Employee,SG,South Linda,213411,2019-03-16,low,active
+CUS_ff127c5bfc07,employee,39,Employee,IN,East Cheryl,37588,2023-03-13,low,active
+CUS_235cbda7ff8f,retired,78,Retired,IN,Flemingport,19167,2021-03-03,low,active
+CUS_3303e4ec7d55,employee,32,Employee,AE,Ryantown,134701,2018-09-14,low,active
+CUS_d2db6ac95587,employee,24,Employee,DE,Sharptown,192105,2018-08-27,low,active
+CUS_67e2bc9b6346,retired,60,Retired,DE,Montoyafurt,67962,2020-03-12,low,active
+CUS_da3fa65d76aa,employee,47,Employee,AE,Calvinbury,59562,2026-02-04,low,active
+CUS_59cf2430200f,employee,43,Employee,SG,Donaldside,139369,2021-10-04,low,active
+CUS_a171e4c45e38,small_business,28,Small Business Owner,SG,South Rhonda,796598,2024-02-04,medium,active
+CUS_44c51c43dd18,employee,49,Employee,US,East Mark,198384,2020-01-11,low,active
+CUS_638c55d4a6e9,business_owner,55,Business Owner,DE,Alyssaville,502139,2022-08-20,medium,active
+CUS_26e1147f2c89,employee,45,Employee,AE,Josephtown,176866,2021-07-04,low,active
+CUS_56d9dddfed97,student,21,Student,US,Terriview,9093,2020-03-28,low,active
+CUS_231412f60a1b,retired,63,Retired,DE,Lake Kathleen,84027,2025-02-03,low,active
+CUS_84ceab2cfef0,student,19,Student,US,Gregoryhaven,25976,2022-02-02,low,active
+CUS_337dfc8693bd,employee,57,Employee,SG,West Virginia,138152,2024-04-11,low,active
+CUS_35edaeb3f000,employee,33,Employee,DE,Briantown,43011,2019-05-11,low,active
+CUS_96ce4e483566,employee,49,Employee,SG,South Dawnside,132936,2022-01-09,low,active
+CUS_2cef670b53a3,employee,33,Employee,AE,Port Jacob,65708,2024-08-26,low,active
+CUS_a730143e3433,employee,54,Employee,AE,Johnsonfort,167220,2022-01-05,low,active
+CUS_e6f2b5bd399a,employee,28,Employee,DE,Loristad,135294,2021-04-11,low,active
+CUS_04616d255807,student,22,Student,IN,Lisaside,5347,2025-03-25,low,active
+CUS_78adaa996e1b,employee,52,Employee,DE,North Elizabethfurt,214807,2019-12-16,low,active
+CUS_c77a05dd47df,business_owner,50,Business Owner,US,Hernandezton,523759,2023-06-21,medium,active
+CUS_2dc7d7d496e0,self_employed,48,Self-employed,US,South Kristenstad,57310,2021-03-13,medium,active
+CUS_a82b87cec8fb,student,20,Student,SG,Espinozachester,27029,2023-01-17,low,active
+CUS_7ade49c50098,retired,67,Retired,GB,New James,51192,2026-02-17,low,active
+CUS_6955340ddcfb,retired,76,Retired,GB,West Sheila,42740,2021-08-19,low,active
+CUS_a9ad1585611f,high_net_worth,42,High Net Worth,IN,Valerietown,3059482,2018-11-19,medium,active
+CUS_4d8126806ca9,employee,52,Employee,SG,Davidberg,156156,2025-03-28,low,active
+CUS_3e63655426ad,student,21,Student,IN,Johnsonhaven,7624,2021-08-25,low,active
+CUS_39cf81f527ba,high_net_worth,45,High Net Worth,GB,East Jeremy,3256204,2023-08-12,medium,active
+CUS_c6505ead7c0b,employee,22,Employee,AE,Ericastad,101242,2022-01-09,low,active
+CUS_ebadabf31832,employee,28,Employee,DE,Welchborough,161791,2022-01-11,low,active
+CUS_c230c2be7307,employee,37,Employee,IN,East David,94195,2024-07-24,low,active
+CUS_fd78095f55cf,employee,43,Employee,AE,Kimberlymouth,118492,2024-06-23,low,active
+CUS_5f089c57465f,business_owner,46,Business Owner,US,Kristenmouth,782497,2019-02-09,medium,active
+CUS_8d52c7d1e6d2,business_owner,64,Business Owner,SG,North Jessica,1062084,2023-03-01,medium,active
+CUS_8af1d4dea7d1,self_employed,50,Self-employed,GB,South Ralphberg,454564,2019-11-29,medium,active
+CUS_e8f2ba916f4f,small_business,53,Small Business Owner,US,New Lisaton,517525,2018-12-14,medium,active
+CUS_bb42ae4ba010,retired,61,Retired,GB,West Stevenfurt,23557,2022-03-15,low,active
+CUS_ae2c835b27db,employee,48,Employee,GB,Coopershire,171176,2019-01-04,low,active
+CUS_e7557eb52068,business_owner,41,Business Owner,IN,Bobbyside,1165589,2020-07-17,medium,active
+CUS_7333539b3b90,employee,57,Employee,US,Jayton,209830,2022-01-09,low,active
+CUS_bdb3fffcc0ab,self_employed,49,Self-employed,IN,Edwardsshire,192851,2021-07-27,medium,active
+CUS_efd63b441544,employee,26,Employee,US,Cherylshire,139340,2025-01-11,low,active
+CUS_c28fad538e2f,student,24,Student,DE,Stewartbury,29638,2018-11-27,low,active
+CUS_f16dc91bd2a1,small_business,43,Small Business Owner,SG,Stacyshire,231433,2021-03-08,medium,active
+CUS_9d32e2989fd5,self_employed,50,Self-employed,AE,Karaview,69865,2025-12-04,medium,active
+CUS_68429b089900,self_employed,46,Self-employed,DE,Roberthaven,155065,2025-03-18,medium,active
+CUS_d82fd5392dd2,retired,65,Retired,IN,East Reginaldview,17772,2021-09-09,low,active
+CUS_c99362649b57,employee,35,Employee,IN,Ramirezfurt,108020,2025-12-22,low,active
+CUS_262e86f12ee2,business_owner,55,Business Owner,GB,Stonemouth,873114,2021-04-01,medium,active
+CUS_77207b255731,retired,77,Retired,US,Robertsonport,70489,2022-02-24,low,active
+CUS_66f237d6bf73,self_employed,39,Self-employed,DE,Abigailburgh,53012,2022-07-23,medium,active
+CUS_f423208f3401,business_owner,34,Business Owner,DE,Port Adrianstad,326364,2023-08-08,medium,active
+CUS_56667bf06fbd,employee,56,Employee,AE,North Margaretmouth,140791,2020-02-04,low,active
+CUS_3c7bd64d4493,employee,46,Employee,SG,Robinsonfurt,195920,2020-03-01,low,active
+CUS_d5cceac0efa9,retired,73,Retired,AE,West Jorge,65370,2025-09-20,low,active
+CUS_f262565233b5,retired,65,Retired,SG,Michaelville,54314,2020-11-01,low,active
+CUS_603da73e78f7,retired,79,Retired,US,South Brandon,37420,2021-03-23,low,active
+CUS_9ae01e4ef14e,employee,43,Employee,AE,Simmonsbury,50774,2025-03-01,low,active
+CUS_d6b3599a9296,retired,79,Retired,US,West Stephanie,29069,2022-12-06,low,active
+CUS_a210c82dd2ad,employee,25,Employee,US,Barnesside,126215,2025-02-13,low,active
+CUS_e57ddd9ed5e8,self_employed,45,Self-employed,GB,Port Stacyport,499409,2023-11-02,medium,active
+CUS_e492510aaefc,employee,32,Employee,IN,Dunnmouth,145187,2019-05-23,low,active
+CUS_4cf707458e80,student,19,Student,DE,Jimeneztown,29939,2024-05-22,low,active
+CUS_ad9920481e0c,student,22,Student,SG,West Donnabury,6507,2020-06-25,low,active
+CUS_e7474c205a40,high_net_worth,38,High Net Worth,SG,Jocelynland,2635508,2026-03-19,medium,active
+CUS_7ebbf0537dba,employee,26,Employee,IN,Robertside,43544,2019-11-08,low,active
+CUS_402cf40221b4,employee,41,Employee,AE,New Kimberly,28975,2019-11-18,low,active
+CUS_ed1e368e5da0,business_owner,43,Business Owner,SG,Marshallhaven,1064020,2023-05-08,medium,active
+CUS_6855732dabb4,employee,53,Employee,DE,Floresview,240822,2024-09-13,low,active
+CUS_412a33d39b0b,student,23,Student,AE,West Deborahland,29512,2022-11-24,low,active
+CUS_46cb14228f3a,retired,68,Retired,GB,North Frank,32632,2023-02-03,low,active
+CUS_da019ab7da68,high_net_worth,43,High Net Worth,GB,Hoganfort,1738247,2023-07-08,medium,active
+CUS_6613552507eb,self_employed,32,Self-employed,GB,Nathanielview,307650,2020-04-20,medium,active
+CUS_1ea9a6abf29c,employee,45,Employee,AE,Johnsonland,217288,2021-05-30,low,active
+CUS_89dbb9c8be60,employee,28,Employee,SG,Natashaton,59974,2025-12-24,low,active
+CUS_b9d685d46bd6,employee,53,Employee,GB,Susanberg,38641,2021-08-29,low,active
+CUS_28fb7a823e4e,self_employed,47,Self-employed,GB,West Emily,398397,2024-09-27,medium,active
+CUS_691bcfaf27ae,student,21,Student,DE,North Kristenland,28748,2026-03-15,low,active
+CUS_8f30f602a602,business_owner,35,Business Owner,US,Tatefurt,988687,2025-12-26,medium,active
+CUS_b630c74e64fb,self_employed,60,Self-employed,AE,Katherineton,251029,2022-04-10,medium,active
+CUS_fa81cfd503cd,student,20,Student,SG,East Sarachester,7547,2022-04-17,low,active
+CUS_17fe23852bc0,small_business,51,Small Business Owner,GB,Port Michaelton,634660,2018-11-20,medium,active
+CUS_9d30d6450ff8,employee,27,Employee,DE,Lake Marytown,33064,2025-12-18,low,active
+CUS_400d2df89958,employee,56,Employee,IN,South Donna,91071,2023-07-01,low,active
+CUS_cf137c9b3ab4,employee,42,Employee,DE,Novakfort,39744,2024-06-18,low,active
+CUS_8a16f8baff67,student,21,Student,AE,Robinsonside,24753,2022-07-30,low,active
+CUS_870b20c56b3a,employee,52,Employee,GB,Kellyville,50110,2021-03-25,low,active
+CUS_a293861866b5,employee,35,Employee,US,Patrickshire,227003,2019-07-02,low,active
+CUS_88b5d4f18eb8,employee,57,Employee,SG,East Catherine,92966,2020-05-09,low,active
+CUS_30ff003b7809,employee,36,Employee,IN,Lake Marilynbury,59084,2022-06-11,low,active
+CUS_bd48e8d7f10d,employee,36,Employee,IN,South Heather,219122,2024-06-04,low,active
+CUS_e099aac20b01,student,18,Student,SG,New Jasonborough,11870,2026-04-28,low,active
+CUS_67887e5374d9,employee,36,Employee,GB,Clarkborough,122048,2020-11-17,low,active
+CUS_94469f5c792d,retired,77,Retired,AE,West Erica,54730,2026-03-15,low,active
+CUS_4f284df2e397,employee,43,Employee,DE,Davidfurt,79558,2023-05-06,low,active
+CUS_b811a81e0b05,business_owner,44,Business Owner,AE,North Morgan,440021,2025-09-14,medium,active
+CUS_1be91e8c580f,employee,30,Employee,SG,South Henrychester,234336,2019-09-06,low,active
+CUS_938b62a338e5,student,18,Student,US,New Audrey,26599,2021-09-04,low,active
+CUS_682feb564163,employee,43,Employee,AE,Port Rebecca,35659,2022-08-30,low,active
+CUS_00e5d6397646,high_net_worth,35,High Net Worth,IN,Oscarchester,722157,2024-02-23,medium,active
+CUS_951e7e8338e1,employee,51,Employee,IN,East Jesus,32038,2023-03-01,low,active
+CUS_b2c44f1a3713,business_owner,29,Business Owner,AE,Dominguezfurt,602072,2026-02-25,medium,active
+CUS_d913765d0588,student,19,Student,US,Cynthiatown,19754,2025-08-18,low,active
+CUS_b7dea28e832a,employee,52,Employee,DE,Hunterside,88150,2023-12-25,low,active
+CUS_6da168d62ce8,business_owner,43,Business Owner,DE,Gonzalezstad,245527,2019-07-07,medium,active
+CUS_6a90e4ece88e,retired,77,Retired,AE,Nicholsfort,36834,2021-04-07,low,active
+CUS_c0c331258c40,high_net_worth,52,High Net Worth,DE,Lake Markport,2435949,2026-04-05,medium,active
+CUS_67d93c758c0f,small_business,49,Small Business Owner,SG,Lake Lindsayfort,109584,2019-08-08,medium,active
+CUS_c4186cf9a9eb,self_employed,29,Self-employed,GB,South Melissahaven,179647,2020-05-12,medium,active
+CUS_946b7df7440a,business_owner,56,Business Owner,AE,Davidport,397944,2023-08-05,medium,active
+CUS_87b859778abf,employee,44,Employee,US,Dalemouth,96468,2023-06-25,low,active
+CUS_1baa3e5e4f06,employee,24,Employee,SG,North Kathrynmouth,190576,2024-02-24,low,active
+CUS_37b6a2f6c23f,employee,47,Employee,GB,West Linda,62234,2025-05-19,low,active
+CUS_eccc621ccb28,business_owner,54,Business Owner,US,Jacobsonfort,403710,2026-06-01,medium,active
+CUS_fac957b89584,employee,26,Employee,IN,Arnoldstad,225254,2022-02-11,low,active
+CUS_c64d095a00e4,employee,43,Employee,IN,South Susanshire,199693,2024-01-07,low,active
+CUS_3970e4d82fbf,business_owner,27,Business Owner,US,East Brandon,257156,2023-04-08,medium,active
+CUS_833a711c2298,small_business,45,Small Business Owner,IN,West Erica,248741,2025-12-14,medium,active
+CUS_94e10ebf78d0,employee,41,Employee,GB,Grimesborough,248444,2022-09-09,low,active
+CUS_1df239090ece,employee,43,Employee,DE,South Thomas,153855,2022-04-29,low,active
+CUS_3abc996d49b5,retired,69,Retired,IN,East Timothyside,55215,2019-01-01,low,active
+CUS_4b6326e8a596,employee,44,Employee,IN,North Kimberly,187362,2020-12-23,low,active
+CUS_bf5278568f0f,student,18,Student,SG,New Larry,12368,2019-01-03,low,active
+CUS_6faac1e3f22d,retired,74,Retired,IN,Thomasstad,29232,2024-11-01,low,active
+CUS_a2a584483ba1,student,19,Student,DE,New Kayleeport,10782,2022-07-06,low,active
+CUS_cad443983d0b,employee,53,Employee,GB,Marshallmouth,164429,2020-08-24,low,active
+CUS_85832fe3a5e1,student,21,Student,US,South Franciscoport,14904,2023-09-09,low,active
+CUS_0aee6c187b46,self_employed,51,Self-employed,GB,Rhodesmouth,388661,2025-10-22,medium,active
+CUS_b1cc6757fffb,self_employed,53,Self-employed,IN,Michelleshire,492206,2023-02-13,medium,active
+CUS_ad12ecce3e8d,student,20,Student,IN,East Tommy,28565,2026-01-02,low,active
+CUS_8453842ee685,self_employed,38,Self-employed,SG,East Ashley,274508,2025-08-21,medium,active
+CUS_14673f2ff55f,employee,36,Employee,DE,Griffinmouth,198748,2020-06-13,low,active
+CUS_9fd7661fedfe,employee,27,Employee,SG,Ramoston,178580,2026-02-22,low,active
+CUS_f997a480bbe7,small_business,30,Small Business Owner,AE,South Leonardburgh,249039,2024-10-29,medium,active
+CUS_3066c2a5a486,employee,55,Employee,DE,Deborahshire,218271,2023-05-19,low,active
+CUS_62c2355ccf93,employee,54,Employee,SG,East Linda,102093,2021-08-19,low,active
+CUS_3c358e20ed94,self_employed,50,Self-employed,GB,West Alexside,442831,2022-01-31,medium,active
+CUS_18d648478c0a,student,20,Student,US,West Melissatown,7219,2026-05-31,low,active
+CUS_0c637a4ef101,self_employed,45,Self-employed,DE,Port Christopherbury,397991,2025-03-28,medium,active
+CUS_d464d15bcfe5,employee,42,Employee,DE,Nunezstad,200202,2024-05-06,low,active
+CUS_b1702b6c5b07,retired,78,Retired,GB,Lake Christinehaven,74857,2020-03-11,low,active
+CUS_1c03d7cd014f,employee,25,Employee,US,Johnsonmouth,121980,2022-07-26,low,active
+CUS_9e78e6d8bb5a,employee,29,Employee,DE,West Joe,245325,2022-07-08,low,active
+CUS_a5c292ef8403,business_owner,40,Business Owner,DE,New Jill,1121646,2020-01-07,medium,active
+CUS_d560f0e5186a,employee,44,Employee,SG,West Tonytown,96804,2018-11-25,low,active
+CUS_8ed28015f2b1,student,22,Student,SG,New Mallory,14616,2022-11-16,low,active
+CUS_f26021797bac,business_owner,48,Business Owner,GB,Morganstad,1126334,2020-08-13,medium,active
+CUS_66ef77ee0a52,employee,38,Employee,SG,Stanleyport,101058,2024-06-29,low,active
+CUS_d2fdb67ac26b,employee,49,Employee,AE,South Deanna,54499,2026-01-21,low,active
+CUS_975129d227bd,business_owner,31,Business Owner,SG,Mccarthybury,113310,2022-07-19,medium,active
+CUS_b38d383bd912,small_business,54,Small Business Owner,AE,Scottborough,232697,2024-01-05,medium,active
+CUS_ee692e365194,self_employed,27,Self-employed,DE,East Catherineborough,304578,2021-08-03,medium,active
+CUS_c802f9120111,employee,39,Employee,DE,Wilsonshire,70469,2020-06-19,low,active
+CUS_5b7cf2e9a396,student,19,Student,SG,Gonzalesport,6426,2020-04-29,low,active
+CUS_5c6911ae20de,employee,26,Employee,IN,Lake Angelaview,35163,2023-03-30,low,active
+CUS_058067038d23,small_business,44,Small Business Owner,GB,North Chadstad,233560,2025-04-03,medium,active
+CUS_7fa64fef583b,student,24,Student,AE,New Christineton,7767,2019-12-19,low,active
+CUS_9a63b859da10,employee,31,Employee,US,West Jeffrey,95354,2022-08-05,low,active
+CUS_d512a10926b7,retired,76,Retired,IN,Joelland,82623,2018-11-25,low,active
+CUS_209b63d20303,small_business,64,Small Business Owner,DE,West Kimberlyburgh,316131,2024-05-02,medium,active
+CUS_965678291175,employee,36,Employee,DE,New Stephanieton,56003,2025-07-26,low,active
+CUS_251121f15882,student,20,Student,IN,Washingtonfurt,15629,2023-04-23,low,active
+CUS_747ad7e763e6,retired,76,Retired,SG,Toddburgh,61256,2024-12-20,low,active
+CUS_78d8a068d73c,employee,41,Employee,AE,West Eric,43407,2019-11-08,low,active
+CUS_1d8395038211,employee,25,Employee,SG,North Steven,216684,2019-11-05,low,active
+CUS_b68936ad1986,self_employed,47,Self-employed,AE,Samanthaside,377711,2020-06-05,medium,active
+CUS_84ea3f4d35c1,employee,52,Employee,IN,Christopherhaven,116092,2020-01-21,low,active
+CUS_7a07288d2af3,self_employed,54,Self-employed,AE,Lake Melindabury,50286,2020-09-24,medium,active
+CUS_b864ae97b56e,high_net_worth,46,High Net Worth,AE,Russellbury,867080,2025-03-28,medium,active
+CUS_22f7c54b3fb5,employee,54,Employee,AE,Lindachester,111601,2024-08-29,low,active
+CUS_f0cba436795e,retired,73,Retired,GB,Kristenshire,28461,2021-05-29,low,active
+CUS_00de11852342,employee,36,Employee,AE,New Terry,66677,2024-08-02,low,active
+CUS_cc8685e91ad3,business_owner,30,Business Owner,GB,Port Kelly,1030521,2022-12-31,medium,active
+CUS_b08c8e0f37d6,employee,53,Employee,GB,Woodsshire,145345,2019-12-09,low,active
+CUS_34dba2d1f63c,employee,33,Employee,AE,Cynthiaside,80079,2018-11-09,low,active
+CUS_19e4608e824a,high_net_worth,36,High Net Worth,DE,North Evanmouth,649282,2019-03-13,medium,active
+CUS_fe2fbeb6aec0,self_employed,36,Self-employed,AE,East Elizabethville,273300,2024-12-03,medium,active
+CUS_7166a8b22357,student,21,Student,GB,Dawsonbury,14832,2022-04-22,low,active
+CUS_e187acb85b36,employee,35,Employee,SG,Joseside,54644,2020-12-13,low,active
+CUS_de27217dd03e,small_business,30,Small Business Owner,SG,West Noahborough,117060,2025-03-12,medium,active
+CUS_11b96d49f965,small_business,30,Small Business Owner,SG,Johnsonborough,172682,2022-10-25,medium,active
+CUS_2c6420c43561,employee,41,Employee,AE,North Miguelton,61988,2019-08-20,low,active
+CUS_cebff260d64d,employee,35,Employee,IN,South Maryville,51764,2023-05-22,low,active
+CUS_1687b023e388,employee,55,Employee,GB,Parkshire,230970,2022-01-16,low,active
+CUS_bfcc4ae928da,student,24,Student,GB,North Gregoryborough,15011,2024-11-07,low,active
+CUS_0051129a8ab1,employee,41,Employee,DE,Lake Elizabeth,213929,2026-02-09,low,active
+CUS_72b94457cdbf,self_employed,57,Self-employed,SG,Scotthaven,378558,2026-02-17,medium,active
+CUS_cd8b50523c93,employee,38,Employee,DE,New Josephstad,211467,2019-10-27,low,active
+CUS_9dc41e91b869,employee,42,Employee,DE,Robbinsside,36274,2020-08-23,low,active
+CUS_21f26301eea5,self_employed,37,Self-employed,GB,North Michael,339052,2022-06-01,medium,active
+CUS_4a7f0ff13988,self_employed,49,Self-employed,US,North Christian,403008,2020-02-22,medium,active
+CUS_fb9b07971937,high_net_worth,38,High Net Worth,SG,Mooreview,2795825,2025-05-14,medium,active
+CUS_38c7e928af46,business_owner,55,Business Owner,GB,Wilsonland,62632,2022-12-16,medium,active
+CUS_95ea6fe5ab6a,employee,57,Employee,IN,Amberton,222579,2021-08-31,low,active
+CUS_399619a3f53b,student,23,Student,SG,Lake Matthewmouth,8225,2024-11-12,low,active
+CUS_85d4ad6f5a56,business_owner,31,Business Owner,SG,Timothymouth,626281,2024-11-07,medium,active
+CUS_f31114487d18,high_net_worth,55,High Net Worth,SG,Cannonville,1800035,2022-12-03,medium,active
+CUS_3a8336c08bbc,student,23,Student,GB,Danielhaven,12572,2018-11-26,low,active
+CUS_d3d00257e46a,student,18,Student,GB,North Christina,16819,2019-03-11,low,active
+CUS_20fa7143dad6,employee,56,Employee,AE,Clarkton,150053,2022-08-27,low,active
+CUS_802f2d7e6d67,business_owner,64,Business Owner,GB,North Melissa,1024448,2022-11-19,medium,active
+CUS_6975c9735ba2,employee,23,Employee,DE,Port Stacey,90174,2022-06-14,low,active
+CUS_2afccff8b554,self_employed,34,Self-employed,SG,Lake Williamville,496149,2021-12-23,medium,active
+CUS_652a5430b1a7,business_owner,46,Business Owner,AE,Jaredland,256407,2022-06-29,medium,active
+CUS_7808d076e965,high_net_worth,58,High Net Worth,US,Lake Danatown,2021776,2021-08-01,medium,active
+CUS_d4882c2fc67c,employee,48,Employee,GB,Amandaborough,226216,2023-01-15,low,active
+CUS_f11c3db0db05,business_owner,48,Business Owner,US,Michaelmouth,640184,2024-06-04,medium,active
+CUS_4bb2cb9e9799,employee,54,Employee,GB,East Philip,67636,2022-02-04,low,active
+CUS_304ea324355a,employee,47,Employee,SG,Danielchester,116835,2025-09-19,low,active
+CUS_7a957d7e6a9e,employee,37,Employee,IN,Amyhaven,211127,2024-10-14,low,active
+CUS_6ccd4555b866,business_owner,30,Business Owner,US,Lake Vanessa,807290,2022-03-10,medium,active
+CUS_c20bd03f5f69,employee,45,Employee,AE,New Bobby,224654,2020-08-22,low,active
+CUS_158ed8ed15b5,employee,27,Employee,DE,North Adrian,200084,2019-02-07,low,active
+CUS_40f28bc81de1,employee,52,Employee,US,North Donnaview,230472,2023-02-12,low,active
+CUS_6c1d038940a4,employee,53,Employee,US,North Michael,86909,2023-04-01,low,active
+CUS_6accf918c02b,employee,26,Employee,US,Jenniferborough,88248,2021-06-29,low,active
+CUS_38aee015f167,high_net_worth,59,High Net Worth,DE,North Charles,1251855,2022-02-08,medium,active
+CUS_604c62d29023,business_owner,46,Business Owner,DE,Payneville,936768,2025-08-12,medium,active
+CUS_92b5b08c7dc4,business_owner,54,Business Owner,AE,East James,350821,2024-08-18,medium,active
+CUS_3f8c07995a05,employee,44,Employee,DE,West Mary,186549,2023-06-04,low,active
+CUS_09925bcd8302,employee,37,Employee,GB,Lake Matthewstad,179221,2022-11-05,low,active
+CUS_c3b345551f78,employee,22,Employee,DE,Martineztown,182680,2025-03-23,low,active
+CUS_f040567dae56,business_owner,39,Business Owner,AE,West Juanshire,566094,2026-02-20,medium,active
+CUS_7daa540ac69e,retired,80,Retired,AE,Lake Jackfurt,39609,2021-04-25,low,active
+CUS_fcf547c4626c,student,22,Student,SG,Harrisonburgh,17245,2022-07-02,low,active
+CUS_49b6c57e4c78,employee,44,Employee,AE,Townsendmouth,207057,2022-12-09,low,active
+CUS_8c5cf711ef51,high_net_worth,68,High Net Worth,AE,Lake Jennifer,4642210,2026-06-24,medium,active
+CUS_711be945111d,small_business,58,Small Business Owner,US,West Susanshire,65677,2018-12-10,medium,active
+CUS_d3fbd045a62c,self_employed,32,Self-employed,IN,West Josephmouth,388417,2025-07-06,medium,active
+CUS_e78c31a5c696,student,21,Student,AE,South Danielletown,22495,2025-01-01,low,active
+CUS_5dc5b28e1b81,business_owner,50,Business Owner,AE,East Michaelhaven,389824,2024-01-26,medium,active
+CUS_8c7b30908907,student,19,Student,SG,Bishopbury,14063,2023-09-11,low,active
+CUS_20023606f88c,employee,45,Employee,AE,North Annshire,208612,2021-11-15,low,active
+CUS_350d33272ad9,employee,52,Employee,IN,Normanview,107349,2021-03-09,low,active
+CUS_198d72222c2f,employee,38,Employee,IN,West Susan,204439,2021-01-01,low,active
+CUS_809af7d91b12,employee,52,Employee,US,Coxberg,182475,2019-09-26,low,active
+CUS_061e4018de1a,employee,26,Employee,SG,Amyberg,112764,2023-06-28,low,active
+CUS_31a245436b1f,employee,57,Employee,IN,Port Erin,237827,2025-09-09,low,active
+CUS_ace015dfb303,employee,36,Employee,DE,East Georgeland,164425,2018-08-18,low,active
+CUS_b65471416979,small_business,62,Small Business Owner,IN,Lake Robert,524495,2019-05-28,medium,active
+CUS_7ae49c68ce49,employee,43,Employee,AE,Andreamouth,202916,2018-10-14,low,active
+CUS_80c9ce09b4ca,retired,65,Retired,GB,South Sethview,31770,2023-12-29,low,active
+CUS_94ea11b0a181,employee,47,Employee,GB,West Ariel,212319,2023-08-21,low,active
+CUS_d2c02b50166d,employee,28,Employee,GB,Lewisport,138944,2021-08-08,low,active
+CUS_1cac452c36c3,student,20,Student,US,Debraborough,22154,2026-01-01,low,active
+CUS_44abba499c7d,small_business,51,Small Business Owner,DE,New Grace,67825,2025-11-10,medium,active
+CUS_1463e8f3a182,student,18,Student,US,East Melissa,7379,2023-06-07,low,active
+CUS_82dbc302c3b9,small_business,54,Small Business Owner,AE,Stefanietown,290346,2024-02-15,medium,active
+CUS_db0da8ec6d99,student,19,Student,AE,East Markhaven,15619,2025-06-07,low,active
+CUS_7a8b3825b688,business_owner,27,Business Owner,SG,East Richardmouth,929922,2025-12-12,medium,active
+CUS_dc7ea57adfbf,self_employed,51,Self-employed,DE,Joannaland,421096,2022-06-28,medium,active
+CUS_a3cffeafe064,employee,51,Employee,AE,Ryanside,113801,2025-02-18,low,active
+CUS_c5b8532752b3,self_employed,53,Self-employed,AE,Port Melanie,406653,2019-06-18,medium,active
+CUS_209c4c189186,retired,70,Retired,IN,Armstrongmouth,35055,2019-02-06,low,active
+CUS_afbc111f4304,retired,80,Retired,AE,Chamberschester,22207,2022-11-03,low,active
+CUS_ce36fd799633,student,19,Student,IN,Diazfort,12014,2025-09-21,low,active
+CUS_484efe623a08,employee,30,Employee,IN,West Davidburgh,25116,2019-05-30,low,active
+CUS_72e141beaa8d,self_employed,41,Self-employed,IN,Landryfurt,76450,2019-02-12,medium,active
+CUS_334f9870edee,business_owner,54,Business Owner,SG,Davidberg,998365,2022-05-06,medium,active
+CUS_7f211a1d32e9,employee,28,Employee,DE,New Ricardoton,39661,2020-11-28,low,active
+CUS_451ea5ddb316,retired,72,Retired,SG,North Eugenemouth,55420,2025-03-02,low,active
+CUS_58184a324196,employee,51,Employee,SG,Vazquezmouth,120262,2025-11-30,low,active
+CUS_4983912ec211,self_employed,47,Self-employed,AE,Steventown,151002,2020-03-22,medium,active
+CUS_89a2991fa540,student,23,Student,US,Carlosfort,18469,2024-12-07,low,active
+CUS_64f36838d443,student,20,Student,SG,Port Paige,14197,2020-03-22,low,active
+CUS_91ffbeff3843,employee,29,Employee,US,Saundersfort,170952,2019-07-09,low,active
+CUS_5a1367c58f5a,employee,49,Employee,SG,Jeremyland,44346,2024-02-12,low,active
+CUS_b88b4983b425,employee,28,Employee,US,West Kaylachester,34886,2021-03-31,low,active
+CUS_bc43bb79e2c8,employee,47,Employee,DE,Hernandezfort,247837,2018-10-06,low,active
+CUS_4c8309d1685c,business_owner,30,Business Owner,SG,Lake Jeremy,264707,2020-01-27,medium,active
+CUS_826ba201ff5e,employee,28,Employee,DE,Williamburgh,221893,2024-11-11,low,active
+CUS_5e256dc3a5b4,retired,81,Retired,AE,South Kenneth,49086,2021-07-24,low,active
+CUS_648d9ca3a482,employee,39,Employee,DE,East Kelly,172616,2024-02-13,low,active
+CUS_3d9d2020cb7c,self_employed,35,Self-employed,GB,Higginston,33036,2021-11-14,medium,active
+CUS_1e0e31bcff27,student,20,Student,SG,West Emilytown,25713,2024-12-20,low,active
+CUS_a8ff3882b518,employee,47,Employee,IN,East Christopher,144366,2022-11-14,low,active
+CUS_c69f48ed059f,business_owner,39,Business Owner,GB,Teresahaven,614258,2020-11-09,medium,active
+CUS_c671d4785fa2,employee,31,Employee,US,East Kevin,83178,2025-11-26,low,active
+CUS_3319336871ba,retired,67,Retired,IN,New Brenda,57091,2020-07-08,low,active
+CUS_a65918435419,employee,35,Employee,GB,Randallstad,54762,2022-07-10,low,active
+CUS_cbd3541bcf61,employee,38,Employee,GB,Brittanyport,151921,2020-03-31,low,active
+CUS_a472332a5824,employee,46,Employee,IN,Hallborough,106522,2021-05-08,low,active
+CUS_63ceedace726,employee,43,Employee,US,Port David,226265,2020-04-26,low,active
+CUS_15bf25b623fe,employee,45,Employee,DE,North Arthurland,213962,2023-11-10,low,active
+CUS_a7761bd0df4d,student,23,Student,DE,Rodriguezport,16902,2024-12-03,low,active
+CUS_ef0d132daff0,employee,55,Employee,AE,Salazarmouth,101511,2024-06-13,low,active
+CUS_27dfc17b11c8,student,21,Student,AE,Joshuaburgh,9887,2021-08-24,low,active
+CUS_1e2a895797fa,employee,46,Employee,IN,Quinnton,225776,2025-10-17,low,active
+CUS_c683833e0b2a,employee,25,Employee,GB,Andreshire,120115,2024-01-01,low,active
+CUS_51014db670d9,employee,28,Employee,DE,Ronniebury,171597,2019-08-23,low,active
+CUS_8491a1e8855c,employee,34,Employee,AE,New Phillip,106170,2018-11-05,low,active
+CUS_268028f199fd,employee,23,Employee,AE,North Tim,102008,2020-10-07,low,active
+CUS_3649c3897ee7,business_owner,41,Business Owner,US,North Christopher,294144,2025-12-27,medium,active
+CUS_f42bda8e6db7,high_net_worth,65,High Net Worth,IN,New Joanna,3587274,2018-08-16,medium,active
+CUS_8f9c6b4e1e28,employee,23,Employee,SG,Lake Courtney,50948,2021-04-21,low,active
+CUS_98a907d5c605,employee,44,Employee,DE,South Cassandrafort,69812,2020-12-04,low,active
+CUS_bf156fbe82b6,self_employed,27,Self-employed,US,East Jodyburgh,415310,2018-12-28,medium,active
+CUS_f860c6bef659,small_business,46,Small Business Owner,IN,Ashleyburgh,381954,2022-06-25,medium,active
+CUS_35829f3b4dca,employee,24,Employee,SG,New Jennifer,97885,2020-03-11,low,active
+CUS_570373146adc,student,24,Student,US,Derrickville,27894,2020-11-22,low,active
+CUS_ecb6bfa95779,employee,50,Employee,AE,Port Jonathan,245192,2022-05-23,low,active
+CUS_11e36a1e4b18,student,21,Student,DE,Jefferymouth,12244,2019-08-04,low,active
+CUS_898a21d9b0f8,employee,50,Employee,US,East Mark,114443,2021-02-28,low,active
+CUS_c2ce4c9823c9,employee,43,Employee,AE,Port Krista,172282,2023-12-25,low,active
+CUS_068016439a32,employee,57,Employee,US,Ramirezton,48238,2021-04-26,low,active
+CUS_2ae82c7f5ff9,student,24,Student,SG,Melissashire,19435,2024-09-03,low,active
+CUS_3278e29e5d1f,employee,37,Employee,US,Moonside,122091,2024-12-08,low,active
+CUS_53a32d47e583,high_net_worth,55,High Net Worth,DE,Lake Russell,4069676,2023-01-21,medium,active
+CUS_75496d4f40f6,employee,49,Employee,AE,Laurenmouth,99084,2023-03-31,low,active
+CUS_45a80619fe5a,student,21,Student,SG,Butlerland,14592,2026-04-30,low,active
+CUS_4910a0c6017d,business_owner,39,Business Owner,SG,Hannahhaven,692014,2024-07-03,medium,active
+CUS_f79a09275d4e,employee,33,Employee,SG,Lake Donna,40867,2019-02-25,low,active
+CUS_ade6731580f7,employee,33,Employee,GB,West Bethport,62364,2024-11-03,low,active
+CUS_b521b64e80f5,employee,48,Employee,AE,Marshview,219233,2026-06-15,low,active
+CUS_0b7a4b41b317,student,23,Student,GB,North Donnatown,23888,2020-04-09,low,active
+CUS_ee99adf3aa81,retired,65,Retired,DE,Greeneshire,87799,2022-06-25,low,active
+CUS_a7ec79e097c1,student,18,Student,DE,West Mark,21723,2020-11-06,low,active
+CUS_49b57e98867a,high_net_worth,32,High Net Worth,SG,New Thomashaven,4281766,2019-05-06,medium,active
+CUS_e650a10a58d5,high_net_worth,66,High Net Worth,DE,West Sarah,3021194,2019-07-28,medium,active
+CUS_0c705dc8dbf3,employee,22,Employee,US,North Justin,235531,2021-07-11,low,active
+CUS_c7f41d9ce419,student,18,Student,SG,Michaelmouth,5663,2021-10-21,low,active
+CUS_603ad340f3ab,retired,76,Retired,SG,Butlerville,32961,2022-05-22,low,active
+CUS_1879a79c7997,student,21,Student,GB,Karlaland,5136,2023-11-20,low,active
+CUS_1247cc41232e,employee,50,Employee,DE,West Frederickberg,223131,2025-06-01,low,active
+CUS_f9571e6a4b3c,employee,52,Employee,IN,East Sandraborough,152142,2018-08-16,low,active
+CUS_53d9cfdd23b3,employee,31,Employee,US,West Michelle,122814,2024-01-16,low,active
+CUS_2dc1b5beb34f,student,19,Student,AE,North Ashley,18412,2022-07-10,low,active
+CUS_ff99212d5553,small_business,63,Small Business Owner,DE,Lake Julieberg,643906,2022-04-16,medium,active
+CUS_4e94a1a2a86e,employee,55,Employee,DE,East Raymondhaven,158711,2023-09-18,low,active
+CUS_115744feefb3,employee,53,Employee,IN,West Jeremy,51389,2021-01-08,low,active
+CUS_4ea97e4b3e5f,self_employed,44,Self-employed,AE,Paigetown,256428,2023-07-24,medium,active
+CUS_f7f370eb1921,small_business,47,Small Business Owner,GB,West Tiffany,597062,2019-05-17,medium,active
+CUS_a51413e84ef6,employee,55,Employee,IN,South Jasonside,108246,2019-01-03,low,active
+CUS_b2a8947a4de3,employee,37,Employee,US,Christinahaven,223271,2022-05-31,low,active
+CUS_9ae579d81821,retired,61,Retired,US,South Karen,36329,2023-05-01,low,active
+CUS_26a133f0626c,retired,66,Retired,IN,Reynoldsport,19954,2024-10-23,low,active
+CUS_373069656e43,student,21,Student,SG,Hillmouth,16591,2019-10-21,low,active
+CUS_01be64143adb,employee,46,Employee,US,West Cynthiaside,165993,2021-01-25,low,active
+CUS_78722d189392,employee,50,Employee,IN,Bryantview,164210,2024-02-05,low,active
+CUS_9d9320edd8cb,student,18,Student,GB,Adamside,29026,2022-01-14,low,active
+CUS_63721fc25b8a,employee,38,Employee,GB,Port Ashleymouth,56415,2023-05-13,low,active
+CUS_bf0227083fc3,employee,28,Employee,IN,Josephbury,66789,2019-08-28,low,active
+CUS_c419d90c5a5b,high_net_worth,37,High Net Worth,AE,Briannaberg,2203472,2023-09-12,medium,active
+CUS_a3d6e5759db7,small_business,57,Small Business Owner,IN,Port Robert,233875,2022-02-05,medium,active
+CUS_3ff341ebf889,business_owner,64,Business Owner,DE,South Joshua,1053406,2024-01-28,medium,active
+CUS_835e29845521,employee,44,Employee,SG,Port Peterfurt,55092,2019-07-15,low,active
+CUS_e988b3ea1ece,employee,29,Employee,SG,Blackchester,145285,2022-11-19,low,active
+CUS_0c25d4b44a3d,small_business,64,Small Business Owner,IN,Port Christopher,545533,2022-08-15,medium,active
+CUS_9c90ec23fec0,business_owner,46,Business Owner,GB,Angelport,404011,2026-03-13,medium,active
+CUS_1f900823b190,employee,54,Employee,DE,Loganview,94965,2023-03-05,low,active
+CUS_589331c59796,retired,80,Retired,AE,New Maryville,23812,2021-10-09,low,active
+CUS_c46731bcbe1c,retired,61,Retired,IN,East Roberthaven,85271,2020-04-13,low,active
+CUS_dce9811004a3,student,18,Student,DE,Coxton,27893,2023-07-05,low,active
+CUS_1a33134318ea,employee,42,Employee,SG,Lake Hannahtown,203388,2018-10-18,low,active
+CUS_b9677efb9c71,employee,28,Employee,AE,South John,242969,2023-02-18,low,active
+CUS_eaa0d8d9c71b,employee,33,Employee,AE,North Zachary,140546,2023-11-30,low,active
+CUS_d9a4879015ed,small_business,32,Small Business Owner,US,Port Kaitlynview,120714,2026-06-21,medium,active
+CUS_8203d85cff5e,business_owner,59,Business Owner,US,Smithmouth,676501,2019-05-10,medium,active
+CUS_f804089f0487,small_business,49,Small Business Owner,SG,Lake Tara,681615,2022-10-31,medium,active
+CUS_92bce7c59902,employee,55,Employee,US,Lake Ericville,232652,2024-03-08,low,active
+CUS_f4a032b74029,student,20,Student,DE,Calvinview,18587,2020-01-23,low,active
+CUS_7889facfbe8a,small_business,60,Small Business Owner,US,Tonyburgh,378459,2021-02-01,medium,active
+CUS_3582910c698b,student,21,Student,DE,Port Shelbymouth,16410,2024-11-01,low,active
+CUS_1a9ca0654851,employee,35,Employee,SG,North Ronald,68848,2025-05-01,low,active
+CUS_f44fbcaa1061,employee,48,Employee,GB,Gonzalezchester,42423,2023-11-16,low,active
+CUS_8f56e08eff82,employee,50,Employee,DE,Lake David,68567,2020-10-04,low,active
+CUS_07a8ca03231e,business_owner,28,Business Owner,AE,South Jessica,100100,2021-07-16,medium,active
+CUS_8575b59ef89f,employee,27,Employee,DE,Lake Carlosville,88596,2020-11-21,low,active
+CUS_b0bea369c62b,employee,35,Employee,GB,New Ronald,141045,2020-10-12,low,active
+CUS_0123d87b12f5,small_business,62,Small Business Owner,AE,Josephfurt,80484,2018-09-22,medium,active
+CUS_c41ef9f7f4bf,employee,34,Employee,DE,Reginastad,59560,2019-03-02,low,active
+CUS_4805cc95350a,employee,24,Employee,GB,Montoyaton,58433,2022-06-08,low,active
+CUS_cf6aed9d87d8,high_net_worth,40,High Net Worth,GB,South Robert,2824928,2024-08-24,medium,active
+CUS_10416958161b,employee,44,Employee,US,East John,139177,2018-11-10,low,active
+CUS_82c9e99f81cf,business_owner,51,Business Owner,GB,West Amy,1045115,2025-05-30,medium,active
+CUS_e6eaba345a5c,employee,56,Employee,IN,North Joyce,50240,2024-03-27,low,active
+CUS_e59da034f67a,employee,36,Employee,GB,Ashleymouth,123514,2021-12-20,low,active
+CUS_c66635a1224e,employee,56,Employee,US,Crystalside,98256,2025-04-21,low,active
+CUS_9caf466e0461,student,20,Student,GB,Shawnchester,9570,2025-06-05,low,active
+CUS_e9b11e01baa1,business_owner,37,Business Owner,US,Tammytown,258585,2022-09-26,medium,active
+CUS_a48d55c99cd1,employee,51,Employee,US,South Brian,76445,2018-10-02,low,active
+CUS_b006af11dd2c,employee,47,Employee,DE,Shellystad,185901,2025-02-14,low,active
+CUS_e459fe587ae4,employee,51,Employee,GB,Jamesbury,49145,2025-07-05,low,active
+CUS_d48f934bf76f,student,21,Student,GB,Martinezview,5786,2022-09-18,low,active
+CUS_cf2f52bae059,employee,31,Employee,IN,Port Gregory,248833,2020-07-13,low,active
+CUS_6e96d08acd00,student,21,Student,SG,West Antonio,28043,2023-12-23,low,active
+CUS_068a2b0cb12e,employee,48,Employee,AE,Caitlinport,158415,2019-03-08,low,active
+CUS_8c86583580fb,business_owner,34,Business Owner,IN,Moorebury,756733,2020-05-28,medium,active
+CUS_c36a5b82dfb1,small_business,25,Small Business Owner,SG,Deborahchester,401753,2023-04-30,medium,active
+CUS_83283c7f1e38,student,24,Student,IN,North Veronicaberg,22929,2024-04-12,low,active
+CUS_3d6fe821a8eb,retired,75,Retired,US,West Karenview,63613,2022-12-17,low,active
+CUS_3374dec0cff8,employee,50,Employee,GB,Lukeborough,127612,2024-08-19,low,active
+CUS_d4e491441d74,retired,76,Retired,AE,Hughesville,62329,2025-05-11,low,active
+CUS_e0c54f2c8c80,business_owner,38,Business Owner,US,East Jamesmouth,946959,2023-01-15,medium,active
+CUS_fd519ebb0515,small_business,53,Small Business Owner,GB,Ronaldshire,328184,2022-10-10,medium,active
+CUS_5aaf88cd14d1,self_employed,40,Self-employed,GB,South Trevor,203586,2020-04-17,medium,active
+CUS_e6f9a335eaf8,self_employed,43,Self-employed,GB,Howellshire,246063,2025-10-06,medium,active
+CUS_1ce00b474080,self_employed,32,Self-employed,IN,Lake Toddfurt,194347,2020-07-16,medium,active
+CUS_e6077a9f430d,employee,35,Employee,IN,East Dawnfort,166035,2020-08-18,low,active
+CUS_9da7e3f12caa,retired,76,Retired,AE,New Amy,69933,2020-08-04,low,active
+CUS_82475725f979,employee,25,Employee,US,South Adamside,240110,2018-12-14,low,active
+CUS_c2da7ecbfb7b,employee,27,Employee,AE,South Robertberg,113911,2024-09-04,low,active
+CUS_e5d39588f999,student,19,Student,US,Brockmouth,27070,2019-01-20,low,active
+CUS_963874659ad1,business_owner,55,Business Owner,AE,North Robertstad,1013319,2022-07-24,medium,active
+CUS_ff915febc3af,employee,50,Employee,US,Samanthaland,132641,2021-10-30,low,active
+CUS_77812f42d622,employee,27,Employee,AE,Hollowaystad,80881,2022-03-23,low,active
+CUS_0c91ca99b15e,employee,47,Employee,US,Simmonsburgh,148803,2022-02-09,low,active
+CUS_3351df70e89e,employee,47,Employee,SG,Port Bradview,120131,2022-03-03,low,active
+CUS_0b39d697fa79,self_employed,47,Self-employed,IN,Rickyton,381555,2022-08-27,medium,active
+CUS_e1f375e84876,employee,51,Employee,US,Scottmouth,123858,2022-01-13,low,active
+CUS_95a2713412be,employee,34,Employee,AE,Lake Amy,106182,2024-12-01,low,active
+CUS_466bd4155a5f,student,19,Student,SG,North Anthony,13583,2023-08-31,low,active
+CUS_7dbab71b2b31,employee,54,Employee,AE,Loveshire,194150,2019-05-16,low,active
+CUS_494638523993,employee,33,Employee,IN,Hammondhaven,107236,2019-01-26,low,active
+CUS_4144479f9ebd,employee,47,Employee,DE,West Jacobberg,93167,2024-05-06,low,active
+CUS_3d64417eb523,employee,35,Employee,US,Pottershire,146350,2025-05-24,low,active
+CUS_772a370e3e56,high_net_worth,44,High Net Worth,GB,South Kristenhaven,2640279,2019-06-02,medium,active
+CUS_02772e90d6db,retired,74,Retired,DE,Williamsmouth,61770,2026-03-22,low,active
+CUS_01949e163a94,business_owner,42,Business Owner,US,Simpsonland,1074348,2021-02-22,medium,active
+CUS_9367b6d5d824,self_employed,61,Self-employed,SG,North Stephanie,198633,2024-11-02,medium,active
+CUS_64175ef62da5,employee,47,Employee,GB,Lake Austinport,28556,2020-08-26,low,active
+CUS_9bcc396d7807,student,21,Student,SG,Thomasside,17298,2019-09-16,low,active
+CUS_7a52470367a9,student,23,Student,GB,Lake Jennifer,18804,2019-06-10,low,active
+CUS_b9450f4e9832,employee,52,Employee,AE,Kimberlyville,185408,2021-11-17,low,active
+CUS_1a643663d3f2,self_employed,25,Self-employed,US,South Andrew,428483,2022-06-06,medium,active
+CUS_f87ea5a36007,retired,81,Retired,DE,North Shelleyville,23890,2024-01-12,low,active
+CUS_4c5774e8d1b3,employee,26,Employee,US,Watershaven,115373,2024-04-30,low,active
+CUS_e0c4537ebca2,business_owner,35,Business Owner,DE,Phillipbury,776975,2020-01-18,medium,active
+CUS_9ec2b497a311,employee,57,Employee,GB,Port Marcus,150325,2026-05-13,low,active
+CUS_2c70bb3dc79a,employee,32,Employee,AE,Stewartberg,75300,2019-07-26,low,active
+CUS_00b573f74b50,employee,44,Employee,US,Jeffreyland,238591,2022-01-16,low,active
+CUS_2f9945cf87aa,retired,68,Retired,US,Kimberlyfort,15236,2020-08-30,low,active
+CUS_14edce706018,employee,48,Employee,AE,East Brettbury,64479,2025-01-30,low,active
+CUS_fc9719d5a86b,employee,51,Employee,DE,West Colintown,232301,2019-03-18,low,active
+CUS_17b4a24a2086,employee,32,Employee,DE,Stoutmouth,177484,2025-04-30,low,active
+CUS_28a16c9040bf,employee,51,Employee,AE,Waremouth,241075,2019-03-31,low,active
+CUS_9553b65ffed7,small_business,47,Small Business Owner,IN,West Williamberg,248448,2025-01-24,medium,active
+CUS_45a23407fe25,employee,37,Employee,AE,North Rachelhaven,182394,2024-06-01,low,active
+CUS_c9c9ad67186a,self_employed,48,Self-employed,GB,North Howard,392769,2024-02-04,medium,active
+CUS_caa6aa3e989e,retired,68,Retired,AE,North Erichaven,78079,2019-11-25,low,active
+CUS_3704eeca4cc6,employee,42,Employee,SG,South Kennethland,153512,2023-06-05,low,active
+CUS_9d58738b4289,employee,57,Employee,AE,South Rebeccatown,71988,2023-09-28,low,active
+CUS_68bd6999de3b,student,23,Student,US,Garciahaven,25248,2025-12-06,low,active
+CUS_435e49dc5414,employee,25,Employee,US,East Johnmouth,101135,2018-12-27,low,active
+CUS_f80c89a7c209,employee,30,Employee,AE,East Kathy,67488,2023-12-09,low,active
+CUS_91f1c799850c,employee,29,Employee,SG,East Jack,122939,2025-07-31,low,active
+CUS_14b9bcec56f6,retired,71,Retired,US,Port Leslie,63168,2022-01-06,low,active
+CUS_6e85f1fe2041,small_business,52,Small Business Owner,SG,Snyderchester,173608,2022-05-19,medium,active
+CUS_526ce0d7ae13,employee,30,Employee,IN,East Meganton,232753,2019-12-07,low,active
+CUS_176548d2c384,self_employed,33,Self-employed,US,Melvinview,70878,2025-12-20,medium,active
+CUS_debabe396199,employee,36,Employee,IN,Collierbury,130352,2018-11-25,low,active
+CUS_9991d3b9fa5d,employee,29,Employee,SG,East Tanya,115793,2021-08-23,low,active
+CUS_2973cf1609e1,employee,28,Employee,AE,Port Deborahfurt,204113,2019-06-04,low,active
+CUS_8a671deb21a9,self_employed,61,Self-employed,AE,Garciaberg,329105,2022-02-26,medium,active
+CUS_b349d7688c97,employee,26,Employee,AE,Warnerton,82313,2026-05-15,low,active
+CUS_fbaf703758c6,high_net_worth,35,High Net Worth,SG,Port Stephanie,2713083,2020-04-17,medium,active
+CUS_3e23cb42c18d,employee,36,Employee,GB,Toddbury,215500,2023-08-14,low,active
+CUS_509eab1a5954,employee,36,Employee,IN,Lake Karaton,44136,2026-04-29,low,active
+CUS_5d1f38dc50f8,business_owner,42,Business Owner,IN,New Ernestchester,952512,2025-08-26,medium,active
+CUS_30868508205f,high_net_worth,38,High Net Worth,DE,East Christopherburgh,3186891,2026-02-18,medium,active
+CUS_d38d465440de,retired,61,Retired,GB,Lisaburgh,32074,2025-09-13,low,active
+CUS_6d7ffd4ef72b,retired,61,Retired,AE,Oliviaside,55610,2023-12-30,low,active
+CUS_949af5ac828e,business_owner,46,Business Owner,GB,New Renee,926362,2018-08-18,medium,active
+CUS_252baa286d72,self_employed,28,Self-employed,DE,East Lori,104741,2025-03-11,medium,active
+CUS_576d265fa5d6,self_employed,63,Self-employed,IN,West Stephanie,237374,2025-10-12,medium,active
+CUS_ab2835cce1d9,student,24,Student,US,Millerhaven,29613,2022-12-11,low,active
+CUS_b934c230b719,retired,63,Retired,GB,Princetown,71201,2018-10-26,low,active
+CUS_8206f6720c09,employee,32,Employee,AE,Port Rebeccastad,247026,2020-06-01,low,active
+CUS_52a5e74a4e09,student,22,Student,GB,Kellyside,17631,2020-07-03,low,active
+CUS_864dacc754e0,employee,42,Employee,US,West Johnmouth,212229,2021-03-19,low,active
+CUS_ccb663320d8f,high_net_worth,61,High Net Worth,US,Maryton,1459607,2026-01-13,medium,active
+CUS_02985cfcd9ba,business_owner,54,Business Owner,GB,New Jesse,348385,2025-08-03,medium,active
+CUS_6e0eea7fe767,employee,34,Employee,SG,Jamesview,203927,2023-03-08,low,active
+CUS_c01de5b67fd1,self_employed,63,Self-employed,DE,Kylefort,412673,2021-06-30,medium,active
+CUS_59310263be1b,small_business,40,Small Business Owner,SG,Campbelltown,314038,2022-08-05,medium,active
+CUS_e944ceb63aca,student,22,Student,DE,Lake Audrey,6775,2024-02-25,low,active
+CUS_62624e7e75c5,employee,43,Employee,GB,Port Kelseyville,117784,2023-04-15,low,active
+CUS_8df13ef810f5,employee,53,Employee,US,South Robert,141228,2021-05-08,low,active
+CUS_dcf46ac47e44,employee,43,Employee,SG,Travischester,245495,2023-02-15,low,active
+CUS_04ade51e88f7,employee,53,Employee,US,Smithburgh,81138,2026-03-22,low,active
+CUS_94f24f5e0c1a,employee,30,Employee,AE,Andrewfurt,161431,2024-11-21,low,active
+CUS_59484aa326e9,retired,74,Retired,IN,North Marthafort,86096,2021-02-04,low,active
+CUS_12c87a6c8739,employee,55,Employee,AE,West Melissa,185181,2023-08-14,low,active
+CUS_b343a3c858cd,student,21,Student,IN,West Robertshire,16858,2021-01-08,low,active
+CUS_442e73a9e382,employee,51,Employee,US,Jonesport,219647,2023-01-31,low,active
+CUS_ee4439c9ccfd,employee,23,Employee,DE,North Darius,118682,2018-12-24,low,active
+CUS_b4688a6519aa,employee,34,Employee,GB,East Belindaview,193683,2020-01-29,low,active
+CUS_d74b5d6bd715,retired,65,Retired,US,Georgefort,31746,2021-08-13,low,active
+CUS_c4c7cfad77ba,retired,66,Retired,GB,Rodriguezburgh,31194,2022-12-26,low,active
+CUS_3e551c3e6afa,self_employed,45,Self-employed,AE,South Stephanie,405552,2026-05-12,medium,active
+CUS_b66724d0c7ca,employee,36,Employee,SG,West Jonathan,31115,2026-01-18,low,active
+CUS_3ba70560ae30,business_owner,63,Business Owner,GB,Clarkborough,183036,2022-06-15,medium,active
+CUS_8c5080e93c2f,self_employed,61,Self-employed,IN,East Branditon,279858,2022-01-02,medium,active
+CUS_82eda71f9f41,employee,39,Employee,GB,North Laurabury,38758,2025-08-11,low,active
+CUS_3bf02ad3512d,employee,22,Employee,DE,West Melanie,224813,2018-12-15,low,active
+CUS_f6d1a84712be,employee,51,Employee,GB,East Mark,243553,2018-09-11,low,active
+CUS_a122b6893352,employee,31,Employee,AE,Saundersberg,243777,2019-08-02,low,active
+CUS_0f64fd2a443d,high_net_worth,66,High Net Worth,AE,Lake Gary,4182260,2020-06-26,medium,active
+CUS_0823beca5df3,employee,32,Employee,IN,Marksshire,72648,2026-02-26,low,active
+CUS_d9d21b97661f,employee,25,Employee,IN,Fergusonfort,110595,2023-09-15,low,active
+CUS_4db24a37443d,small_business,28,Small Business Owner,IN,Walshchester,105543,2023-05-11,medium,active
+CUS_39459cf3025b,retired,62,Retired,GB,New Daniel,70116,2024-05-03,low,active
+CUS_3a11489e5cd3,self_employed,24,Self-employed,SG,Jessicachester,326528,2020-11-27,medium,active
+CUS_17d37cd53dd3,business_owner,60,Business Owner,GB,Ronaldhaven,561594,2020-08-28,medium,active
+CUS_c4175bcfcf98,business_owner,41,Business Owner,US,Christopherfurt,570027,2021-11-13,medium,active
+CUS_311e9e502731,student,20,Student,AE,South Roger,6705,2024-05-02,low,active
+CUS_f4e6890cae8d,self_employed,55,Self-employed,SG,Jamesport,152530,2023-08-01,medium,active
+CUS_d6a6b42f70f4,employee,27,Employee,DE,Cruzshire,204893,2019-09-19,low,active
+CUS_93de06405e5a,employee,56,Employee,GB,Stephensborough,179361,2024-12-23,low,active
+CUS_581119b04766,employee,52,Employee,US,Smithfurt,223348,2023-06-13,low,active
+CUS_dfb016e5d697,employee,49,Employee,SG,Port Robin,73740,2024-11-24,low,active
+CUS_e6301534197d,high_net_worth,57,High Net Worth,AE,Lake Amandamouth,824223,2024-10-26,medium,active
+CUS_bec269ff9403,student,19,Student,SG,Noahhaven,12245,2024-04-18,low,active
+CUS_e6761fa13d55,business_owner,47,Business Owner,GB,East Joshuaport,567604,2022-05-15,medium,active
+CUS_8c3b4783cf06,business_owner,61,Business Owner,AE,Cathyport,213990,2023-05-02,medium,active
+CUS_f7b8bfc3e153,business_owner,52,Business Owner,US,Dwaynetown,697903,2024-06-02,medium,active
+CUS_ffb7f7bc7e60,employee,49,Employee,IN,Deborahmouth,125538,2018-11-10,low,active
+CUS_f5b55c40cd32,employee,36,Employee,AE,West Michaelmouth,249119,2022-07-25,low,active
+CUS_e8fa9b77a242,employee,51,Employee,US,West Danielbury,192153,2020-01-04,low,active
+CUS_cbe7f2f73dcd,retired,65,Retired,GB,North Jose,49789,2023-04-19,low,active
+CUS_250ecead08a7,self_employed,63,Self-employed,GB,New Josephhaven,252101,2021-06-29,medium,active
+CUS_5fd05c3f82e6,business_owner,44,Business Owner,DE,Thorntonborough,882448,2020-01-22,medium,active
+CUS_16964d1f1c32,student,24,Student,GB,Fernandezstad,18216,2019-02-16,low,active
+CUS_5e7d8607089c,self_employed,48,Self-employed,IN,Bobbyfort,86402,2019-08-04,medium,active
+CUS_091fbe14ccf2,student,22,Student,GB,Prattmouth,17039,2020-04-24,low,active
+CUS_61cb1c859364,student,24,Student,SG,South Maryborough,18934,2023-09-07,low,active
+CUS_3fd2476684de,small_business,45,Small Business Owner,GB,Gibsonhaven,387932,2021-08-22,medium,active
+CUS_912eb68b87aa,employee,28,Employee,IN,North Nicholaston,57411,2020-02-09,low,active
+CUS_8bfdc0450aab,employee,45,Employee,SG,East Elizabeth,122187,2022-12-24,low,active
+CUS_aec0db568dcc,self_employed,55,Self-employed,IN,Newtonshire,363452,2025-01-07,medium,active
+CUS_8bb809294b90,student,24,Student,IN,Lake Sarah,8857,2025-02-23,low,active
+CUS_08b36b9ef063,employee,55,Employee,GB,North Sarah,115384,2020-04-28,low,active
+CUS_cef6bd4ee123,employee,36,Employee,AE,New Brandi,169351,2022-08-26,low,active
+CUS_19a298d0c658,self_employed,40,Self-employed,AE,Kennedyhaven,101926,2023-06-11,medium,active
+CUS_72cb8f34a9bf,high_net_worth,67,High Net Worth,IN,Samuelborough,2650985,2020-10-02,medium,active
+CUS_2a0fb89fbbe8,retired,76,Retired,DE,Greenview,41999,2023-02-19,low,active
+CUS_84a162dd8108,employee,48,Employee,SG,West Angelashire,89550,2019-03-14,low,active
+CUS_2c8469bb1df3,employee,31,Employee,GB,Scottborough,168729,2021-05-22,low,active
+CUS_f95e0da8e157,small_business,25,Small Business Owner,IN,New Raymondhaven,792708,2021-10-20,medium,active
+CUS_04f1e8a335f0,business_owner,46,Business Owner,DE,Englishport,882779,2019-01-14,medium,active
+CUS_c9e104cfd5ec,high_net_worth,42,High Net Worth,SG,Port Judy,1258144,2019-11-29,medium,active
+CUS_6619003a46b5,retired,71,Retired,AE,Dennismouth,31864,2023-08-26,low,active
+CUS_e409491da2df,employee,30,Employee,SG,East Johnville,246764,2022-07-10,low,active
+CUS_dd21d47bb727,high_net_worth,69,High Net Worth,US,Lake Patricia,3034641,2019-11-28,medium,active
+CUS_821439a4729f,employee,23,Employee,GB,Rothtown,97191,2025-03-22,low,active
+CUS_140ac88f7313,student,21,Student,GB,East Tyler,9359,2024-07-03,low,active
+CUS_db51486f985b,business_owner,41,Business Owner,US,New Leon,525488,2019-11-21,medium,active
+CUS_31470c10f6b2,employee,48,Employee,AE,Lake Nicholas,120417,2021-04-10,low,active
+CUS_ae89fb0b8875,employee,37,Employee,GB,North Sandraton,67460,2019-07-27,low,active
+CUS_4e6128377961,employee,52,Employee,AE,West Debrafurt,37674,2024-10-05,low,active
+CUS_d662ac839807,self_employed,64,Self-employed,AE,North Timothyview,290371,2019-01-25,medium,active
+CUS_07e4f839c62d,employee,22,Employee,AE,South Tammy,50202,2019-03-15,low,active
+CUS_94e4b2d95058,business_owner,60,Business Owner,US,East Marcberg,373535,2020-09-15,medium,active
+CUS_e811da9dffd4,employee,24,Employee,GB,West Charles,232703,2019-01-29,low,active
+CUS_73fcb3c044a6,employee,22,Employee,IN,Port Joelton,215978,2024-02-29,low,active
+CUS_08294a1bb832,business_owner,31,Business Owner,SG,Keithhaven,320928,2022-02-08,medium,active
+CUS_8c355ea6e7ef,employee,35,Employee,SG,Franklinfort,41154,2024-04-07,low,active
+CUS_4d0735aebe18,retired,77,Retired,IN,Margaretchester,24462,2020-08-22,low,active
+CUS_d9a3a7b6782c,employee,43,Employee,SG,Rosarioland,228378,2026-05-28,low,active
+CUS_da3e0a818d69,employee,41,Employee,AE,West Sheila,226909,2022-05-02,low,active
+CUS_bf7822d1973a,business_owner,30,Business Owner,AE,Lake John,886291,2018-11-13,medium,active
+CUS_d41ca6f579bc,small_business,48,Small Business Owner,SG,Brandonmouth,703428,2022-08-08,medium,active
+CUS_b3299af95dba,employee,55,Employee,US,Jeremytown,132377,2025-02-11,low,active
+CUS_06761984e814,employee,34,Employee,IN,Charlesmouth,190104,2019-06-10,low,active
+CUS_974173ac4cfd,employee,39,Employee,SG,Natashaborough,185067,2023-02-20,low,active
+CUS_4919ae2ae036,employee,22,Employee,GB,Mooreshire,147336,2022-09-05,low,active
+CUS_c3f76cb4abac,business_owner,50,Business Owner,GB,South Barbara,945379,2025-01-03,medium,active
+CUS_644b9b43484b,business_owner,57,Business Owner,IN,Jessicaborough,112262,2019-05-30,medium,active
+CUS_923316f9281a,student,22,Student,US,Brianton,20085,2025-04-08,low,active
+CUS_4c1ae5ad17df,employee,30,Employee,AE,North James,219572,2022-07-21,low,active
+CUS_6ba26b2059f3,student,19,Student,IN,Hannahport,15348,2019-07-11,low,active
+CUS_c31d458b0650,retired,63,Retired,DE,West Sheila,57556,2018-08-31,low,active
+CUS_e9afda9fb7d7,employee,43,Employee,GB,New Seanmouth,234153,2022-10-15,low,active
+CUS_f1533660769c,high_net_worth,30,High Net Worth,DE,Brownmouth,2736241,2018-10-05,medium,active
+CUS_c818454b0df8,employee,53,Employee,US,East Johnstad,196679,2020-11-02,low,active
+CUS_02617cb02514,high_net_worth,68,High Net Worth,DE,Scottstad,1393330,2021-01-05,medium,active
+CUS_1bac17826c4b,student,23,Student,IN,Jasonton,6953,2020-10-15,low,active
+CUS_7aafd4ccfed2,business_owner,58,Business Owner,GB,South Angelaborough,1129570,2024-10-30,medium,active
+CUS_dbe030291260,employee,44,Employee,GB,Boydmouth,153664,2020-06-16,low,active
+CUS_58556b4394d8,self_employed,29,Self-employed,IN,New John,363161,2026-03-01,medium,active
+CUS_e58c4f7ac1c4,self_employed,30,Self-employed,GB,New Joshuaville,429019,2019-04-30,medium,active
+CUS_c6f31ad5c49e,student,21,Student,AE,Laurastad,18618,2024-06-22,low,active
+CUS_a96afa5db873,small_business,30,Small Business Owner,IN,South Chelseaton,599843,2019-03-04,medium,active
+CUS_2374af80eada,employee,35,Employee,AE,East Bryan,109824,2024-08-13,low,active
+CUS_e07917bcf496,student,22,Student,GB,Leechester,28564,2021-03-06,low,active
+CUS_3c2984b84af4,employee,48,Employee,DE,West Craigshire,238043,2019-09-07,low,active
+CUS_a10e4095b784,employee,29,Employee,US,South Shawnburgh,216637,2021-12-23,low,active
+CUS_86518e7f5c03,business_owner,34,Business Owner,DE,Johnsonhaven,604308,2022-03-17,medium,active
+CUS_028f589bc436,employee,25,Employee,GB,Velasquezport,180908,2024-07-22,low,active
+CUS_2c67bcfbe96f,employee,57,Employee,IN,Scottmouth,126448,2025-09-24,low,active
+CUS_1de2959a565d,business_owner,59,Business Owner,AE,Ericstad,447298,2025-08-13,medium,active
+CUS_9393b15ae135,student,18,Student,US,Mooremouth,23862,2025-05-15,low,active
+CUS_a86edfa3540d,employee,40,Employee,IN,New Melissa,100385,2025-11-08,low,active
+CUS_4b40cb5d37dc,student,23,Student,DE,Austinville,12937,2021-03-24,low,active
+CUS_0ad3297163e3,employee,50,Employee,AE,Michaelstad,239419,2024-04-16,low,active
+CUS_1fac0c458b92,employee,45,Employee,DE,Wilsonburgh,104430,2023-05-31,low,active
+CUS_ff4fdb812545,student,19,Student,AE,Kristiemouth,8540,2023-01-11,low,active
+CUS_97fbfe7d6abe,business_owner,31,Business Owner,IN,Popeburgh,211276,2022-01-18,medium,active
+CUS_24b4f8dae489,employee,38,Employee,AE,Katherinetown,56452,2024-01-06,low,active
+CUS_8cb36595294f,employee,37,Employee,GB,Lake Lisa,146886,2023-02-17,low,active
+CUS_007e21ea2c27,employee,37,Employee,US,Rodriguezview,32209,2026-06-15,low,active
+CUS_c8d41d331d81,employee,44,Employee,GB,Michaelton,98957,2023-03-04,low,active
+CUS_6ac910ab3702,employee,36,Employee,SG,Bellmouth,28099,2020-02-29,low,active
+CUS_d7e2a8237612,student,19,Student,SG,Madelineshire,13093,2020-02-09,low,active
+CUS_f5d7ba1408f9,self_employed,23,Self-employed,DE,Robinsonmouth,207583,2019-03-24,medium,active
+CUS_70c528f99a8c,student,21,Student,IN,Chadtown,8623,2021-04-16,low,active
+CUS_88ecc37af225,student,23,Student,DE,Sanchezborough,13620,2021-02-08,low,active
+CUS_29632f3c3110,employee,37,Employee,US,New Ryan,46859,2025-04-11,low,active
+CUS_de708755d6ac,high_net_worth,42,High Net Worth,DE,Carneyview,404663,2023-01-05,medium,active
+CUS_7e021aaa4f57,self_employed,48,Self-employed,AE,West Laurenhaven,454831,2018-09-05,medium,active
+CUS_8af6b385f8bf,self_employed,44,Self-employed,AE,East Bryanmouth,327206,2024-06-03,medium,active
+CUS_76812132828d,small_business,62,Small Business Owner,IN,South Robinmouth,602843,2026-03-24,medium,active
+CUS_f2238dfd0f49,employee,56,Employee,GB,New Dawnstad,148072,2022-12-09,low,active
+CUS_e8b41fa0fd77,employee,27,Employee,DE,New Samantha,45671,2021-05-10,low,active
+CUS_cdfb3e813530,employee,24,Employee,IN,Allisonstad,126814,2022-12-31,low,active
+CUS_48b8b7bfbc35,employee,52,Employee,SG,Leeport,25708,2023-04-18,low,active
+CUS_374e744d4502,small_business,36,Small Business Owner,IN,North Chelseamouth,406157,2024-08-30,medium,active
+CUS_677fbe17cdd3,employee,26,Employee,DE,New Kathryn,188348,2021-06-21,low,active
+CUS_1ead3193d6e4,employee,50,Employee,IN,West Scott,138414,2018-09-12,low,active
+CUS_05237d8f136c,employee,25,Employee,DE,Port Matthewland,26885,2019-11-02,low,active
+CUS_dae185cde36d,student,24,Student,DE,West Barbaraton,29278,2021-10-27,low,active
+CUS_fb18ee2a7d72,student,19,Student,DE,South Melissafurt,23150,2020-10-15,low,active
+CUS_b29dc20e9811,employee,26,Employee,SG,Mauriceside,87884,2021-04-10,low,active
+CUS_3f1e9b4412e1,employee,52,Employee,GB,West Margaret,99068,2024-10-09,low,active
+CUS_cdf7e817e80f,small_business,34,Small Business Owner,US,East Rosestad,189862,2024-01-13,medium,active
+CUS_3143c0a371e1,employee,32,Employee,SG,Lake Alicemouth,115722,2021-04-22,low,active
+CUS_dfbb46700481,employee,47,Employee,SG,Lake Lauren,178007,2018-09-13,low,active
+CUS_58b3d9fd09dc,business_owner,32,Business Owner,AE,Janicechester,484896,2024-11-10,medium,active
+CUS_0736dad512f0,employee,36,Employee,AE,Lake David,103493,2023-09-04,low,active
+CUS_a72c15aeeb05,student,23,Student,SG,Karenmouth,21327,2025-09-12,low,active
+CUS_bae67587b7a0,retired,61,Retired,AE,Townsendport,57896,2020-05-01,low,active
+CUS_d3208d322580,high_net_worth,38,High Net Worth,SG,Chapmanberg,2317264,2025-06-28,medium,active
+CUS_ad42f02ec86a,employee,42,Employee,GB,South Pam,136285,2019-03-07,low,active
+CUS_13c9a213cab9,employee,26,Employee,US,Jerrystad,177651,2019-01-12,low,active
+CUS_acd453f58726,employee,32,Employee,DE,Davidview,206562,2018-09-25,low,active
+CUS_8537e67cd685,business_owner,62,Business Owner,US,Scottstad,232180,2025-12-19,medium,active
+CUS_0b06f4db2bd5,business_owner,52,Business Owner,SG,Tuckerbury,1191801,2024-12-29,medium,active
+CUS_52014ff64a85,employee,34,Employee,GB,Amandastad,50146,2018-11-23,low,active
+CUS_58e6ff097a32,student,23,Student,SG,Lake Kenneth,9447,2019-06-25,low,active
+CUS_214262135edb,employee,44,Employee,DE,Johnside,41525,2019-10-12,low,active
+CUS_66738fb2a8c2,employee,31,Employee,DE,Hamiltonfurt,33901,2025-07-28,low,active
+CUS_a16c7f68a401,employee,25,Employee,AE,New Sharonborough,100515,2022-12-04,low,active
+CUS_880c9f3a91d5,employee,34,Employee,AE,Port Jessicaton,87854,2018-12-21,low,active
+CUS_c04fb3b9f316,employee,28,Employee,SG,Mcknightport,119096,2019-07-20,low,active
+CUS_0c853054f45a,employee,34,Employee,AE,Hansonfort,98782,2019-08-24,low,active
+CUS_e55d3abf6ead,employee,25,Employee,AE,Laneland,75839,2022-04-17,low,active
+CUS_d9d5fb27e6ee,self_employed,48,Self-employed,SG,Sanchezburgh,495680,2023-03-08,medium,active
+CUS_f3849de66e6d,student,24,Student,GB,Moorebury,24971,2019-07-05,low,active
+CUS_aee440e1ee9a,employee,23,Employee,IN,Claireborough,199136,2026-03-20,low,active
+CUS_d5eef4b8db52,retired,76,Retired,DE,Dunnchester,50919,2024-01-27,low,active
+CUS_5b5321305402,employee,26,Employee,US,South Rachelton,197547,2021-03-11,low,active
+CUS_b0eadea8e397,employee,51,Employee,DE,West Scott,40314,2020-10-22,low,active
+CUS_c64f26c4b037,employee,55,Employee,SG,New Shannonchester,248710,2022-06-04,low,active
+CUS_84ff34243b23,employee,49,Employee,GB,Adrianachester,87227,2019-02-18,low,active
+CUS_16cd68aec22d,employee,46,Employee,US,Shellymouth,198292,2020-03-09,low,active
+CUS_fa364966e140,business_owner,56,Business Owner,DE,New Jessicamouth,652131,2025-07-15,medium,active
+CUS_6b9532348efe,employee,49,Employee,DE,Michaelview,87082,2026-01-20,low,active
+CUS_a8eddac60807,employee,36,Employee,SG,East Loretta,173326,2023-04-19,low,active
+CUS_e8ddb6ca7909,employee,56,Employee,DE,East Elizabethborough,113365,2019-02-01,low,active
+CUS_92020276fcb2,retired,69,Retired,AE,Lake Tanyaberg,28883,2021-07-24,low,active
+CUS_42ac42d0bb9e,retired,80,Retired,US,Lake Cristina,46947,2025-07-04,low,active
+CUS_815be9ea2965,student,20,Student,SG,Lake Michael,6298,2019-09-28,low,active
+CUS_fe025e57e945,employee,35,Employee,IN,Lisabury,138102,2025-06-13,low,active
+CUS_de22f5200025,employee,27,Employee,GB,Julietown,161886,2021-04-10,low,active
+CUS_b39a15599414,employee,39,Employee,DE,South George,210380,2020-08-02,low,active
+CUS_17429ca8582b,small_business,35,Small Business Owner,US,Raymondstad,55688,2020-04-07,medium,active
+CUS_cdb4acefc7c3,small_business,48,Small Business Owner,IN,Matthewchester,678602,2019-10-03,medium,active
+CUS_346afa851c4b,student,18,Student,AE,Matthewchester,18958,2022-02-19,low,active
+CUS_f595e01ecdfa,self_employed,35,Self-employed,AE,Port April,304556,2020-03-14,medium,active
+CUS_977ebec4f115,high_net_worth,40,High Net Worth,IN,Port Scottberg,4718293,2019-03-25,medium,active
+CUS_af71052aff9c,student,20,Student,AE,Lopezton,23026,2025-03-26,low,active
+CUS_6d1364f537d0,student,18,Student,US,Haynesborough,9515,2021-08-23,low,active
+CUS_4fa16e3163ce,employee,40,Employee,AE,Geraldtown,140254,2024-05-28,low,active
+CUS_4bab84c23ec3,business_owner,35,Business Owner,IN,Cindyfort,492090,2023-01-15,medium,active
+CUS_a90b558eb242,high_net_worth,40,High Net Worth,AE,Moodymouth,4505224,2022-12-23,medium,active
+CUS_3fc2adcc8e99,employee,28,Employee,GB,East Saraview,52137,2025-09-01,low,active
+CUS_23150159227a,business_owner,44,Business Owner,SG,Cruzhaven,564627,2024-09-09,medium,active
+CUS_0db70ee5a868,employee,27,Employee,DE,Matthewchester,187343,2024-08-03,low,active
+CUS_2e2512f615ba,student,20,Student,AE,East Kathryn,26813,2025-01-01,low,active
+CUS_00e195eb280d,high_net_worth,49,High Net Worth,IN,North Yesenia,4628493,2024-08-23,medium,active
+CUS_e98ee7204f25,employee,43,Employee,GB,Lake Amytown,234167,2023-04-27,low,active
+CUS_b9c5bab1f4df,employee,56,Employee,SG,Lake Kathyton,98398,2025-10-18,low,active
+CUS_5aff2db6b3b7,student,23,Student,AE,Justinburgh,15404,2024-05-06,low,active
+CUS_1c15bfc6873f,retired,64,Retired,AE,North Justin,79422,2023-06-22,low,active
+CUS_bba292554daf,business_owner,49,Business Owner,GB,West Jessica,136557,2024-06-11,medium,active
+CUS_302980caaeeb,business_owner,26,Business Owner,SG,Jessicaville,176903,2024-10-23,medium,active
+CUS_413f9735a341,business_owner,42,Business Owner,US,West Anthony,167184,2024-06-23,medium,active
+CUS_97dc51414f91,self_employed,62,Self-employed,DE,West Elizabeth,219043,2024-06-18,medium,active
+CUS_198b629c0ff3,employee,52,Employee,DE,South Nicholasfort,97036,2020-07-29,low,active
+CUS_71064a73b526,student,20,Student,AE,Johnsonberg,16684,2026-05-22,low,active
+CUS_bca4537a4b3b,employee,38,Employee,GB,West Patricia,107997,2021-07-11,low,active
+CUS_eb6a04df1d21,employee,31,Employee,AE,New Audrey,67329,2026-05-01,low,active
+CUS_2900f3853a06,employee,33,Employee,AE,West Donnashire,166064,2022-10-18,low,active
+CUS_e988de632d7d,employee,35,Employee,GB,Micheleville,180875,2022-10-25,low,active
+CUS_8a142be14440,self_employed,23,Self-employed,AE,Larsonside,208067,2021-12-11,medium,active
+CUS_63b867b83713,small_business,48,Small Business Owner,GB,Garciastad,274531,2019-11-09,medium,active
+CUS_2758182ba321,high_net_worth,66,High Net Worth,SG,West Sharontown,4030261,2022-07-08,medium,active
+CUS_dae18f25eb46,employee,24,Employee,US,North Anthony,247834,2019-09-30,low,active
+CUS_17459953f6f6,small_business,57,Small Business Owner,IN,Lake Timothyshire,393782,2020-05-17,medium,active
+CUS_a51bc6e7dc03,student,18,Student,IN,Wendyville,5753,2025-06-02,low,active
+CUS_8d6aa89594ff,self_employed,24,Self-employed,IN,Wendytown,268608,2018-08-11,medium,active
+CUS_7196916d2503,retired,75,Retired,GB,Masseyfort,59863,2026-02-27,low,active
+CUS_b274bce6a908,business_owner,42,Business Owner,GB,Robertland,920210,2023-05-27,medium,active
+CUS_df828136137a,retired,78,Retired,IN,Murphymouth,18364,2019-01-19,low,active
+CUS_74eee04a7332,student,22,Student,IN,Davisstad,10406,2020-09-06,low,active
+CUS_cfe7901b1e31,business_owner,59,Business Owner,SG,Meganstad,616739,2019-10-29,medium,active
+CUS_25f1db8636b1,employee,54,Employee,US,Marissachester,101280,2019-09-01,low,active
+CUS_c75207846a5f,employee,47,Employee,IN,North Tamara,180625,2020-08-14,low,active
+CUS_9c36ec83b909,retired,75,Retired,IN,Wagnerchester,72315,2020-07-02,low,active
+CUS_115a6b556431,employee,29,Employee,DE,Millerborough,68668,2026-01-30,low,active
+CUS_e9a18b415c7f,business_owner,48,Business Owner,AE,Lake Robertside,755995,2020-09-21,medium,active
+CUS_04c2df35bcc0,employee,33,Employee,IN,East Christopherview,181175,2019-02-12,low,active
+CUS_34436383e934,self_employed,48,Self-employed,DE,North Nicholas,50292,2019-10-01,medium,active
+CUS_5e17e940110a,self_employed,23,Self-employed,DE,East Rodneyton,494425,2020-12-18,medium,active
+CUS_21192b04a27c,self_employed,31,Self-employed,AE,Debrashire,251670,2026-02-20,medium,active
+CUS_0de7e1697329,employee,39,Employee,AE,West Kevin,45788,2018-12-18,low,active
+CUS_8eb821f6f89c,student,21,Student,AE,Katherinebury,15778,2024-03-05,low,active
+CUS_f5f2e699a1d5,retired,73,Retired,DE,Howardville,61333,2023-10-01,low,active
+CUS_d7709b5c1d77,employee,36,Employee,IN,Olivialand,111553,2024-08-30,low,active
+CUS_5774850466c3,employee,28,Employee,AE,Clinestad,58272,2019-01-16,low,active
+CUS_ff5893ad8a42,employee,25,Employee,US,South Christopher,196917,2019-09-08,low,active
+CUS_bdb813249b1a,high_net_worth,49,High Net Worth,IN,Allenborough,4260517,2019-01-02,medium,active
+CUS_1f0cfaadf446,employee,22,Employee,US,Port Linda,115736,2019-03-23,low,active
+CUS_71ad8630e390,employee,24,Employee,DE,East Julie,114410,2025-10-28,low,active
+CUS_1b670088db54,employee,26,Employee,IN,Port Samuel,69576,2019-02-15,low,active
+CUS_5e8e6f88398d,student,22,Student,GB,North Christyton,25803,2020-07-04,low,active
+CUS_f00ddb36c2ef,employee,33,Employee,AE,Vanessashire,211021,2024-10-08,low,active
+CUS_004a5d8210c8,employee,26,Employee,US,Nathanhaven,46569,2020-10-05,low,active
+CUS_5a8abca906a4,retired,78,Retired,GB,West Brianhaven,42717,2020-09-20,low,active
+CUS_bf86446a4b4c,employee,42,Employee,AE,Lynnville,98090,2025-08-12,low,active
+CUS_9928b20ca70d,employee,40,Employee,DE,Wrightfort,188773,2023-08-26,low,active
+CUS_2036e2c0dd35,self_employed,35,Self-employed,IN,North Jeffreymouth,30726,2020-03-05,medium,active
+CUS_be37444a4b16,retired,75,Retired,IN,Guerreroside,77664,2023-05-07,low,active
+CUS_3e286875a914,employee,25,Employee,IN,Gonzalezville,224870,2024-10-12,low,active
+CUS_41efe1833306,retired,76,Retired,SG,Lake Hector,32602,2025-10-10,low,active
+CUS_1619047eb1f8,employee,41,Employee,US,West Jenna,89133,2018-09-18,low,active
+CUS_42814c46acae,student,18,Student,DE,Jonesmouth,17516,2022-02-07,low,active
+CUS_884ab01d4578,employee,57,Employee,US,South Gabrielastad,153736,2018-12-24,low,active
+CUS_e7da05b51a08,employee,32,Employee,IN,Port Jaimehaven,132470,2026-05-29,low,active
+CUS_a0deee7e2f2a,business_owner,60,Business Owner,US,South Jason,1107237,2019-12-25,medium,active
+CUS_4c1210e774dc,employee,51,Employee,IN,Jacobtown,119179,2019-02-11,low,active
+CUS_cb7aaa92a144,student,20,Student,SG,Larsenport,11620,2019-09-13,low,active
+CUS_247dad19afad,employee,47,Employee,US,Reynoldsside,93733,2023-08-05,low,active
+CUS_d21f86700678,employee,31,Employee,IN,Campbellmouth,34156,2019-04-27,low,active
+CUS_1c5aa88152db,retired,64,Retired,GB,Smithborough,60158,2020-02-23,low,active
+CUS_2f7af5661d6b,business_owner,30,Business Owner,DE,Markport,1162523,2026-07-09,medium,active
+CUS_eb90857b2bbd,employee,37,Employee,GB,West Sandy,58885,2020-03-08,low,active
+CUS_ccad01ab259d,employee,22,Employee,US,Markburgh,91484,2021-03-15,low,active
+CUS_cbc2bee131d0,small_business,35,Small Business Owner,SG,East Jeffrey,83660,2020-12-23,medium,active
+CUS_75f3c381d0ea,employee,48,Employee,GB,New Erika,216102,2026-06-08,low,active
+CUS_add9452d9033,self_employed,58,Self-employed,GB,Andreborough,198826,2019-03-30,medium,active
+CUS_98b061ca9e3e,student,18,Student,DE,Davisville,9927,2025-02-02,low,active
+CUS_7e57766762f2,employee,36,Employee,GB,East Amberfort,67635,2022-07-08,low,active
+CUS_aaf73b608aea,student,18,Student,GB,New Eric,20296,2022-12-15,low,active
+CUS_0c3927957053,self_employed,52,Self-employed,SG,Mariaburgh,383944,2019-08-07,medium,active
+CUS_56c6cfa60386,self_employed,60,Self-employed,AE,North Christinashire,125658,2020-09-30,medium,active
+CUS_b1eff50c7849,student,23,Student,DE,Williamsberg,12435,2022-10-12,low,active
+CUS_f654fb33893a,high_net_worth,43,High Net Worth,US,Shaunton,2835188,2023-09-03,medium,active
+CUS_77c63ac369da,small_business,44,Small Business Owner,AE,Soniaville,362684,2018-10-06,medium,active
+CUS_8fcf448f6464,student,21,Student,IN,East Yvonne,13711,2021-03-10,low,active
+CUS_147a977efaa0,employee,57,Employee,IN,East Scott,143718,2026-06-29,low,active
+CUS_9c88cdcf41f3,high_net_worth,32,High Net Worth,IN,East Kimberly,3886116,2020-01-05,medium,active
+CUS_71afe836cb4d,employee,49,Employee,DE,Brookschester,197197,2020-05-23,low,active
+CUS_c9439db50c23,high_net_worth,33,High Net Worth,US,Andrewfurt,4665098,2023-04-28,medium,active
+CUS_5f05fe85ed4d,employee,24,Employee,DE,East Richard,180665,2026-03-07,low,active
+CUS_9e2f42c68a95,self_employed,49,Self-employed,US,South Davidhaven,57791,2023-08-20,medium,active
+CUS_10b35303766c,business_owner,60,Business Owner,SG,North Elizabeth,728240,2025-09-30,medium,active
+CUS_cca18ff6a584,business_owner,37,Business Owner,DE,East Kaylamouth,277163,2020-11-01,medium,active
+CUS_f4d9af06a586,student,19,Student,SG,Juliebury,21608,2021-06-25,low,active
+CUS_505427f743ea,self_employed,41,Self-employed,DE,New Thomas,208619,2019-01-23,medium,active
+CUS_d3f0be4f4ba7,employee,22,Employee,US,West Antonioland,70541,2019-01-28,low,active
+CUS_cb8d068638fb,student,21,Student,GB,Port Roger,25953,2020-02-26,low,active
+CUS_a402c3dcd7f9,employee,39,Employee,DE,North Megan,115962,2026-05-05,low,active
+CUS_ea17975ac966,student,22,Student,GB,East Joseph,13631,2024-12-27,low,active
+CUS_8d0f96999e57,self_employed,30,Self-employed,AE,Harrismouth,331527,2022-01-22,medium,active
+CUS_eebbd7598172,business_owner,56,Business Owner,GB,New Catherineview,1139235,2021-07-17,medium,active
+CUS_72a53deb382d,business_owner,56,Business Owner,IN,Michealport,175360,2020-03-27,medium,active
+CUS_218f1a32e9df,student,19,Student,DE,Whitestad,29410,2020-02-13,low,active
+CUS_ab3181bc05e5,business_owner,38,Business Owner,SG,Ryanburgh,163065,2019-12-03,medium,active
+CUS_c6bca65540b8,employee,43,Employee,US,Lorimouth,28373,2021-02-16,low,active
+CUS_585c277edb7b,retired,68,Retired,DE,Port Leonard,59509,2019-04-11,low,active
+CUS_a2b98b4aca86,employee,43,Employee,SG,Port William,188604,2022-05-30,low,active
+CUS_0cde47f4ea16,retired,60,Retired,SG,Port Jacquelineborough,69249,2019-10-28,low,active
+CUS_36892ecf91c2,employee,40,Employee,IN,Williamberg,99335,2025-03-22,low,active
+CUS_1545935eca75,employee,35,Employee,IN,Port Jason,68430,2018-10-08,low,active
+CUS_8bcd10076d9c,high_net_worth,44,High Net Worth,GB,West Louisville,2093991,2021-07-15,medium,active
+CUS_5064031200d3,employee,56,Employee,AE,Diazville,48793,2019-02-27,low,active
+CUS_2d5dac0420a7,self_employed,37,Self-employed,SG,Lake Carlaview,432045,2020-03-07,medium,active
+CUS_75a7c57e41e1,self_employed,56,Self-employed,GB,Davismouth,407271,2018-12-21,medium,active
+CUS_7bf7cfbf3e7b,business_owner,29,Business Owner,DE,South Taylormouth,1087441,2018-12-21,medium,active
+CUS_ec0e89eab368,employee,28,Employee,DE,Barneston,36462,2022-10-04,low,active
+CUS_dce8cd6425f3,retired,80,Retired,GB,Bryanview,63658,2023-01-11,low,active
+CUS_8df71ec14577,student,22,Student,US,Suzannemouth,10293,2022-02-05,low,active
+CUS_661cfc1761cd,student,23,Student,IN,East Cole,9946,2021-04-12,low,active

@@ -1,0 +1,10 @@
+{
+  "countries": [
+    {"country":"IN","count":60000},
+    {"country":"SG","count":12000},
+    {"country":"AE","count":8000},
+    {"country":"GB","count":7000},
+    {"country":"US","count":3000}
+  ],
+  "region_map_meta": {"bounds": null}
+}

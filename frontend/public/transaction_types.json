@@ -1,0 +1,11 @@
+{
+  "types": [
+    {"type":"UPI","count":1200000},
+    {"type":"IMPS","count":500000},
+    {"type":"NEFT","count":300000},
+    {"type":"RTGS","count":100000},
+    {"type":"ATM","count":80000},
+    {"type":"CARD","count":50000},
+    {"type":"WIRE","count":10000}
+  ]
+}

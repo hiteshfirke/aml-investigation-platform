@@ -1,0 +1,9 @@
+{
+  "channels": [
+    {"channel":"Mobile Banking","count":1400000},
+    {"channel":"Internet Banking","count":600000},
+    {"channel":"ATM","count":80000},
+    {"channel":"Branch","count":200000},
+    {"channel":"Merchant Payment","count":160000}
+  ]
+}

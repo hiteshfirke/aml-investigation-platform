@@ -1,0 +1,9 @@
+{
+  "distribution": [
+    {"devices":1,"count":85000},
+    {"devices":2,"count":12000},
+    {"devices":3,"count":4000},
+    {"devices":4,"count":1500},
+    {"devices":5,"count":500}
+  ]
+}

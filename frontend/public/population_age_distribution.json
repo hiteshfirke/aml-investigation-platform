@@ -1,0 +1,9 @@
+{
+  "buckets": [
+    {"age_range":"18-24","count":20000},
+    {"age_range":"25-34","count":35000},
+    {"age_range":"35-44","count":25000},
+    {"age_range":"45-54","count":12000},
+    {"age_range":"55+","count":8000}
+  ]
+}

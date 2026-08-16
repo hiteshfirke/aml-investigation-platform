@@ -1,0 +1,11 @@
+{
+  "daily": [
+    {"day":"Mon","count":160000},
+    {"day":"Tue","count":140000},
+    {"day":"Wed","count":120000},
+    {"day":"Thu","count":130000},
+    {"day":"Fri","count":150000},
+    {"day":"Sat","count":90000},
+    {"day":"Sun","count":80000}
+  ]
+}

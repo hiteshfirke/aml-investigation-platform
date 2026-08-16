@@ -1,0 +1,35 @@
+customer_id,customer_type,age,occupation,country,city,income_monthly,customer_since,risk_profile,status
+CUS_852a1b1bb4c7,employee,37,Employee,IN,Penningtonland,218184,2022-05-22,low,active
+CUS_b21226e2b4b0,employee,47,Employee,DE,Ellentown,143457,2020-09-11,low,active
+CUS_f39cfc983047,self_employed,53,Self-employed,GB,Justintown,399450,2024-02-18,medium,active
+CUS_3bbf84e299b7,student,18,Student,SG,Maryburgh,17508,2021-12-10,low,active
+CUS_99ea2c622c39,high_net_worth,61,High Net Worth,SG,Lake Matthewborough,3326166,2021-09-17,medium,active
+CUS_7db5a63d3e0d,employee,51,Employee,AE,Port Jonathan,126353,2018-10-03,low,active
+CUS_f0a797c1f031,student,24,Student,DE,Martinchester,6595,2026-07-14,low,active
+CUS_6fad0236e7c7,business_owner,58,Business Owner,US,West Donald,248361,2021-07-16,medium,active
+CUS_31273b16cf89,employee,24,Employee,SG,Wilsonburgh,243407,2024-03-19,low,active
+CUS_d98d22992e5d,self_employed,60,Self-employed,AE,Port John,387152,2020-08-20,medium,active
+CUS_177a2812a7c8,student,21,Student,GB,Heatherton,6095,2025-03-07,low,active
+CUS_e716c7e2c83a,business_owner,31,Business Owner,US,Aaronmouth,1111681,2024-09-11,medium,active
+CUS_ee6b1babfea0,small_business,41,Small Business Owner,DE,New Nicholeshire,294369,2026-03-19,medium,active
+CUS_3f825be60bf1,student,20,Student,AE,Jenniferchester,24891,2023-10-15,low,active
+CUS_667af913eded,employee,46,Employee,AE,Lloydstad,132033,2025-07-27,low,active
+CUS_1d01fd4b4cba,business_owner,34,Business Owner,SG,Morganberg,1131948,2022-10-08,medium,active
+CUS_c5ce4309a8ab,retired,73,Retired,IN,Bakerville,67519,2019-12-30,low,active
+CUS_72075144269f,retired,66,Retired,US,Heatherchester,47641,2022-11-21,low,active
+CUS_e8d83176b0e0,employee,54,Employee,AE,South Mark,89873,2021-06-17,low,active
+CUS_15b3738f7bfd,employee,46,Employee,AE,Jacobsville,212365,2026-04-10,low,active
+CUS_338f34cdd115,employee,50,Employee,US,Sextonchester,202057,2023-08-26,low,active
+CUS_5c8aedc8e80d,business_owner,51,Business Owner,US,Laurafurt,375918,2026-04-10,medium,active
+CUS_7d90824885b5,student,21,Student,IN,Cantutown,19218,2023-01-21,low,active
+CUS_fb33d631ebc8,employee,27,Employee,US,Maryburgh,123913,2019-10-15,low,active
+CUS_b12c2e0b7e87,student,23,Student,IN,North Thomasville,19130,2021-08-16,low,active
+CUS_ada479ea9a89,business_owner,55,Business Owner,GB,Mendozaberg,704525,2024-09-19,medium,active
+CUS_5073c06ea062,student,23,Student,GB,Lake Shelly,12598,2019-07-13,low,active
+CUS_9b3773cb47e7,employee,23,Employee,AE,North Laura,246116,2022-01-29,low,active
+CUS_824629a9649c,employee,57,Employee,IN,Morrowport,217015,2023-09-02,low,active
+CUS_9fe5dcfeaad3,employee,30,Employee,AE,West Tinastad,217525,2022-07-24,low,active
+CUS_fa30521d9a5e,employee,37,Employee,IN,South James,173931,2018-10-20,low,active
+CUS_6b670f0f4457,self_employed,46,Self-employed,GB,West Timothyfort,498170,2019-07-24,medium,active
+CUS_f9aed95aef6c,employee,37,Employee,AE,South Sarahton,208154,2024-10-12,low,active
+CUS_1b616f336a33,employee,28,Employee,IN,Michelleport,48882,2025-03-08,low,active

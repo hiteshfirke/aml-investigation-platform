@@ -1,0 +1,6 @@
+{
+  "degree_centrality": 0.82,
+  "betweenness": 0.74,
+  "clustering_coefficient": 0.63,
+  "connected_components": 3
+}
