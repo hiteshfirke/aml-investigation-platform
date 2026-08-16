@@ -11,9 +11,10 @@
 - End-to-end simulation run confirmed through the project entrypoint
 
 ## Current focus
-- PostgreSQL integration for canonical dataset persistence and indexing
+- Backend service layer completion and API contract wiring for analytics endpoints
 - Data model alignment to the frozen schema contract
 - Production-grade dashboard and analytics polish aligned to an executive banking dashboard layout
+- Next: smoke-test FastAPI app, wire the remaining contract endpoints, then connect frontend pages to real API responses
 
 ## Next phases
 1. PostgreSQL storage integration and migration-ready schema setup
