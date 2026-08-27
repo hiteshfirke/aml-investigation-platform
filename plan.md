@@ -26,10 +26,20 @@
 - Real environment validation is currently blocked because no Postgres server is reachable on localhost:5432 in this environment
 - Once a live Postgres endpoint or connection string is available, the next step is to run schema initialization and insert a sample dataset to validate the canonical contract end-to-end
 
+## Update 2026-08-27 — Neo4j integration
+- Added a modular Neo4j exporter in [aml_simulator/exporters/neo4j.py](C:/Users/rajar/OneDrive/Desktop/aml_simulation_engine/aml_simulator/exporters/neo4j.py) that builds an observable graph from the canonical CSV datasets.
+- Node labels created: Customer, Account, Company, Device, Beneficiary, IPAddress.
+- Relationship types created: OWNS, USES, TRANSFERS_TO, LOGGED_IN_FROM, REGISTERED_TO, BENEFICIARY_OF, WORKS_FOR, DIRECTOR_OF.
+- Export is MERGE-based and idempotent on re-export; node IDs and stable relationship IDs are preserved.
+- Added [scripts/verify_neo4j_export.ps1](C:/Users/rajar/OneDrive/Desktop/aml_simulation_engine/scripts/verify_neo4j_export.ps1) for deterministic simulation + export verification.
+- Added tests for node creation, relationship creation, idempotent re-export, invalid foreign references, and graph integrity.
+- Verified the plan builder against a small deterministic simulation; observable node and relationship counts were produced successfully in-memory.
+- Schema ambiguity discovered: merchant-linked beneficiaries are preserved as Beneficiary properties because Merchant nodes are out of scope for this phase; merchant transactions are resolved through Beneficiary links when possible, otherwise skipped with a warning.
+
 ## Remaining work
 1. Complete live data wiring for Overview, Behavior, Population, Scenarios, Validation, and Reports pages and verify end-to-end payloads
 2. Add PostgreSQL connection and schema initialization in a real environment (requires a running DB or provided connection string)
-3. Add Neo4j graph export and relationship modeling from the canonical datasets
+3. Add live Neo4j verification against a running database endpoint
 4. Add deeper AML investigation workflows beyond the dashboard shell and analytics endpoints
 5. Continue dashboard polish for the remaining pages and refine the executive narrative
 
