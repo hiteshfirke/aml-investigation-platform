@@ -9,25 +9,42 @@
 - Premium light-theme dashboard for the simulation environment
 - Frozen canonical dataset contract at DATASET_CONTRACT.md
 - End-to-end simulation run confirmed through the project entrypoint
+- PostgreSQL-ready schema bootstrap created in [database/postgres_schema.sql](C:/Users/rajar/OneDrive/Desktop/aml_simulation_engine/database/postgres_schema.sql)
+- Schema generator and migration validation added to [aml_simulator/exporters/postgres.py](C:/Users/rajar/OneDrive/Desktop/aml_simulation_engine/aml_simulator/exporters/postgres.py) and [tests/test_postgres_schema.py](C:/Users/rajar/OneDrive/Desktop/aml_simulation_engine/tests/test_postgres_schema.py)
 
 ## Current focus
 - Backend service layer completion and API contract wiring for analytics endpoints
 - Data model alignment to the frozen schema contract
 - Production-grade dashboard and analytics polish aligned to an executive banking dashboard layout
-- Next: smoke-test FastAPI app, wire the remaining contract endpoints, then connect frontend pages to real API responses
+- Frontend pages are now wired to the live /api contract with graceful mock fallback behavior
+- Move from mock-and-contract prototype into live analytics + persistence continuity
+- Real service-layer analytics are now implemented and verified against generated simulation output
+
+## PostgreSQL status
+- Schema bootstrap is ready in [database/postgres_schema.sql](C:/Users/rajar/OneDrive/Desktop/aml_simulation_engine/database/postgres_schema.sql)
+- Exporter and schema generation are implemented in [aml_simulator/exporters/postgres.py](C:/Users/rajar/OneDrive/Desktop/aml_simulation_engine/aml_simulator/exporters/postgres.py)
+- Real environment validation is currently blocked because no Postgres server is reachable on localhost:5432 in this environment
+- Once a live Postgres endpoint or connection string is available, the next step is to run schema initialization and insert a sample dataset to validate the canonical contract end-to-end
+
+## Remaining work
+1. Complete live data wiring for Overview, Behavior, Population, Scenarios, Validation, and Reports pages and verify end-to-end payloads
+2. Add PostgreSQL connection and schema initialization in a real environment (requires a running DB or provided connection string)
+3. Add Neo4j graph export and relationship modeling from the canonical datasets
+4. Add deeper AML investigation workflows beyond the dashboard shell and analytics endpoints
+5. Continue dashboard polish for the remaining pages and refine the executive narrative
 
 ## Next phases
-1. PostgreSQL storage integration and migration-ready schema setup
+1. PostgreSQL storage integration in a real environment
 2. Neo4j graph modeling and relationship export
 3. AML agent layer implementation
 4. AML investigation dashboard
 5. Research experiments and production refinement
 
 ## Immediate actions
-- finalize Postgres schema initialization and indexes
-- validate export path with the canonical contract
+- finalize live analytics service payloads for each /api endpoint
+- validate export path against the canonical contract in a real DB environment
 - then move to Neo4j node/relationship creation
-- continue refining the executive dashboard into a full multi-page professional banking interface
+- continue refining the remaining dashboard pages and case-level drill-downs
 - keep validating the simulated output bundle after each integration milestone
 
 ## UI progress (updated 2026-08-16)
@@ -127,3 +144,21 @@ This section documents the exact generation flow, where logic lives, how concept
 
 
 If anything here needs to be changed (different drift schedule, different difficulty semantics, more/less scenario injection), specify the change and it will be applied to config/simulation.yaml and generator parameters.
+
+
+## Update 2026-08-27 — Postgres export validation
+- Ran one simulation and exported the generated canonical CSVs into PostgreSQL (database: aml_sim, schema: public) using the provided connection.
+- Verified key table row counts: customers, accounts, transactions, devices, beneficiaries, criminal_scenarios were populated.
+- Discovered and mitigated a schema bootstrap ordering issue: FK constraints could cause CREATE TABLE ordering failures. A safer two-phase schema initialization (create tables without FK clauses, then add FK constraints and indexes) was implemented in aml_simulator/exporters/postgres.py to avoid runtime errors during schema initialization.
+- Export completed successfully without modifying unrelated project files; the change to the exporter is surgical and improves robustness for future exports.
+
+## Immediate next steps
+1. Review and commit the exporter fix (aml_simulator/exporters/postgres.py) to persist the two-phase schema initialization.
+2. Optionally run the full schema SQL (database/postgres_schema.sql) against the target DB for a manual verification pass.
+3. Implement a CI job or smoke test that runs a small simulation and attempts an export to a test Postgres instance to catch regressions.
+4. Proceed with Neo4j exporter implementation (recommended next for Network Intelligence).
+
+If you want the next action automated, say one of:
+- "Commit exporter fix and create verification script" — I'll stage and commit the change and produce a PowerShell verification script.
+- "Create PowerShell script to run simulation + export locally" — I'll produce a ready-to-run script you can run on your machine.
+- "Start Neo4j exporter" — I'll implement the Neo4j exporter next.
