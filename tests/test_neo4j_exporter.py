@@ -509,3 +509,14 @@ def test_neo4j_plan_excludes_ground_truth_from_observable_graph():
 
     assert all("scenario_id" not in row for batch in plan.relationship_rows.values() for row in batch)
     assert all("ground_truth_label" not in row for batch in plan.relationship_rows.values() for row in batch)
+
+
+def test_neo4j_plan_tags_nodes_and_relationships_with_simulation_id():
+    plan = build_neo4j_export_plan(_base_datasets(), simulation_id="SIM_test")
+
+    assert all(row["simulation_id"] == "SIM_test" for row in plan.node_rows["Account"])
+    assert all(
+        row["simulation_id"] == "SIM_test"
+        for batch in plan.relationship_rows.values()
+        for row in batch
+    )

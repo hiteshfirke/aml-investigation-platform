@@ -51,7 +51,8 @@ AML Intelligence Layer
   ├─ Behavior Agent
   ├─ Graph Agent
   ├─ Similarity Agent
-  ├─ OSINT Agent
+  ├─ OSINT Agent (simulated company and beneficiary intelligence)
+  ├─ Scenario Agent (observable criminal scenario patterns)
   └─ Decision Agent / LLM Investigator
   ↓
 AML Investigation Dashboard
@@ -72,6 +73,11 @@ AML Investigation Dashboard
 5. Phase 5: AML Investigation Dashboard
    - Risk scoring, alert triage, case workflows, and investigation reports.
 
+The OSINT Agent uses observable synthetic company and beneficiary risk profiles.
+It does not query live sanctions lists, news, or external identity providers.
+OSINT findings are persisted in `agent_results` and their source records are
+available from the investigation evidence endpoint.
+
 ## Quick start
 
 ```bash
@@ -89,6 +95,24 @@ python -m aml_simulator.main
 
 Outputs are written to `outputs/<simulation_id>/`.
 - A static dashboard is also generated at `dashboard.html` within the simulation output folder.
+
+PostgreSQL bootstrapping uses the canonical contract in `database/postgres_schema.sql`.
+Apply it with a database client before enabling the storage exporter, or invoke the
+schema builder from the exporter layer once a PostgreSQL connection string is available.
+
+Neo4j export is configured for `neo4j://127.0.0.1:7687` and database `neo4j`.
+Set the password as an environment variable before generating a simulation or
+starting the backend, because the Graph Agent uses the same credentials when
+loading network hotspots and investigation evidence:
+
+```powershell
+$env:AML_NEO4J_PASSWORD = "<your Neo4j password>"
+& ".\.venv-1\Scripts\python.exe" -m aml_simulator.main
+& ".\.venv-1\Scripts\python.exe" -m uvicorn backend.app:app --host 127.0.0.1 --port 8000 --reload
+```
+
+Exported nodes and relationships are tagged with `simulation_id`. The Graph Agent
+uses that property to restrict network hotspots to the selected simulation.
 
 For the first milestone, CSV files are used so the engine can be tested without
 requiring PostgreSQL or Neo4j. Database exporters are available in the storage

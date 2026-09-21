@@ -45,6 +45,29 @@ INDEX_COLUMNS = {
     "agent_results": ["entity_type", "entity_id", "agent_name", "created_at"],
 }
 
+SIMULATION_ID_TABLES = set(DATASET_SCHEMA)
+
+# Parent tables must be exported before tables that reference them. This is
+# required when foreign keys are enabled on an append-only historical schema.
+EXPORT_ORDER = [
+    "customers",
+    "companies",
+    "merchants",
+    "devices",
+    "ip_addresses",
+    "accounts",
+    "criminal_scenarios",
+    "beneficiaries",
+    "company_ownership",
+    "account_devices",
+    "account_beneficiaries",
+    "transactions",
+    "login_events",
+    "scenario_entities",
+    "ground_truth",
+    "agent_results",
+]
+
 FOREIGN_KEYS = {
     "accounts": [("customer_id", '"customers"("customer_id")')],
     "company_ownership": [
@@ -126,7 +149,10 @@ def build_postgres_schema_sql(schema: str = "public") -> str:
 
     for table_name, columns in DATASET_SCHEMA.items():
         column_lines = []
-        for column_name in columns:
+        column_names = list(columns)
+        if table_name in SIMULATION_ID_TABLES:
+            column_names.append("simulation_id")
+        for column_name in column_names:
             column_type = _column_type(column_name)
             primary_key = column_name in PRIMARY_KEYS.get(table_name, [])
             clause = f'"{column_name}" {column_type}'
@@ -181,14 +207,28 @@ def _create_table_constraints(connection: Any, schema: str, table_name: str) -> 
     pk_columns = PRIMARY_KEYS.get(table_name)
     if pk_columns:
         columns_sql = ", ".join(f'"{column}"' for column in pk_columns)
+        constraint_name = f"{table_name}_pkey"
+        exists = connection.execute(
+            text(
+                "SELECT 1 FROM pg_constraint c "
+                "JOIN pg_class r ON r.oid = c.conrelid "
+                "JOIN pg_namespace n ON n.oid = r.relnamespace "
+                "WHERE c.conname = :constraint_name "
+                "AND r.relname = :table_name AND n.nspname = :schema"
+            ),
+            {
+                "constraint_name": constraint_name,
+                "table_name": table_name,
+                "schema": schema,
+            },
+        ).scalar()
+        if exists:
+            return
         sql = (
             f'ALTER TABLE "{schema}"."{table_name}" '
             f'ADD PRIMARY KEY ({columns_sql})'
         )
-        try:
-            connection.execute(text(sql))
-        except Exception:
-            pass
+        connection.execute(text(sql))
 
 
 def _create_table_indexes(connection: Any, schema: str, table_name: str) -> None:
@@ -229,51 +269,91 @@ def initialize_postgres_schema(connection_string: str, schema: str = "public") -
         return
 
     with engine.begin() as connection:
-        # Phase 1: create tables without foreign key lines
-        for table_name, columns in DATASET_SCHEMA.items():
-            column_lines = []
-            for column_name in columns:
-                column_type = _column_type(column_name)
-                primary_key = column_name in PRIMARY_KEYS.get(table_name, [])
-                clause = f'"{column_name}" {column_type}'
-                if primary_key:
-                    clause += " PRIMARY KEY"
-                elif column_name not in NULLABLE_COLUMNS.get(table_name, set()):
-                    clause += " NOT NULL"
-                column_lines.append(clause)
+        _initialize_postgres_schema(connection, schema)
 
-            table_sql = (
-                f'CREATE TABLE IF NOT EXISTS "{schema}"."{table_name}" (\n'
-                f"  {',\n  '.join(column_lines)}\n"
-                f');'
-            )
-            connection.execute(text(table_sql))
 
-        # Phase 2: add foreign keys using ALTER TABLE
-        for table_name, fks in FOREIGN_KEYS.items():
-            for fk_column, fk_target in fks:
-                alter_sql = (
+def _initialize_postgres_schema(
+    connection: Any,
+    schema: str = "public",
+    *,
+    include_foreign_keys: bool = True,
+) -> None:
+    """Initialize the schema on an already-open PostgreSQL connection."""
+    from sqlalchemy import text
+
+    # Phase 1: create tables without foreign key lines
+    for table_name, columns in DATASET_SCHEMA.items():
+        column_lines = []
+        column_names = list(columns)
+        if table_name in SIMULATION_ID_TABLES:
+            column_names.append("simulation_id")
+        for column_name in column_names:
+            column_type = _column_type(column_name)
+            primary_key = column_name in PRIMARY_KEYS.get(table_name, [])
+            clause = f'"{column_name}" {column_type}'
+            if primary_key:
+                clause += " PRIMARY KEY"
+            elif column_name not in NULLABLE_COLUMNS.get(table_name, set()):
+                clause += " NOT NULL"
+            column_lines.append(clause)
+
+        table_sql = (
+            f'CREATE TABLE IF NOT EXISTS "{schema}"."{table_name}" (\n'
+            f"  {',\n  '.join(column_lines)}\n"
+            f');'
+        )
+        connection.execute(text(table_sql))
+        if table_name in SIMULATION_ID_TABLES:
+            connection.execute(
+                text(
                     f'ALTER TABLE "{schema}"."{table_name}" '
-                    f'ADD CONSTRAINT fk_{table_name}_{fk_column} FOREIGN KEY ("{fk_column}") REFERENCES {fk_target};'
+                    'ADD COLUMN IF NOT EXISTS "simulation_id" VARCHAR(64)'
                 )
-                try:
-                    connection.execute(text(alter_sql))
-                except Exception:
-                    # ignore if constraint already exists or if there is an ordering issue
-                    pass
+            )
 
-        # Phase 3: create indexes
-        for table_name, columns in DATASET_SCHEMA.items():
-            for column_name in INDEX_COLUMNS.get(table_name, []):
-                if column_name in columns:
-                    idx_sql = (
-                        f'CREATE INDEX IF NOT EXISTS idx_{schema}_{table_name}_{column_name} '
-                        f'ON "{schema}"."{table_name}" ("{column_name}");'
-                    )
-                    try:
-                        connection.execute(text(idx_sql))
-                    except Exception:
-                        pass
+    # Phase 2: add foreign keys using ALTER TABLE
+    if include_foreign_keys:
+        _create_foreign_keys(connection, schema)
+
+    # Phase 3: create indexes
+    for table_name, columns in DATASET_SCHEMA.items():
+        for column_name in INDEX_COLUMNS.get(table_name, []):
+            if column_name in columns:
+                idx_sql = (
+                    f'CREATE INDEX IF NOT EXISTS idx_{schema}_{table_name}_{column_name} '
+                    f'ON "{schema}"."{table_name}" ("{column_name}");'
+                )
+                connection.execute(text(idx_sql))
+
+
+def _create_foreign_keys(connection: Any, schema: str = "public") -> None:
+    """Add foreign keys after all dataset rows have been loaded."""
+    from sqlalchemy import text
+
+    for table_name, fks in FOREIGN_KEYS.items():
+        for fk_column, fk_target in fks:
+            constraint_name = f"fk_{table_name}_{fk_column}"
+            exists = connection.execute(
+                text(
+                    "SELECT 1 FROM pg_constraint c "
+                    "JOIN pg_class r ON r.oid = c.conrelid "
+                    "JOIN pg_namespace n ON n.oid = r.relnamespace "
+                    "WHERE c.conname = :constraint_name AND r.relname = :table_name "
+                    "AND n.nspname = :schema"
+                ),
+                {
+                    "constraint_name": constraint_name,
+                    "table_name": table_name,
+                    "schema": schema,
+                },
+            ).scalar()
+            if exists:
+                continue
+            alter_sql = (
+                f'ALTER TABLE "{schema}"."{table_name}" '
+                f'ADD CONSTRAINT {constraint_name} FOREIGN KEY ("{fk_column}") REFERENCES {fk_target};'
+            )
+            connection.execute(text(alter_sql))
 
 
 def export_to_postgres(
@@ -281,6 +361,7 @@ def export_to_postgres(
     connection_string: str,
     schema: str = "public",
     if_exists: str = "replace",
+    simulation_id: str | None = None,
 ) -> None:
     try:
         from sqlalchemy import create_engine, text
@@ -294,28 +375,40 @@ def export_to_postgres(
 
     with engine.begin() as connection:
         if engine.dialect.name == "postgresql":
-            # If replacing, drop schema cascade to avoid dependency errors, then recreate
-            if if_exists == "replace":
-                try:
-                    connection.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
-                except Exception:
-                    pass
-                connection.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{schema}"'))
-                # initialize in two phases (create tables, add FKs and indexes)
-                initialize_postgres_schema(connection_string, schema=schema)
-            else:
-                connection.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{schema}"'))
-                initialize_postgres_schema(connection_string, schema=schema)
+            connection.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{schema}"'))
+            _initialize_postgres_schema(
+                connection,
+                schema=schema,
+                include_foreign_keys=False,
+            )
 
-        for table_name, df in datasets.items():
+        ordered_tables = [
+            table_name
+            for table_name in EXPORT_ORDER
+            if table_name in datasets
+        ]
+        ordered_tables.extend(
+            table_name
+            for table_name in datasets
+            if table_name not in ordered_tables
+        )
+
+        for table_name in ordered_tables:
+            df = datasets[table_name]
             frame = _prepare_dataframe(table_name, df)
+            if table_name in SIMULATION_ID_TABLES:
+                if not simulation_id:
+                    raise ValueError("simulation_id is required for historical PostgreSQL exports")
+                frame["simulation_id"] = simulation_id
             frame.to_sql(
                 table_name,
                 con=connection,
                 schema=target_schema,
-                if_exists=if_exists,
+                if_exists="append",
                 index=False,
             )
             if engine.dialect.name == "postgresql":
                 _create_table_constraints(connection, schema, table_name)
                 _create_table_indexes(connection, schema, table_name)
+        if engine.dialect.name == "postgresql":
+            _create_foreign_keys(connection, schema)

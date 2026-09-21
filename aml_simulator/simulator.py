@@ -1,4 +1,5 @@
 from __future__ import annotations
+import os
 from pathlib import Path
 import uuid
 import pandas as pd
@@ -158,12 +159,13 @@ class AMLSimulator:
                 connection_string=connection_string,
                 schema=postgres_cfg.get("schema", "public"),
                 if_exists=postgres_cfg.get("if_exists", "replace"),
+                simulation_id=self.simulation_id,
             )
 
         if neo4j_cfg.get("enabled"):
-            uri = neo4j_cfg.get("uri")
-            username = neo4j_cfg.get("username")
-            password = neo4j_cfg.get("password")
+            uri = neo4j_cfg.get("uri") or os.getenv("AML_NEO4J_URI")
+            username = neo4j_cfg.get("username") or os.getenv("AML_NEO4J_USER", "neo4j")
+            password = neo4j_cfg.get("password") or os.getenv("AML_NEO4J_PASSWORD")
             if not uri or not username or password is None:
                 raise ValueError("Neo4j export is enabled but `storage.neo4j.uri`, `username`, or `password` is missing in configuration.")
             export_datasets = {
@@ -179,6 +181,7 @@ class AMLSimulator:
                 username=username,
                 password=password,
                 database=neo4j_cfg.get("database"),
+                simulation_id=self.simulation_id,
             )
 
     @staticmethod

@@ -1,7 +1,9 @@
 import React from 'react'
+import { getTransactionDestination } from './transactionDestination'
 
 export default function TransactionDrawer({ tx, onClose }) {
   if (!tx) return null
+  const destination = getTransactionDestination(tx)
   return (
     <div className="drawer fixed right-0 top-0 h-full w-96 bg-white shadow-xl border-l z-50">
       <div className="p-4 flex justify-between items-center border-b">
@@ -16,10 +18,10 @@ export default function TransactionDrawer({ tx, onClose }) {
         <div className="grid grid-cols-2 gap-2">
           <div>Amount</div><div>₹{Number(tx.amount).toLocaleString()}</div>
           <div>Sender</div><div>{tx.sender_account_id}</div>
-          <div>Receiver</div><div>{tx.receiver_account_id}</div>
+          <div>Destination</div><div>{destination.value} ({destination.label})</div>
           <div>Beneficiary</div><div>{tx.beneficiary_id || '—'}</div>
           <div>Device</div><div>{tx.device_id || '—'}</div>
-          <div>IP</div><div>{tx.ip || '—'}</div>
+          <div>IP address</div><div>{tx.ip_address || tx.ip_id || '—'}</div>
         </div>
 
         <div>

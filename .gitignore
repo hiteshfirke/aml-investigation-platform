@@ -1,5 +1,9 @@
 __pycache__/
 .venv/
+.venv-1/
 *.pyc
 outputs/*
+tmp_out_run/
 .pytest_cache/
+.env
+*.log

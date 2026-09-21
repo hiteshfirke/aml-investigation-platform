@@ -7,7 +7,7 @@ import AccountDistribution from './AccountDistribution'
 
 const API_BASE = '/api'
 
-export default function PopulationPage(){
+export default function PopulationPage({ simId = '' }){
   const [types, setTypes] = useState(null)
   const [income, setIncome] = useState(null)
   const [age, setAge] = useState(null)
@@ -17,7 +17,7 @@ export default function PopulationPage(){
   useEffect(()=>{
     const loadTypes = async () => {
       try {
-        const res = await fetch(`${API_BASE}/population/customer-types`)
+        const res = await fetch(`${API_BASE}/population/customer-types${simId ? `?sim_id=${encodeURIComponent(simId)}` : ''}`)
         if (!res.ok) throw new Error('customer-types unavailable')
         setTypes(await res.json())
       } catch {
@@ -28,7 +28,7 @@ export default function PopulationPage(){
 
     const loadIncome = async () => {
       try {
-        const res = await fetch(`${API_BASE}/population/income-distribution`)
+        const res = await fetch(`${API_BASE}/population/income-distribution${simId ? `?sim_id=${encodeURIComponent(simId)}` : ''}`)
         if (!res.ok) throw new Error('income unavailable')
         setIncome(await res.json())
       } catch {
@@ -39,7 +39,7 @@ export default function PopulationPage(){
 
     const loadAge = async () => {
       try {
-        const res = await fetch(`${API_BASE}/population/age-distribution`)
+        const res = await fetch(`${API_BASE}/population/age-distribution${simId ? `?sim_id=${encodeURIComponent(simId)}` : ''}`)
         if (!res.ok) throw new Error('age unavailable')
         setAge(await res.json())
       } catch {
@@ -50,7 +50,7 @@ export default function PopulationPage(){
 
     const loadGeo = async () => {
       try {
-        const res = await fetch(`${API_BASE}/population/geography`)
+        const res = await fetch(`${API_BASE}/population/geography${simId ? `?sim_id=${encodeURIComponent(simId)}` : ''}`)
         if (!res.ok) throw new Error('geography unavailable')
         setGeo(await res.json())
       } catch {
@@ -61,7 +61,7 @@ export default function PopulationPage(){
 
     const loadAccounts = async () => {
       try {
-        const res = await fetch(`${API_BASE}/population/customer-types`)
+        const res = await fetch(`${API_BASE}/population/customer-types${simId ? `?sim_id=${encodeURIComponent(simId)}` : ''}`)
         if (!res.ok) throw new Error('account distribution unavailable')
         const data = await res.json()
         setAccounts({ accounts: data.breakdown?.map((b) => ({ type: b.type, count: b.count })) || [] })
@@ -76,7 +76,7 @@ export default function PopulationPage(){
     loadAge()
     loadGeo()
     loadAccounts()
-  },[])
+  },[simId])
 
   return (
     <div className="space-y-6">

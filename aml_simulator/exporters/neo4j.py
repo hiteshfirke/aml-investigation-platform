@@ -141,7 +141,10 @@ def _stable_first(values: set[str]) -> str | None:
     return sorted(values)[0]
 
 
-def build_neo4j_export_plan(datasets: dict[str, pd.DataFrame]) -> Neo4jExportPlan:
+def build_neo4j_export_plan(
+    datasets: dict[str, pd.DataFrame],
+    simulation_id: str | None = None,
+) -> Neo4jExportPlan:
     frames = {name: _require_dataset(datasets, name) for name in REQUIRED_DATASETS}
 
     plan = Neo4jExportPlan()
@@ -155,6 +158,8 @@ def build_neo4j_export_plan(datasets: dict[str, pd.DataFrame]) -> Neo4jExportPla
             row = _clean_record(record, tuple(frames[dataset_name].columns))
             if row.get(id_column) is None:
                 raise ValueError(f"Dataset '{dataset_name}' contains a missing '{id_column}' value.")
+            if simulation_id:
+                row["simulation_id"] = simulation_id
             rows.append(row)
         plan.node_rows[label] = rows
 
@@ -178,6 +183,8 @@ def build_neo4j_export_plan(datasets: dict[str, pd.DataFrame]) -> Neo4jExportPla
         if relationship_id in seen:
             return
         seen.add(relationship_id)
+        if simulation_id:
+            row["simulation_id"] = simulation_id
         plan.relationship_rows.setdefault(batch_name, []).append(row)
 
     # Customer -> Account ownership
@@ -416,6 +423,8 @@ def build_neo4j_export_plan(datasets: dict[str, pd.DataFrame]) -> Neo4jExportPla
                 "scenario_id": None,
             }
         )
+        if simulation_id:
+            row["simulation_id"] = simulation_id
         # Preserve transaction observability while excluding ground-truth metadata from the graph.
         row.pop("scenario_id", None)
         add_row(batch_name, row["relationship_id"], row)
@@ -485,7 +494,7 @@ class Neo4jGraphWriter:
         tx.run(
             f"""
             UNWIND $rows AS row
-            MERGE (n:{label} {{{id_column}: row.{id_column}}})
+            MERGE (n:{label} {{{id_column}: row.{id_column}, simulation_id: row.simulation_id}})
             SET n += row
             """,
             rows=rows,
@@ -496,9 +505,9 @@ class Neo4jGraphWriter:
         tx.run(
             f"""
             UNWIND $rows AS row
-            MATCH (start:{spec.start_label} {{{spec.start_id_column}: row.start_id}})
-            MATCH (end:{spec.end_label} {{{spec.end_id_column}: row.end_id}})
-            MERGE (start)-[r:{spec.rel_type} {{relationship_id: row.relationship_id}}]->(end)
+            MATCH (start:{spec.start_label} {{{spec.start_id_column}: row.start_id, simulation_id: row.simulation_id}})
+            MATCH (end:{spec.end_label} {{{spec.end_id_column}: row.end_id, simulation_id: row.simulation_id}})
+            MERGE (start)-[r:{spec.rel_type} {{relationship_id: row.relationship_id, simulation_id: row.simulation_id}}]->(end)
             SET r += row
             """,
             rows=rows,
@@ -540,8 +549,9 @@ def export_to_neo4j(
     password: str,
     database: str | None = None,
     clear_graph: bool = False,
+    simulation_id: str | None = None,
 ) -> Neo4jExportSummary:
-    plan = build_neo4j_export_plan(datasets)
+    plan = build_neo4j_export_plan(datasets, simulation_id=simulation_id)
     writer = Neo4jGraphWriter(uri=uri, username=username, password=password, database=database)
     try:
         summary = export_plan_to_writer(plan, writer, clear_graph=clear_graph)

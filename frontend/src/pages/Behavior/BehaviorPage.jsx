@@ -6,7 +6,7 @@ import CustomerComparison from './CustomerComparison'
 
 const API_BASE = '/api'
 
-export default function BehaviorPage() {
+export default function BehaviorPage({ simId = '' }) {
   const [hourly, setHourly] = useState(null)
   const [devices, setDevices] = useState(null)
   const [beneficiaries, setBeneficiaries] = useState(null)
@@ -15,7 +15,7 @@ export default function BehaviorPage() {
   useEffect(() => {
     const loadHourly = async () => {
       try {
-        const res = await fetch(`${API_BASE}/behavior/hourly`)
+        const res = await fetch(`${API_BASE}/behavior/hourly${simId ? `?sim_id=${encodeURIComponent(simId)}` : ''}`)
         if (!res.ok) throw new Error('hourly api unavailable')
         setHourly(await res.json())
       } catch {
@@ -26,7 +26,7 @@ export default function BehaviorPage() {
 
     const loadDevices = async () => {
       try {
-        const res = await fetch(`${API_BASE}/behavior/device-distribution`)
+        const res = await fetch(`${API_BASE}/behavior/device-distribution${simId ? `?sim_id=${encodeURIComponent(simId)}` : ''}`)
         if (!res.ok) throw new Error('device api unavailable')
         setDevices(await res.json())
       } catch {
@@ -37,7 +37,7 @@ export default function BehaviorPage() {
 
     const loadBeneficiaries = async () => {
       try {
-        const res = await fetch(`${API_BASE}/behavior/beneficiary-growth`)
+        const res = await fetch(`${API_BASE}/behavior/beneficiary-growth${simId ? `?sim_id=${encodeURIComponent(simId)}` : ''}`)
         if (!res.ok) throw new Error('beneficiary api unavailable')
         setBeneficiaries(await res.json())
       } catch {
@@ -48,7 +48,7 @@ export default function BehaviorPage() {
 
     const loadComparison = async () => {
       try {
-        const res = await fetch(`${API_BASE}/behavior/customer-comparison?groupA=students&groupB=employees`)
+        const res = await fetch(`${API_BASE}/behavior/customer-comparison?groupA=students&groupB=employees${simId ? `&sim_id=${encodeURIComponent(simId)}` : ''}`)
         if (!res.ok) throw new Error('comparison api unavailable')
         setComparison(await res.json())
       } catch {
@@ -61,7 +61,7 @@ export default function BehaviorPage() {
     loadDevices()
     loadBeneficiaries()
     loadComparison()
-  }, [])
+  }, [simId])
 
   return (
     <div className="space-y-6">

@@ -1,12 +1,14 @@
-from pathlib import Path
+from __future__ import annotations
+
 import json
-from typing import List
+from pathlib import Path
+from typing import Any
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 OUTPUTS_DIR = PROJECT_ROOT / "outputs"
 
 
-def list_simulations() -> List[str]:
+def list_simulations() -> list[str]:
     if not OUTPUTS_DIR.exists():
         return []
     return sorted([p.name for p in OUTPUTS_DIR.iterdir() if p.is_dir() and p.name.startswith("SIM_")])
@@ -23,10 +25,17 @@ def get_simulation_report(sim_id: str):
         return json.load(f)
 
 
-# Lightweight placeholder for other report operations
-def summary_for_dashboard(sim_id: str):
+def summary_for_dashboard(sim_id: str) -> dict[str, Any]:
     try:
-        r = get_simulation_report(sim_id)
-        return r.get("overview", {})
+        report = get_simulation_report(sim_id)
+        summary = report.get("summary", {})
+        return {
+            "customers": summary.get("customers", 0),
+            "accounts": summary.get("accounts", 0),
+            "transactions": summary.get("transactions", 0),
+            "companies": summary.get("companies", 0),
+            "devices": summary.get("devices", 0),
+            "suspicious_ratio": summary.get("suspicious_transaction_pct", 0.0),
+        }
     except Exception:
         return {}

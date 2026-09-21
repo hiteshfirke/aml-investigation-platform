@@ -346,13 +346,13 @@ merchant_categories:
 
 storage:
   postgres:
-    enabled: false
-    uri: ""
+    enabled: true
+    uri: "postgresql://aml_user:aml_pass@localhost:5432/aml_sim"
     schema: public
-    if_exists: replace
+    if_exists: append
   neo4j:
-    enabled: false
-    uri: ""
-    username: ""
-    password: ""
-    database: null
+    enabled: true
+    uri: "neo4j://127.0.0.1:7687"
+    username: "neo4j"
+    password: "aml_neo4j"
+    database: neo4j

@@ -52,6 +52,9 @@ import os
 import sys
 from pathlib import Path
 
+repo_root = Path(os.environ["SBS_REPO_ROOT"])
+sys.path.insert(0, str(repo_root))
+
 import pandas as pd
 import yaml
 from neo4j import GraphDatabase
@@ -65,7 +68,6 @@ def fail(message: str) -> None:
     sys.exit(1)
 
 
-repo_root = Path(os.environ["SBS_REPO_ROOT"])
 cfg_path = repo_root / "config" / "simulation.yaml"
 cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
 cfg["simulation"]["seed"] = int(os.environ["SBS_SEED"])
@@ -77,6 +79,8 @@ cfg["simulation"]["devices"] = int(os.environ["SBS_DEVICES"])
 cfg["simulation"]["ips"] = int(os.environ["SBS_IPS"])
 cfg["simulation"]["beneficiaries"] = int(os.environ["SBS_BENEFICIARIES"])
 cfg["simulation"]["target_transactions"] = int(os.environ["SBS_TARGET_TRANSACTIONS"])
+cfg.setdefault("storage", {}).setdefault("postgres", {})["enabled"] = False
+cfg.setdefault("storage", {}).setdefault("neo4j", {})["enabled"] = False
 
 temp_cfg = repo_root / "config" / "temp_neo4j_verify.yaml"
 temp_cfg.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")

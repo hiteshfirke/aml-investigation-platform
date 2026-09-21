@@ -1,14 +1,19 @@
-from typing import Dict, Any
+from __future__ import annotations
 
-# Reporting service stubs
+from typing import Any
 
-def simulation_report(sim_id: str) -> Dict[str, Any]:
-    return {"report_generated": True, "sim_id": sim_id}
-
-
-def behavior_report(sim_id: str) -> Dict[str, Any]:
-    return {"behavior_summary": {}}
+from backend.services._utils import read_report
 
 
-def drift_report(sim_id: str) -> Dict[str, Any]:
-    return {"drift_summary": {}}
+def simulation_report(sim_id: str) -> dict[str, Any]:
+    return read_report(sim_id)
+
+
+def behavior_report(sim_id: str) -> dict[str, Any]:
+    report = read_report(sim_id)
+    return {"behavior_summary": report.get("summary", {})}
+
+
+def drift_report(sim_id: str) -> dict[str, Any]:
+    report = read_report(sim_id)
+    return {"drift_summary": {"concept_drift_enabled": report.get("concept_drift_enabled", False), "difficulty_level": report.get("difficulty_level", "medium")}}

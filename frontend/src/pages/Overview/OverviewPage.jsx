@@ -2,14 +2,14 @@ import React, { useEffect, useState } from 'react'
 
 const API_BASE = '/api'
 
-export default function OverviewPage() {
+export default function OverviewPage({ simId = '' }) {
   const [report, setReport] = useState(null)
   const [activity, setActivity] = useState(null)
 
   useEffect(() => {
     const loadReport = async () => {
       try {
-        const res = await fetch(`${API_BASE}/overview/summary`)
+        const res = await fetch(`${API_BASE}/overview/summary${simId ? `?sim_id=${encodeURIComponent(simId)}` : ''}`)
         if (!res.ok) throw new Error('overview api unavailable')
         const data = await res.json()
         setReport(data.summary ? data : { summary: data })
@@ -21,7 +21,7 @@ export default function OverviewPage() {
 
     const loadActivity = async () => {
       try {
-        const res = await fetch(`${API_BASE}/transactions/summary`)
+        const res = await fetch(`${API_BASE}/transactions/summary${simId ? `?sim_id=${encodeURIComponent(simId)}` : ''}`)
         if (!res.ok) throw new Error('summary api unavailable')
         const data = await res.json()
         setActivity({ daily: [
@@ -41,7 +41,7 @@ export default function OverviewPage() {
 
     loadReport()
     loadActivity()
-  }, [])
+  }, [simId])
 
   const summary = report?.summary || report || {}
   const metrics = [
