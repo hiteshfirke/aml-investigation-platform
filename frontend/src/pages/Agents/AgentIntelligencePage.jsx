@@ -6,6 +6,7 @@ const AGENTS = [
   { id: 'graph', label: 'Graph Agent', tone: 'green', description: 'Identifies connected-network hotspots from Neo4j relationships.' },
   { id: 'similarity', label: 'Similarity Agent', tone: 'orange', description: 'Detects repeated transaction patterns by account and route.' },
   { id: 'osint', label: 'OSINT Agent', tone: 'yellow', description: 'Scores simulated company and beneficiary intelligence indicators.' },
+  { id: 'scenario', label: 'Scenario Agent', tone: 'teal', description: 'Detects laundering typologies (structuring, mule rings, cycles, layering, funnels, shell pass-through, dormant reactivation, cross-border routes) from transfer patterns.' },
   { id: 'decision', label: 'Combined Risk', tone: 'red', description: 'Prioritizes entities detected by multiple intelligence agents.' },
 ]
 

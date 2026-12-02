@@ -6,6 +6,8 @@ from typing import Any
 import json
 import uuid
 
+from backend.agents.typologies import BASE_SCORE, detect_typologies
+
 
 def _number(value: Any) -> float:
     try:
@@ -191,6 +193,35 @@ def osint_agent(
                         ("high_risk_beneficiary_type", beneficiary_type in {"shell_company", "crypto", "money_service"}),
                     ) if enabled
                 ],
+            },
+        ))
+    return results
+
+
+def scenario_agent(
+    transactions: list[dict[str, Any]],
+    accounts: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Detect laundering typologies from observable transfers and account status only."""
+    results = []
+    for pattern in detect_typologies(transactions, accounts):
+        accounts_involved = sorted({t.sender for t in pattern.transfers} | {t.receiver for t in pattern.transfers})
+        score = min(100, BASE_SCORE[pattern.typology] + min(25, 3 * len(pattern.transfers)))
+        results.append(_result(
+            "scenario",
+            "ACCOUNT",
+            pattern.primary_account,
+            "typology_pattern",
+            {
+                "risk_score": score,
+                "typology": pattern.typology,
+                "signals": pattern.signals,
+                "accounts": accounts_involved,
+                "transaction_count": len(pattern.transfers),
+                "total_amount": round(sum(t.amount for t in pattern.transfers), 2),
+                "start_time": pattern.transfers[0].timestamp.isoformat(),
+                "end_time": pattern.transfers[-1].timestamp.isoformat(),
+                "transaction_ids": [t.transaction_id for t in pattern.transfers],
             },
         ))
     return results

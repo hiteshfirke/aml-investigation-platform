@@ -8,13 +8,14 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-from sqlalchemy import create_engine, text
+from sqlalchemy import bindparam, create_engine, text
 
 from backend.agents.scoring import (
     behavior_agent,
     combined_risk_agent,
     graph_agent,
     osint_agent,
+    scenario_agent,
     similarity_agent,
     transaction_agent,
 )
@@ -108,11 +109,13 @@ def run_agents(sim_id: str) -> dict[str, Any]:
         logins = _read_table(engine, "login_events", sim_id)
         companies = _read_table(engine, "companies", sim_id)
         beneficiaries = _read_table(engine, "beneficiaries", sim_id)
+        accounts = _read_table(engine, "accounts", sim_id)
         results = transaction_agent(transactions)
         results.extend(behavior_agent(transactions, logins))
         results.extend(graph_agent(_neo4j_metrics(sim_id)))
         results.extend(similarity_agent(transactions))
         results.extend(osint_agent(companies, beneficiaries))
+        results.extend(scenario_agent(transactions, accounts))
         results.extend(combined_risk_agent(results))
         if results:
             result_frame = pd.DataFrame(results)
@@ -251,6 +254,18 @@ def get_investigation(result_id: str, sim_id: str, run_id: str | None = None) ->
                 evidence["osint"] = _json_rows(pd.read_sql_query(
                     text('SELECT * FROM public."beneficiaries" WHERE simulation_id = :simulation_id AND beneficiary_id = :entity_id'),
                     engine, params={"simulation_id": sim_id, "entity_id": entity_id},
+                ))
+        elif agent_name == "scenario":
+            transaction_ids = finding["result_data"].get("transaction_ids") or []
+            if transaction_ids:
+                evidence["transactions"] = _json_rows(pd.read_sql_query(
+                    text(
+                        'SELECT * FROM public."transactions" '
+                        'WHERE simulation_id = :simulation_id AND transaction_id IN :transaction_ids '
+                        'ORDER BY timestamp'
+                    ).bindparams(bindparam("transaction_ids", expanding=True)),
+                    engine,
+                    params={"simulation_id": sim_id, "transaction_ids": list(transaction_ids)},
                 ))
         if agent_name in {"graph", "decision"}:
             evidence["graph_neighbors"] = _neo4j_neighbors(sim_id, entity_id)

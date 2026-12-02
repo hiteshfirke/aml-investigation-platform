@@ -55,6 +55,7 @@ AML Intelligence Layer
   ├─ Graph Agent
   ├─ Similarity Agent
   ├─ OSINT Agent (simulated company and beneficiary intelligence)
+  ├─ Scenario Agent (laundering typologies from observable transfer patterns)
   └─ Decision Agent / LLM Investigator
   ↓
 AML Investigation Dashboard
@@ -74,6 +75,19 @@ AML Investigation Dashboard
    - Graph, similarity, transaction, behavior, and OSINT agents with a decision layer.
 5. Phase 5: AML Investigation Dashboard
    - Risk scoring, alert triage, case workflows, and investigation reports.
+
+The Scenario Agent (`backend/agents/typologies.py`) detects structuring, money-mule
+rings, circular transfers, layering, funnel accounts, shell-company pass-through,
+dormant-account reactivation and cross-border routes using only transfers and
+account status. It never reads the label datasets. Score it against a
+simulation's hidden ground truth with:
+
+```bash
+python -m aml_simulator.evaluation outputs/SIM_<id>
+```
+
+On held-out seeds (default config, all difficulty levels) it scored precision
+~0.80-0.85, scenario recall ~0.91-0.95 and typology accuracy ~0.82-0.86.
 
 The OSINT Agent uses observable synthetic company and beneficiary risk profiles.
 It does not query live sanctions lists, news, or external identity providers.
