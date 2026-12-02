@@ -1,4 +1,3 @@
-from pathlib import Path
 from aml_simulator.simulator import AMLSimulator
 
 def test_simulation_runs(tmp_path):

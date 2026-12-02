@@ -355,5 +355,5 @@ storage:
     enabled: true
     uri: "neo4j://127.0.0.1:7687"
     username: "neo4j"
-    password: "aml_neo4j"
+    # password: set the AML_NEO4J_PASSWORD environment variable (never commit it)
     database: neo4j

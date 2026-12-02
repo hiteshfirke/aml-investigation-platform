@@ -1,24 +1,23 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from typing import Any
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-OUTPUTS_DIR = PROJECT_ROOT / "outputs"
+from backend.services import _utils
 
 
 def list_simulations() -> list[str]:
-    if not OUTPUTS_DIR.exists():
+    """Complete simulations, oldest first (the dashboard selects the last one)."""
+    outputs = _utils.OUTPUTS_DIR
+    if not outputs.exists():
         return []
-    return sorted([p.name for p in OUTPUTS_DIR.iterdir() if p.is_dir() and p.name.startswith("SIM_")])
+    # simulation_summary.txt is written last, so its presence marks a complete run.
+    complete = [p for p in outputs.iterdir() if p.is_dir() and p.name.startswith("SIM_") and (p / "simulation_summary.txt").exists()]
+    return [p.name for p in sorted(complete, key=lambda p: ((p / "simulation_summary.txt").stat().st_mtime, p.name))]
 
 
 def get_simulation_report(sim_id: str):
-    sim_dir = OUTPUTS_DIR / sim_id
-    if not sim_dir.exists() or not sim_dir.is_dir():
-        raise FileNotFoundError("simulation not found")
-    report_path = sim_dir / "simulation_report.json"
+    report_path = _utils.get_simulation_dir(sim_id) / "simulation_report.json"
     if not report_path.exists():
         raise FileNotFoundError("simulation_report.json not found")
     with report_path.open("r", encoding="utf-8") as f:

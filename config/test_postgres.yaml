@@ -571,5 +571,5 @@ storage:
     enabled: false
     uri: ''
     username: ''
-    password: ''
+    # password: set the AML_NEO4J_PASSWORD environment variable (never commit it)
     database: null

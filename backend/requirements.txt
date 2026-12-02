@@ -1,2 +1,2 @@
-fastapi
-uvicorn[standard]
+# The backend imports the simulator, agents and exporters, so it needs the full set.
+-r ../requirements.txt

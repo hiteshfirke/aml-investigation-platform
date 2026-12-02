@@ -14,11 +14,11 @@ export default function TransactionKPIs({ summary }) {
       </div>
       <div className="kpi-card">
         <div className="kpi-label">International</div>
-        <div className="kpi-value">{summary.international_pct}%</div>
+        <div className="kpi-value">{(Number(summary.international_ratio || 0) * 100).toFixed(1)}%</div>
       </div>
       <div className="kpi-card">
-        <div className="kpi-label">Suspicious</div>
-        <div className="kpi-value">{summary.suspicious_pct}%</div>
+        <div className="kpi-label">Injected suspicious</div>
+        <div className="kpi-value">{(Number(summary.suspicious_ratio || 0) * 100).toFixed(2)}%</div>
       </div>
     </div>
   )

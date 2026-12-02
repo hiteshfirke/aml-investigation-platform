@@ -20,6 +20,10 @@ from aml_simulator.validator import SimulationValidator
 from aml_simulator.dashboard import DashboardGenerator
 from aml_simulator.schema import DATASET_SCHEMA, INTERNAL_TRANSACTION_COLUMNS, REQUIRED_DATASETS, align_dataframe, validate_dataset
 
+class StorageExportError(RuntimeError):
+    """Database export failed after the simulation's files were written completely."""
+
+
 class AMLSimulator:
     def __init__(self, config_path: str):
         self.cfg = load_config(config_path)
@@ -92,6 +96,11 @@ class AMLSimulator:
         self.cfg["simulation"]["id"] = self.simulation_id
         validator = SimulationValidator(datasets, self.cfg)
         validation_report = validator.run()
+        # Drift period definitions travel with the output so the dashboard can
+        # split metrics by period even if config/simulation.yaml changes later.
+        drift_cfg = self.cfg.get("concept_drift", {}) or {}
+        validation_report["drift_periods"] = drift_cfg.get("periods", []) if drift_cfg.get("enabled") else []
+        validation_report["simulation_start"] = str(pd.to_datetime(transactions["timestamp"]).min().normalize().date())
         validator.save_report(validation_report, str(out / "simulation_report.json"))
         with open(out / "simulation_validation.txt", "w", encoding="utf-8") as f:
             f.write(validator.render_report(validation_report))
@@ -100,8 +109,9 @@ class AMLSimulator:
         dashboard.generate(validation_report, datasets["transactions"], datasets["criminal_scenarios"])
 
         self._save_datasets(datasets, out)
-        self._export_storage(datasets)
 
+        # The summary marks the output folder as complete; write it before the
+        # database export so a database outage cannot leave a half-written run.
         with open(out / "simulation_summary.txt", "w", encoding="utf-8") as f:
             f.write(f"Simulation ID: {self.simulation_id}\n")
             f.write(f"Customers: {len(customers)}\n")
@@ -109,6 +119,11 @@ class AMLSimulator:
             f.write(f"Transactions: {len(transactions)}\n")
             f.write(f"Scenarios: {len(scenarios)}\n")
             f.write(f"Ground truth entities: {len(ground_truth)}\n")
+
+        try:
+            self._export_storage(datasets)
+        except Exception as exc:
+            raise StorageExportError(f"Simulation {self.simulation_id} was written to {out}, but database export failed: {exc}") from exc
 
         return out
 
@@ -166,9 +181,9 @@ class AMLSimulator:
         if neo4j_cfg.get("enabled"):
             uri = neo4j_cfg.get("uri") or os.getenv("AML_NEO4J_URI")
             username = neo4j_cfg.get("username") or os.getenv("AML_NEO4J_USER", "neo4j")
-            password = neo4j_cfg.get("password") or os.getenv("AML_NEO4J_PASSWORD")
+            password = os.getenv("AML_NEO4J_PASSWORD") or neo4j_cfg.get("password")
             if not uri or not username or password is None:
-                raise ValueError("Neo4j export is enabled but `storage.neo4j.uri`, `username`, or `password` is missing in configuration.")
+                raise ValueError("Neo4j export is enabled but the URI, username or password is missing. Set AML_NEO4J_PASSWORD (and optionally AML_NEO4J_URI / AML_NEO4J_USER).")
             export_datasets = {
                 name: align_dataframe(name, df.drop(columns=["ground_truth_label"], errors="ignore") if name == "transactions" else df)
                 for name, df in datasets.items()

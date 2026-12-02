@@ -9,6 +9,7 @@ from typing import Any
 
 import pandas as pd
 from sqlalchemy import bindparam, create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
 
 from backend.agents.scoring import (
     behavior_agent,
@@ -19,7 +20,6 @@ from backend.agents.scoring import (
     similarity_agent,
     transaction_agent,
 )
-from backend.services._utils import read_csv_rows
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -44,6 +44,20 @@ def _postgres_uri() -> str:
         return config["storage"]["postgres"]["uri"]
     except (OSError, KeyError, TypeError) as exc:
         raise RuntimeError("PostgreSQL URI is not configured") from exc
+
+
+def postgres_engine() -> Any:
+    """Engine for a reachable database, or RuntimeError (served as 503) explaining why not."""
+    try:
+        engine = create_engine(_postgres_uri())
+        with engine.connect():
+            pass
+        return engine
+    except (ImportError, SQLAlchemyError) as exc:
+        raise RuntimeError(
+            f"PostgreSQL is not reachable ({type(exc).__name__}). Agent findings and cases are stored "
+            "in PostgreSQL; set AML_POSTGRES_URI to a running database."
+        ) from exc
 
 
 def _read_table(engine: Any, table: str, sim_id: str) -> list[dict[str, Any]]:
@@ -93,7 +107,7 @@ def _neo4j_metrics(sim_id: str) -> dict[str, Any]:
 
 
 def run_agents(sim_id: str) -> dict[str, Any]:
-    engine = create_engine(_postgres_uri())
+    engine = postgres_engine()
     run_id = f"RUN_{uuid.uuid4().hex[:12]}"
     try:
         with engine.begin() as connection:
@@ -138,7 +152,7 @@ def get_agent_results(
     sim_id: str | None = None,
     run_id: str | None = None,
 ) -> dict[str, Any]:
-    engine = create_engine(_postgres_uri())
+    engine = postgres_engine()
     try:
         query = "SELECT result_id, simulation_id, run_id, entity_type, entity_id, agent_name, result_type, result_data, created_at FROM public.agent_results"
         params: dict[str, Any] = {}
@@ -166,7 +180,7 @@ def get_agent_results(
 
 
 def get_agent_runs(sim_id: str | None = None) -> list[dict[str, Any]]:
-    engine = create_engine(_postgres_uri())
+    engine = postgres_engine()
     try:
         conditions = ["run_id IS NOT NULL"]
         params: dict[str, Any] = {}
@@ -190,7 +204,7 @@ def get_agent_runs(sim_id: str | None = None) -> list[dict[str, Any]]:
 
 def get_investigation(result_id: str, sim_id: str, run_id: str | None = None) -> dict[str, Any]:
     """Return the finding and simulation-scoped evidence used to investigate it."""
-    engine = create_engine(_postgres_uri())
+    engine = postgres_engine()
     try:
         conditions = ["result_id = :result_id", "simulation_id = :simulation_id"]
         params: dict[str, Any] = {"result_id": result_id, "simulation_id": sim_id}

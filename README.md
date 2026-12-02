@@ -121,10 +121,11 @@ python -m venv .venv
 # Linux/macOS:
 # source .venv/bin/activate
 
-pip install -r requirements.txt
-# Optional database exporters
-pip install sqlalchemy neo4j
+pip install -r requirements.txt   # simulator, backend, database drivers, tests
 python -m aml_simulator.main
+python -m uvicorn backend.app:app --host 127.0.0.1 --port 8000
+cd frontend && npm ci && npm run dev  # dashboard on http://localhost:5173
+pytest                                # never touches your databases
 ```
 
 Outputs are written to `outputs/<simulation_id>/`.
@@ -148,9 +149,19 @@ $env:AML_NEO4J_PASSWORD = "<your Neo4j password>"
 Exported nodes and relationships are tagged with `simulation_id`. The Graph Agent
 uses that property to restrict network hotspots to the selected simulation.
 
-For the first milestone, CSV files are used so the engine can be tested without
-requiring PostgreSQL or Neo4j. Database exporters are available in the storage
-configuration and can be enabled once a database connection is available.
+PostgreSQL and Neo4j are optional. Every simulation is written to CSV first;
+if a database export then fails, the simulation is still complete and the
+dashboard's "Generate Transactions" reports the export failure as a warning.
+All dashboard pages, the transaction explorer and the Money Trail page work from
+the CSV output. Only Agent Intelligence and Case Management need PostgreSQL.
+
+Configuration through environment variables:
+
+| Variable | Purpose |
+|---|---|
+| `AML_POSTGRES_URI` | PostgreSQL URL (overrides `storage.postgres.uri`) |
+| `AML_NEO4J_URI`, `AML_NEO4J_USER`, `AML_NEO4J_PASSWORD` | Neo4j connection; the password is never stored in config files |
+| `AML_CORS_ORIGINS` | Comma-separated origins allowed to call the API (default: the Vite dev and preview servers) |
 
 ## Important
 

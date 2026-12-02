@@ -2,103 +2,118 @@ import React, { useEffect, useState } from 'react'
 
 const API_BASE = '/api'
 
+const WATCHLIST = [
+  { label: 'Money mule rings', typology: 'money_mule' },
+  { label: 'Circular transfers', typology: 'circular_transfer' },
+  { label: 'Dormant account reactivation', typology: 'dormant_account_activation' },
+  { label: 'Shell company pass-through', typology: 'shell_company' },
+]
+
+async function getJson(url) {
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`${url.split('?')[0]} returned ${res.status}`)
+  return res.json()
+}
+
 export default function OverviewPage({ simId = '' }) {
-  const [report, setReport] = useState(null)
+  const [error, setError] = useState('')
+  const [summary, setSummary] = useState(null)
   const [activity, setActivity] = useState(null)
+  const [cases, setCases] = useState(null)
+  const [validation, setValidation] = useState(null)
 
   useEffect(() => {
-    const loadReport = async () => {
-      try {
-        const res = await fetch(`${API_BASE}/overview/summary${simId ? `?sim_id=${encodeURIComponent(simId)}` : ''}`)
-        if (!res.ok) throw new Error('overview api unavailable')
-        const data = await res.json()
-        setReport(data.summary ? data : { summary: data })
-      } catch {
-        const fallback = await fetch('/simulation_report.json').then((r) => r.json())
-        setReport(fallback)
-      }
-    }
-
-    const loadActivity = async () => {
-      try {
-        const res = await fetch(`${API_BASE}/transactions/summary${simId ? `?sim_id=${encodeURIComponent(simId)}` : ''}`)
-        if (!res.ok) throw new Error('summary api unavailable')
-        const data = await res.json()
-        setActivity({ daily: [
-          { count: Math.round(data.total * 0.04) },
-          { count: Math.round(data.total * 0.07) },
-          { count: Math.round(data.total * 0.08) },
-          { count: Math.round(data.total * 0.09) },
-          { count: Math.round(data.total * 0.10) },
-          { count: Math.round(data.total * 0.11) },
-          { count: Math.round(data.total * 0.13) },
-        ] })
-      } catch {
-        const fallback = await fetch('/transactions_activity.json').then((r) => r.json())
-        setActivity(fallback)
-      }
-    }
-
-    loadReport()
-    loadActivity()
+    setError('')
+    if (!simId) return
+    const query = `?sim_id=${encodeURIComponent(simId)}`
+    const load = (url, set) => getJson(url).then(set).catch((err) => { set(null); setError(err.message) })
+    load(`${API_BASE}/overview/summary${query}`, setSummary)
+    load(`${API_BASE}/transactions/activity${query}`, setActivity)
+    load(`${API_BASE}/simulations/${encodeURIComponent(simId)}/investigation-cases`, setCases)
+    load(`${API_BASE}/validation/summary${query}`, setValidation)
   }, [simId])
 
-  const summary = report?.summary || report || {}
+  const s = summary || {}
   const metrics = [
-    { label: 'Customers', value: summary.customers ?? '—' },
-    { label: 'Accounts', value: summary.accounts ?? '—' },
-    { label: 'Transactions', value: summary.transactions ?? '—' },
-    { label: 'Companies', value: summary.companies ?? '—' },
-    { label: 'Devices', value: summary.devices ?? '—' },
-    { label: 'Suspicious', value: summary.suspicious_ratio != null ? `${summary.suspicious_ratio}%` : (summary.suspicious_transaction_pct != null ? `${summary.suspicious_transaction_pct}%` : '—') },
+    { label: 'Customers', value: s.customers },
+    { label: 'Accounts', value: s.accounts },
+    { label: 'Transactions', value: s.transactions },
+    { label: 'Companies', value: s.companies },
+    { label: 'Devices', value: s.devices },
+    { label: 'Injected suspicious', value: s.suspicious_transaction_pct != null ? `${s.suspicious_transaction_pct}%` : null },
   ]
+  const daily = activity?.daily || []
+  const busiest = daily.reduce((max, d) => Math.max(max, d.count), 0) || 1
+  const caseCount = (typology) => (cases ? cases.cases.filter((c) => c.typology === typology).length : null)
+  const failed = (validation?.total ?? 0) - (validation?.passed ?? 0)
 
   return (
     <div className="space-y-6">
+      {error && <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert">Data unavailable: {error}</div>}
+      {!simId && <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">No simulation selected. Use “Generate Transactions” to create one.</div>}
       <div className="grid gap-4 md:grid-cols-3 xl:grid-cols-6">
         {metrics.map((m) => (
           <div key={m.label} className="metric-card">
             <div className="metric-header"><span>{m.label}</span></div>
-            <div className="metric-value">{typeof m.value === 'number' ? m.value.toLocaleString() : m.value}</div>
+            <div className="metric-value">{m.value == null ? '—' : typeof m.value === 'number' ? m.value.toLocaleString() : m.value}</div>
           </div>
         ))}
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[0.9fr_1.8fr]">
         <div className="panel">
-          <div className="panel-header"><h2>Simulation pipeline</h2><span className="chip">Validated</span></div>
+          <div className="panel-header">
+            <h2>Simulation pipeline</h2>
+            <span className="chip">{validation ? (validation.checks_passed ? 'Validated' : `${failed} check(s) failing`) : '—'}</span>
+          </div>
           <div className="flex flex-wrap gap-2 p-3">
-            {['Customers','Accounts','Companies','Transactions','Scenarios','Drift','Validation'].map((p)=> (<span key={p} className="success-pill">✓ {p}</span>))}
+            {['Customers', 'Accounts', 'Companies', 'Transactions', 'Scenarios', 'Drift', 'Validation'].map((p) => (
+              <span key={p} className={summary ? 'success-pill' : 'chip'}>{summary ? '✓ ' : ''}{p}</span>
+            ))}
           </div>
         </div>
 
         <div className="panel">
-          <div className="panel-header"><h2>Transaction activity</h2><span className="chip">Daily volume</span></div>
-          <div className="line-chart p-4" aria-label="Activity chart">
-            {(activity && activity.daily ? activity.daily.map((d, idx) => (
-              <div key={idx} className="bar-group">
-                <div className="bar" style={{ height: `${Math.min(100, ((d.count || 0) / 160000) * 100)}%` }} />
+          <div className="panel-header"><h2>Transaction activity</h2><span className="chip">{daily.length ? `${daily.length} days` : 'Daily volume'}</span></div>
+          <div className="line-chart p-4" role="img" aria-label={daily.length ? `Daily transactions from ${daily[0].day} to ${daily[daily.length - 1].day}, busiest day ${busiest.toLocaleString()}` : 'No activity data'}>
+            {daily.map((d) => (
+              <div key={d.day} className="bar-group" title={`${d.day}: ${d.count.toLocaleString()} transactions`}>
+                <div className="bar" style={{ height: `${Math.round((d.count / busiest) * 100)}%` }} />
               </div>
-            )) : Array.from({ length: 7 }, (_, i) => (
-              <div key={i} className="bar-group"><div className="bar" style={{ height: '25%' }} /></div>
-            )))}
+            ))}
           </div>
         </div>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.3fr_0.9fr]">
         <div className="panel">
-          <div className="panel-header"><h2>Scenario watchlist</h2><span className="chip">Behavioral triggers</span></div>
+          <div className="panel-header"><h2>Detected patterns</h2><span className="chip">Investigation cases</span></div>
           <div className="space-y-3 p-3">
-            {['Money mule','Circular flow','Dormant activation','Shell company'].map((w)=> (
-              <div key={w} className="watch-row"><div><div className="watch-name">{w}</div><div className="watch-subtitle">pattern matches</div></div><span className="count-badge">—</span></div>
+            {WATCHLIST.map((w) => (
+              <div key={w.typology} className="watch-row">
+                <div><div className="watch-name">{w.label}</div><div className="watch-subtitle">cases detected</div></div>
+                <span className="count-badge">{caseCount(w.typology) ?? '—'}</span>
+              </div>
             ))}
           </div>
         </div>
 
         <div className="panel">
           <div className="panel-header"><h2>Validation notes</h2><span className="chip">Operational checks</span></div>
-          <div className="note-list p-3"><div className="note-row"><span className="note-status ok">OK</span><span>No validation issues found.</span></div><div className="note-row"><span className="note-status">98.6%</span><span>Dataset quality score</span></div></div>
+          <div className="note-list p-3">
+            {validation ? (
+              <>
+                <div className="note-row">
+                  <span className={`note-status ${validation.checks_passed ? 'ok' : ''}`}>{validation.checks_passed ? 'OK' : 'WARN'}</span>
+                  <span>{validation.passed} of {validation.total} validation checks passed.</span>
+                </div>
+                <div className="note-row">
+                  <span className="note-status">{validation.validation_score}%</span>
+                  <span>Checks passed · {validation.data_quality.missing_values_pct}% required values missing · {validation.data_quality.duplicate_rows} duplicate keys</span>
+                </div>
+              </>
+            ) : <div className="note-row"><span>Validation results unavailable.</span></div>}
+          </div>
         </div>
       </div>
     </div>

@@ -2,7 +2,6 @@ from pathlib import Path
 
 import numpy as np
 from aml_simulator.config import load_config
-from aml_simulator.generators.accounts import AccountGenerator
 from aml_simulator.generators.beneficiaries import BeneficiaryGenerator
 from aml_simulator.generators.companies import CompanyGenerator
 from aml_simulator.generators.devices import DeviceGenerator

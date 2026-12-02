@@ -7,3 +7,13 @@ tmp_out_run/
 .pytest_cache/
 .env
 *.log
+# Local tooling and scratch output
+.DS_Store
+.claude/
+.tokensave/
+graphify-out/
+tmp_*/
+tmp_*.py
+*.bak
+# Other teams' material kept for local comparison only
+same_problem/

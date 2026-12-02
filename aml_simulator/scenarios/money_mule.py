@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import numpy as np
-import pandas as pd
 from aml_simulator.scenarios.base import ScenarioBase
 from aml_simulator.utils import uid
 

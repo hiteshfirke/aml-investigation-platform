@@ -1,6 +1,0 @@
-Simulation ID: SIM_7355e9ed9b
-Customers: 1000
-Accounts: 1300
-Transactions: 30011
-Scenarios: 55
-Ground truth entities: 504

@@ -30,13 +30,14 @@ function App() {
   const [driftPeriods, setDriftPeriods] = useState([])
   const [scenarioData, setScenarioData] = useState({ scenarios: [], prevalence: [] })
   const [networkData, setNetworkData] = useState({ graph: null, metrics: null, structures: [] })
-  const [validationData, setValidationData] = useState({ summary: null, checklist: [], quality: null })
-  const [reportData, setReportData] = useState({ simulation: null, behavior: null, drift: null, network: null, validation: null })
+  const [validationData, setValidationData] = useState({ summary: null, checklist: [] })
+  const [reportData, setReportData] = useState(null)
+  const [loadError, setLoadError] = useState('')
   const [simulations, setSimulations] = useState([])
   const [selectedSimulation, setSelectedSimulation] = useState('')
   const [runningAgents, setRunningAgents] = useState(false)
   const [generatingSimulation, setGeneratingSimulation] = useState(false)
-  const [agentStatus, setAgentStatus] = useState('')
+  const [status, setStatus] = useState(null)
   const [agentRefreshKey, setAgentRefreshKey] = useState(0)
 
   useEffect(() => {
@@ -47,152 +48,51 @@ function App() {
         setSimulations(available)
         setSelectedSimulation(available[available.length - 1] || '')
       })
-      .catch(() => {})
+      .catch(() => setStatus({ ok: false, text: 'The API is not reachable. Start the backend on port 8000.' }))
   }, [])
 
   useEffect(() => {
-    const simParam = selectedSimulation ? `?sim_id=${encodeURIComponent(selectedSimulation)}` : ''
-    const loadDrift = async () => {
-      try {
-        const res = await fetch(`${API_BASE}/drift/periods${simParam}`)
-        if (!res.ok) throw new Error('drift unavailable')
-        setDriftPeriods((await res.json()).periods || [])
-      } catch {
-        setDriftPeriods([
-          { id: 'baseline', label: 'Baseline', start_day: 1, end_day: 90 },
-          { id: 'drift_1', label: 'Drift 1', start_day: 91, end_day: 180 },
-        ])
-      }
+    setLoadError('')
+    if (!selectedSimulation) return
+    const getJson = async (path) => {
+      const response = await fetch(`${API_BASE}${path}${path.includes('?') ? '&' : '?'}sim_id=${encodeURIComponent(selectedSimulation)}`)
+      if (!response.ok) throw new Error(`${path.split('?')[0]} returned ${response.status}`)
+      return response.json()
     }
+    const fail = (error) => setLoadError(error.message)
 
-    const loadScenarios = async () => {
-      try {
-        const [summary, prevalence] = await Promise.all([
-          fetch(`${API_BASE}/scenarios${simParam}`),
-          fetch(`${API_BASE}/scenarios/prevalence${simParam}`),
-        ])
-        if (summary.ok && prevalence.ok) {
-          setScenarioData({
-            scenarios: (await summary.json()).scenarios || [],
-            prevalence: (await prevalence.json()).prevalence || [],
-          })
-          return
-        }
-      } catch {}
-      setScenarioData({
-        scenarios: [
-          { id: 'SC_01', type: 'Money Mule', participants: 10, transactions: 35, difficulty: 'medium' },
-          { id: 'SC_02', type: 'Structuring', participants: 7, transactions: 22, difficulty: 'hard' },
-        ],
-        prevalence: [
-          { scenario: 'Money Mule', count: 18 },
-          { scenario: 'Structuring', count: 12 },
-        ],
-      })
-    }
-
-    const loadNetworks = async () => {
-      try {
-        const [graph, metrics, structures] = await Promise.all([
-          fetch(`${API_BASE}/networks/graph?center_account=ACC_10001${selectedSimulation ? `&sim_id=${encodeURIComponent(selectedSimulation)}` : ''}`),
-          fetch(`${API_BASE}/networks/metrics?center_account=ACC_10001${selectedSimulation ? `&sim_id=${encodeURIComponent(selectedSimulation)}` : ''}`),
-          fetch(`${API_BASE}/networks/suspicious-structures${simParam}`),
-        ])
-        if (graph.ok && metrics.ok && structures.ok) {
-          setNetworkData({
-            graph: await graph.json(),
-            metrics: await metrics.json(),
-            structures: (await structures.json()).structures || [],
-          })
-          return
-        }
-      } catch {}
-      setNetworkData({
-        graph: {
-          nodes: [{ id: 'ACC_10001', type: 'account' }, { id: 'DEV_118', type: 'device' }, { id: 'BEN_0091', type: 'beneficiary' }],
-          edges: [{ from: 'ACC_10001', to: 'DEV_118', type: 'USES' }, { from: 'ACC_10001', to: 'BEN_0091', type: 'SENDS_TO' }],
-        },
-        metrics: { degree_centrality: 0.87, betweenness: 0.63, connected_components: 14, clustering: 0.41 },
-        structures: [{ type: 'Money Mule', examples: [{ collection_account: 'ACC_10001', count: 100 }] }],
-      })
-    }
-
-    const loadValidation = async () => {
-      try {
-        const [summary, checklist, quality] = await Promise.all([
-          fetch(`${API_BASE}/validation/summary${simParam}`),
-          fetch(`${API_BASE}/validation/checklist${simParam}`),
-          fetch(`${API_BASE}/validation/data-quality${simParam}`),
-        ])
-        if (summary.ok && checklist.ok && quality.ok) {
-          setValidationData({
-            summary: await summary.json(),
-            checklist: (await checklist.json()).checklist || [],
-            quality: await quality.json(),
-          })
-          return
-        }
-      } catch {}
-      setValidationData({
-        summary: { validation_score: 98.6, checks_passed: true },
-        checklist: [{ name: 'Population', status: 'ok' }, { name: 'Transactions', status: 'ok' }],
-        quality: { missing_values_pct: 0.02, duplicate_rows: 12, invalid_references: 0 },
-      })
-    }
-
-    const loadReports = async () => {
-      try {
-        const [simulation, behavior, drift, network, validation] = await Promise.all([
-          fetch(`${API_BASE}/reports/simulation${simParam}`),
-          fetch(`${API_BASE}/reports/behavior${simParam}`),
-          fetch(`${API_BASE}/reports/drift${simParam}`),
-          fetch(`${API_BASE}/reports/network${simParam}`),
-          fetch(`${API_BASE}/reports/validation${simParam}`),
-        ])
-        if (simulation.ok && behavior.ok && drift.ok && network.ok && validation.ok) {
-          setReportData({
-            simulation: await simulation.json(),
-            behavior: await behavior.json(),
-            drift: await drift.json(),
-            network: await network.json(),
-            validation: await validation.json(),
-          })
-          return
-        }
-      } catch {}
-      setReportData({
-        simulation: { simulation_id: 'SIM_default', export_links: { csv: '/downloads/SIM_default.zip', pdf: '/downloads/SIM_default_report.pdf' } },
-        behavior: { report_url: '/downloads/behavior_SIM_default.pdf' },
-        drift: { report_url: '/downloads/drift_SIM_default.pdf' },
-        network: { report_url: '/downloads/network_SIM_default.pdf' },
-        validation: { report_url: '/downloads/validation_SIM_default.pdf' },
-      })
-    }
-
-    loadDrift()
-    loadScenarios()
-    loadNetworks()
-    loadValidation()
-    loadReports()
+    getJson('/drift/periods').then((data) => setDriftPeriods(data.periods || [])).catch((error) => { setDriftPeriods([]); fail(error) })
+    Promise.all([getJson('/scenarios'), getJson('/scenarios/prevalence')])
+      .then(([summary, prevalence]) => setScenarioData({ scenarios: summary.scenarios || [], prevalence: prevalence.prevalence || [] }))
+      .catch((error) => { setScenarioData({ scenarios: [], prevalence: [] }); fail(error) })
+    Promise.all([getJson('/networks/graph'), getJson('/networks/metrics'), getJson('/networks/suspicious-structures')])
+      .then(([graph, metrics, structures]) => setNetworkData({ graph, metrics, structures: structures.structures || [] }))
+      .catch((error) => { setNetworkData({ graph: null, metrics: null, structures: [] }); fail(error) })
+    Promise.all([getJson('/validation/summary'), getJson('/validation/checklist')])
+      .then(([summary, checklist]) => setValidationData({ summary, checklist: checklist.checklist || [] }))
+      .catch((error) => { setValidationData({ summary: null, checklist: [] }); fail(error) })
+    getJson('/reports/simulation').then(setReportData).catch((error) => { setReportData(null); fail(error) })
   }, [selectedSimulation])
+
+  const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 
   const renderDrift = () => (
     <div className="panel">
       <div className="panel-header">
         <h2>Concept Drift</h2>
-        <span className="chip">Live API</span>
+        <span className="chip">{driftPeriods.length} periods</span>
       </div>
       <div className="p-4 space-y-4">
         <div className="grid gap-3 md:grid-cols-2">
           {driftPeriods.length ? driftPeriods.map((period) => (
             <div key={period.id} className="rounded border border-slate-200 bg-slate-50 p-3">
-              <div className="text-sm font-medium">{period.label}</div>
-              <div className="text-xs text-slate-500">{period.start_day}–{period.end_day}</div>
+              <div className="text-sm font-medium">{period.label}{period.profile ? ` · ${period.profile}` : ''}</div>
+              <div className="text-xs text-slate-500">Days {period.start_day}–{period.end_day ?? 'end'} · {(period.transactions ?? 0).toLocaleString()} transactions</div>
             </div>
-          )) : <div className="text-slate-500">Loading drift periods…</div>}
+          )) : <div className="text-slate-500">No drift periods for this simulation.</div>}
         </div>
         <div className="rounded border border-slate-200 p-3 text-sm text-slate-600">
-          Drift captures period change in transaction volume, channel mix, international share, and device reuse.
+          Each period applies its own profile: amount multiplier, channel mix, timing, velocity and device sharing.
         </div>
       </div>
     </div>
@@ -202,23 +102,24 @@ function App() {
     <div className="panel">
       <div className="panel-header">
         <h2>Scenarios</h2>
-        <span className="chip">Inventory</span>
+        <span className="chip">Injected by the simulator (answer key)</span>
       </div>
       <div className="grid gap-4 p-4 md:grid-cols-2">
-        {(scenarioData.scenarios || []).map((scenario) => (
+        {scenarioData.scenarios.map((scenario) => (
           <div key={scenario.id} className="rounded border border-slate-200 bg-slate-50 p-3">
             <div className="font-medium">{scenario.type}</div>
             <div className="text-xs text-slate-500">{scenario.id} • {scenario.difficulty}</div>
             <div className="mt-2 text-sm">Participants: {scenario.participants} • Transactions: {scenario.transactions}</div>
           </div>
         ))}
+        {!scenarioData.scenarios.length && <div className="text-sm text-slate-500">No scenarios in this simulation.</div>}
       </div>
       <div className="px-4 pb-4">
         <div className="text-sm font-medium mb-2">Prevalence</div>
         <div className="space-y-2">
-          {(scenarioData.prevalence || []).map((item) => (
+          {scenarioData.prevalence.map((item) => (
             <div key={item.scenario} className="flex justify-between text-sm text-slate-600">
-              <span>{item.scenario}</span>
+              <span>{item.scenario.replaceAll('_', ' ')}</span>
               <span>{item.count}</span>
             </div>
           ))}
@@ -227,87 +128,100 @@ function App() {
     </div>
   )
 
-  const renderNetworks = () => (
-    <div className="panel">
-      <div className="panel-header">
-        <h2>Network Intelligence</h2>
-        <span className="chip">Live graph</span>
-      </div>
-      <div className="grid gap-4 p-4 md:grid-cols-2">
-        <div className="rounded border border-slate-200 p-3">
-          <div className="text-sm font-medium mb-2">Graph</div>
-          <div className="text-xs text-slate-600">
-            Nodes: {(networkData.graph?.nodes || []).length} • Edges: {(networkData.graph?.edges || []).length}
-          </div>
+  const renderNetworks = () => {
+    const { graph, metrics, structures } = networkData
+    return (
+      <div className="panel">
+        <div className="panel-header">
+          <h2>Network Intelligence</h2>
+          <span className="chip">Account transfer network</span>
         </div>
-        <div className="rounded border border-slate-200 p-3">
-          <div className="text-sm font-medium mb-2">Metrics</div>
-          <div className="text-xs text-slate-600">
-            {networkData.metrics ? (
-              <>
-                Degree centrality: {networkData.metrics.degree_centrality} <br />
-                Betweenness: {networkData.metrics.betweenness} <br />
-                Clustering: {networkData.metrics.clustering}
-              </>
-            ) : 'Loading metrics…'}
-          </div>
-        </div>
-      </div>
-      <div className="px-4 pb-4">
-        <div className="text-sm font-medium mb-2">Suspicious structures</div>
-        <div className="space-y-2 text-sm text-slate-600">
-          {(networkData.structures || []).map((item, idx) => (
-            <div key={`${item.type}-${idx}`} className="rounded border border-slate-200 p-2">
-              {item.type}
+        <div className="grid gap-4 p-4 md:grid-cols-2">
+          <div className="rounded border border-slate-200 p-3">
+            <div className="text-sm font-medium mb-2">Focus account</div>
+            <div className="text-xs text-slate-600">
+              {graph?.center_account ? (
+                <>
+                  {graph.center_account} (largest holder in the top investigation case) <br />
+                  {graph.nodes.filter((n) => n.type === 'account').length - 1} counterparties • {graph.nodes.filter((n) => n.type === 'device').length} devices • {graph.edges.length} links
+                </>
+              ) : 'No focus account.'}
             </div>
-          ))}
+          </div>
+          <div className="rounded border border-slate-200 p-3">
+            <div className="text-sm font-medium mb-2">Whole network</div>
+            <div className="text-xs text-slate-600">
+              {metrics ? (
+                <>
+                  Accounts: {(metrics.accounts ?? 0).toLocaleString()} • Transfer links: {(metrics.transfer_links ?? 0).toLocaleString()} <br />
+                  Average counterparties per account: {metrics.average_counterparties} • Density: {metrics.density} <br />
+                  Connected components: {metrics.connected_components} (largest: {(metrics.largest_component ?? 0).toLocaleString()} accounts)
+                </>
+              ) : 'Metrics unavailable.'}
+            </div>
+          </div>
+        </div>
+        <div className="px-4 pb-4">
+          <div className="text-sm font-medium mb-2">Detected laundering structures</div>
+          <div className="space-y-2 text-sm text-slate-600">
+            {structures.map((item) => (
+              <div key={item.type} className="flex justify-between rounded border border-slate-200 p-2">
+                <span>{item.type} · {item.count} case{item.count === 1 ? '' : 's'}</span>
+                <span className="font-medium text-rose-600">{inr.format(item.amount_at_risk)} at risk</span>
+              </div>
+            ))}
+            {!structures.length && <div>No structures detected.</div>}
+          </div>
         </div>
       </div>
-    </div>
-  )
+    )
+  }
 
-  const renderValidation = () => (
-    <div className="panel">
-      <div className="panel-header">
-        <h2>Validation</h2>
-        <span className="chip">{validationData.summary?.validation_score ?? '98.6%'}</span>
-      </div>
-      <div className="p-4 space-y-4">
-        <div className="score-ring"><span>{validationData.summary?.validation_score ?? '98.6%'}</span></div>
-        <div className="space-y-2">
-          {(validationData.checklist || []).map((item) => (
-            <div key={item.name} className="flex justify-between text-sm text-slate-600">
-              <span>{item.name}</span>
-              <span>{item.status}</span>
+  const renderValidation = () => {
+    const summary = validationData.summary
+    const quality = summary?.data_quality
+    return (
+      <div className="panel">
+        <div className="panel-header">
+          <h2>Validation</h2>
+          <span className="chip">{summary ? `${summary.passed}/${summary.total} checks passed` : '—'}</span>
+        </div>
+        <div className="p-4 space-y-4">
+          <div className="score-ring" style={{ background: `conic-gradient(#2563eb 0 ${summary?.validation_score ?? 0}%, #e2e8f0 0 100%)` }}>
+            <span>{summary ? `${summary.validation_score}%` : '—'}</span>
+          </div>
+          <div className="space-y-2">
+            {validationData.checklist.map((item) => (
+              <div key={item.name} className="flex justify-between gap-4 text-sm text-slate-600">
+                <span>{item.name}</span>
+                <span className={item.ok ? 'text-emerald-700' : 'text-amber-700'}>{item.ok ? 'OK' : 'WARN'} · {item.detail}</span>
+              </div>
+            ))}
+          </div>
+          {quality && (
+            <div className="text-sm text-slate-600">
+              {quality.tables ?? '—'} tables • {(quality.rows ?? 0).toLocaleString()} rows • Missing required values: {quality.missing_values_pct ?? '—'}% • Duplicate keys: {quality.duplicate_rows ?? '—'} • Invalid references: {quality.invalid_references ?? '—'}
             </div>
-          ))}
-        </div>
-        <div className="text-sm text-slate-600">
-          Missing values: {validationData.quality?.missing_values_pct ?? '0.02'}% • Duplicates: {validationData.quality?.duplicate_rows ?? 12}
+          )}
         </div>
       </div>
-    </div>
-  )
+    )
+  }
 
   const renderReports = () => (
     <div className="panel">
       <div className="panel-header">
         <h2>Reports</h2>
-        <span className="chip">Export center</span>
+        <span className="chip">Downloads for {reportData?.simulation_id || '—'}</span>
       </div>
       <div className="report-grid p-4">
-        {[
-          { label: 'Simulation Summary', url: reportData.simulation?.export_links?.csv || reportData.simulation?.report_url || '/downloads/SIM_default.zip' },
-          { label: 'Behavior Analysis', url: reportData.behavior?.report_url || '/downloads/behavior_SIM_default.pdf' },
-          { label: 'Drift Analysis', url: reportData.drift?.report_url || '/downloads/drift_SIM_default.pdf' },
-          { label: 'Network Analysis', url: reportData.network?.report_url || '/downloads/network_SIM_default.pdf' },
-          { label: 'Validation Report', url: reportData.validation?.report_url || '/downloads/validation_SIM_default.pdf' },
-        ].map((report) => (
-          <div key={report.label} className="report-card">
-            <div>{report.label}</div>
-            <div className="mt-2 text-[10px] text-slate-500">{report.url}</div>
-          </div>
+        {(reportData?.files || []).map((file) => (
+          <a key={file.name} className="report-card block hover:bg-slate-50" href={file.url} download>
+            <div>{file.label}</div>
+            <div className="mt-2 text-[10px] text-slate-500">{file.name}</div>
+          </a>
         ))}
+        {!reportData?.files?.length && <div className="text-sm text-slate-500">No files available.</div>}
       </div>
     </div>
   )
@@ -315,7 +229,7 @@ function App() {
   const runAgents = async () => {
     if (!selectedSimulation || runningAgents) return
     setRunningAgents(true)
-    setAgentStatus('')
+    setStatus(null)
     try {
       const response = await fetch(`${API_BASE}/simulations/${encodeURIComponent(selectedSimulation)}/agents/run`, {
         method: 'POST',
@@ -324,9 +238,9 @@ function App() {
       if (!response.ok) throw new Error(data.detail || 'Agent execution failed')
       setAgentRefreshKey((value) => value + 1)
       setActive('agents')
-      setAgentStatus(`Agents completed: ${data.count ?? 0} findings for ${selectedSimulation}`)
+      setStatus({ ok: true, text: `Agents completed: ${data.count ?? 0} findings for ${selectedSimulation}` })
     } catch (error) {
-      setAgentStatus(`Agent execution failed: ${error.message}`)
+      setStatus({ ok: false, text: `Agent execution failed: ${error.message}` })
     } finally {
       setRunningAgents(false)
     }
@@ -335,7 +249,7 @@ function App() {
   const generateSimulation = async () => {
       if (generatingSimulation || runningAgents) return
       setGeneratingSimulation(true)
-      setAgentStatus('')
+      setStatus(null)
       try {
         const response = await fetch(`${API_BASE}/simulations/generate`, { method: 'POST' })
         const data = await response.json()
@@ -345,9 +259,11 @@ function App() {
         const available = simulationsData.simulations || []
         setSimulations(available)
         setSelectedSimulation(data.simulation_id)
-        setAgentStatus(`New transactions generated: ${data.simulation_id}`)
+        setStatus(data.warning
+          ? { ok: false, text: `Generated ${data.simulation_id}. Files are ready; database export was skipped: ${data.warning}` }
+          : { ok: true, text: `New transactions generated: ${data.simulation_id}` })
       } catch (error) {
-        setAgentStatus(`Transaction generation failed: ${error.message}`)
+        setStatus({ ok: false, text: `Transaction generation failed: ${error.message}` })
       } finally {
         setGeneratingSimulation(false)
       }
@@ -423,10 +339,13 @@ function App() {
             <div className="avatar">AK</div>
           </div>
         </header>
-        {agentStatus && (
-          <div className={`mx-6 mt-4 rounded-lg border p-3 text-sm ${agentStatus.startsWith('Agents completed') ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>
-            {agentStatus}
+        {status && (
+          <div role="status" className={`mx-6 mt-4 rounded-lg border p-3 text-sm ${status.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>
+            {status.text}
           </div>
+        )}
+        {loadError && ['drift', 'scenarios', 'networks', 'validation', 'reports'].includes(active) && (
+          <div role="alert" className="mx-6 mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">Data unavailable: {loadError}</div>
         )}
 
         <section className="page-header">

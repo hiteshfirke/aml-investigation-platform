@@ -7,8 +7,25 @@ from backend.services._utils import read_csv_rows
 
 
 def list_scenarios(sim_id: str) -> dict[str, Any]:
-    rows = read_csv_rows(sim_id, "criminal_scenarios.csv")
-    return {"scenarios": [row.get("scenario_type", "unknown") for row in rows]}
+    """Injected scenarios with their size. This is the simulator's answer key, shown
+    on the simulator's Scenarios page; detection code never reads it."""
+    participants = Counter(
+        r["scenario_id"] for r in read_csv_rows(sim_id, "scenario_entities.csv") if r.get("entity_type") == "ACCOUNT"
+    )
+    transactions = Counter(
+        r["scenario_id"] for r in read_csv_rows(sim_id, "ground_truth.csv") if r.get("entity_type") == "TRANSACTION"
+    )
+    return {"scenarios": [
+        {
+            "id": row["scenario_id"],
+            "type": row.get("scenario_type", "unknown").replace("_", " ").title(),
+            "participants": participants.get(row["scenario_id"], 0),
+            "transactions": transactions.get(row["scenario_id"], 0),
+            "difficulty": row.get("difficulty_level") or "unknown",
+            "start_time": row.get("start_time"),
+        }
+        for row in read_csv_rows(sim_id, "criminal_scenarios.csv")
+    ]}
 
 
 def prevalence(sim_id: str) -> dict[str, Any]:

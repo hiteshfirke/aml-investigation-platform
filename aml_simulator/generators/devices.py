@@ -3,7 +3,6 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 from faker import Faker
-from datetime import datetime, timedelta
 
 from aml_simulator.utils import uid
 
@@ -19,7 +18,6 @@ class DeviceGenerator:
         rows = []
         os_list = ["Android", "iOS", "Windows", "macOS"]
         browsers = ["Chrome", "Safari", "Edge", "Firefox"]
-        start = datetime.now() - timedelta(days=730)
         for _ in range(self.cfg["simulation"]["devices"]):
             first_seen = self.fake.date_time_between(start_date="-2y", end_date="-30d")
             last_seen = self.fake.date_time_between(start_date=first_seen, end_date="now")

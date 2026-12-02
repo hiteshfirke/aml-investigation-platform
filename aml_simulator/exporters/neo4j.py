@@ -5,7 +5,7 @@ from typing import Any
 
 import pandas as pd
 
-from aml_simulator.schema import DATASET_SCHEMA, INTERNAL_TRANSACTION_COLUMNS, validate_dataset
+from aml_simulator.schema import INTERNAL_TRANSACTION_COLUMNS, validate_dataset
 
 
 NODE_SPECS = {

@@ -10,6 +10,7 @@ import TransactionDrawer from './TransactionDrawer'
 export default function TransactionPage({ simId }) {
   const [summary, setSummary] = useState(null)
   const [activity, setActivity] = useState(null)
+  const [filterOptions, setFilterOptions] = useState(null)
   const [types, setTypes] = useState(null)
   const [channels, setChannels] = useState(null)
   const [tableData, setTableData] = useState([])
@@ -24,10 +25,8 @@ export default function TransactionPage({ simId }) {
   useEffect(() => {
     const query = simId ? `?sim_id=${encodeURIComponent(simId)}` : ''
     fetch(`/api/transactions/summary${query}`).then((r) => r.json()).then(setSummary).catch(() => {})
-    fetch(`/api/transactions/summary${query}`).then((r) => r.json()).then((data) => {
-      const total = Number(data.total || 0)
-      setActivity({ daily: Array.from({ length: 7 }, (_, index) => ({ count: Math.round(total * (0.04 + index * 0.015)) })) })
-    }).catch(() => {})
+    fetch(`/api/transactions/activity${query}`).then((r) => (r.ok ? r.json() : null)).then(setActivity).catch(() => setActivity(null))
+    fetch(`/api/transactions/filters${query}`).then((r) => (r.ok ? r.json() : null)).then(setFilterOptions).catch(() => setFilterOptions(null))
     fetch(`/api/transactions/types${query}`).then((r) => r.json()).then(setTypes).catch(() => {})
     fetch(`/api/transactions/channels${query}`).then((r) => r.json()).then(setChannels).catch(() => {})
   }, [simId])
@@ -67,6 +66,7 @@ export default function TransactionPage({ simId }) {
       <div className="panel fixed-top">
         <TransactionFilters
           filters={filters}
+          options={filterOptions}
           onChange={(changes) => setFilters((current) => ({ ...current, ...changes }))}
           onApply={() => {
             setPage(0)

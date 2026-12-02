@@ -1,7 +1,6 @@
 from __future__ import annotations
 import numpy as np
 import pandas as pd
-from aml_simulator.utils import uid
 
 class ScenarioBase:
     scenario_type = "BASE"

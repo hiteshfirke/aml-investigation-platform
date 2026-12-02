@@ -3,7 +3,6 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 from faker import Faker
-from datetime import datetime, timedelta
 
 from aml_simulator.utils import uid
 

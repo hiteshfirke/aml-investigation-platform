@@ -5,9 +5,9 @@ import uuid
 from typing import Any
 
 import pandas as pd
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
-from backend.agents.runner import _postgres_uri
+from backend.agents.runner import postgres_engine
 
 
 VALID_STATUSES = {"OPEN", "INVESTIGATING", "ESCALATED", "CLOSED"}
@@ -47,7 +47,7 @@ def _serialize(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_cases(sim_id: str, status: str | None = None) -> list[dict[str, Any]]:
-    engine = create_engine(_postgres_uri())
+    engine = postgres_engine()
     try:
         _ensure_table(engine)
         query = "SELECT * FROM public.agent_cases WHERE simulation_id = :simulation_id"
@@ -72,7 +72,7 @@ def create_case(
     assignee: str | None = None,
     notes: str = "",
 ) -> dict[str, Any]:
-    engine = create_engine(_postgres_uri())
+    engine = postgres_engine()
     try:
         _ensure_table(engine)
         if priority not in {"LOW", "MEDIUM", "HIGH", "CRITICAL"}:
@@ -115,7 +115,7 @@ def update_case(case_id: str, sim_id: str, changes: dict[str, Any]) -> dict[str,
     if "priority" in updates and updates["priority"] not in {"LOW", "MEDIUM", "HIGH", "CRITICAL"}:
         raise ValueError("invalid case priority")
 
-    engine = create_engine(_postgres_uri())
+    engine = postgres_engine()
     try:
         _ensure_table(engine)
         updates["updated_at"] = datetime.now(timezone.utc).replace(tzinfo=None)
