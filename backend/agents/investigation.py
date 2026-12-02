@@ -174,11 +174,15 @@ def _shared_devices(case_transfers: list[Transfer]) -> dict[str, list[str]]:
 
 
 def build_cases(transactions: Iterable[dict[str, Any]], accounts: Iterable[dict[str, Any]]) -> list[Case]:
-    """Detect patterns, then reconstruct each one as an investigation case, most money at risk first."""
+    """Detect patterns, then reconstruct each one as an investigation case.
+
+    Cases are ordered by money at risk and numbered in that order, so CASE_0001
+    is always the case to look at first.
+    """
     cases = []
-    for index, pattern in enumerate(detect_typologies(transactions, accounts), start=1):
+    for pattern in detect_typologies(transactions, accounts):
         cases.append(Case(
-            case_id=f"CASE_{index:04d}",
+            case_id="",
             typology=pattern.typology,
             signals=pattern.signals,
             transfers=pattern.transfers,
@@ -187,5 +191,7 @@ def build_cases(transactions: Iterable[dict[str, Any]], accounts: Iterable[dict[
             companies=sorted({t.company_id for t in pattern.transfers if t.company_id}),
             shared_devices=_shared_devices(pattern.transfers),
         ))
-    cases.sort(key=lambda c: c.amount_at_risk, reverse=True)
+    cases.sort(key=lambda c: (-c.amount_at_risk, c.transfers[0].timestamp))
+    for index, case in enumerate(cases, start=1):
+        case.case_id = f"CASE_{index:04d}"
     return cases

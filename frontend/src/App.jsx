@@ -6,6 +6,7 @@ import BehaviorPage from './pages/Behavior/BehaviorPage'
 import PopulationPage from './pages/Population/PopulationPage'
 import AgentIntelligencePage from './pages/Agents/AgentIntelligencePage'
 import CaseManagementPage from './pages/Cases/CaseManagementPage'
+import MoneyTrailPage from './pages/Investigation/MoneyTrailPage'
 
 const API_BASE = '/api'
 
@@ -18,6 +19,7 @@ const navItems = [
   { id: 'scenarios', label: 'Scenarios' },
   { id: 'networks', label: 'Network Intelligence' },
   { id: 'agents', label: 'Agent Intelligence' },
+  { id: 'trail', label: 'Money Trail' },
   { id: 'cases', label: 'Case Management' },
   { id: 'validation', label: 'Validation' },
   { id: 'reports', label: 'Reports' },
@@ -360,6 +362,7 @@ function App() {
     scenarios: renderScenarios(),
     networks: renderNetworks(),
     agents: <AgentIntelligencePage refreshKey={agentRefreshKey} simId={selectedSimulation} />,
+    trail: <MoneyTrailPage simId={selectedSimulation} />,
     cases: <CaseManagementPage simId={selectedSimulation} />,
     validation: renderValidation(),
     reports: renderReports(),

@@ -1,5 +1,5 @@
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Dict, Any
 import os
@@ -47,6 +47,7 @@ from backend.services import (
 )
 from backend.agents import get_agent_results, get_agent_runs, get_investigation, run_agents
 from backend.services.case_service import create_case, list_cases, update_case
+from backend.services import investigation_service
 from aml_simulator.simulator import AMLSimulator
 
 
@@ -282,6 +283,41 @@ def stream_transactions_head(sim_id: str, rows: int = Query(100, ge=1, le=10000)
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/simulations/{sim_id}/investigation-cases")
+def investigation_cases(sim_id: str):
+    try:
+        return JSONResponse(investigation_service.list_cases(sim_id))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.get("/api/simulations/{sim_id}/investigation-cases/{case_id}")
+def investigation_case(sim_id: str, case_id: str):
+    try:
+        return JSONResponse(investigation_service.get_case(sim_id, case_id))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.get("/api/simulations/{sim_id}/investigation-cases/{case_id}/str")
+def investigation_case_str(sim_id: str, case_id: str):
+    try:
+        draft = investigation_service.str_draft(sim_id, case_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    return Response(
+        draft,
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="STR_draft_{sim_id}_{case_id}.md"'},
+    )
 
 
 @app.get("/api/simulations/{sim_id}/customers")

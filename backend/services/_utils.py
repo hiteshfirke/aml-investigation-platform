@@ -10,8 +10,9 @@ OUTPUTS_DIR = PROJECT_ROOT / "outputs"
 
 
 def get_simulation_dir(sim_id: str) -> Path:
-    sim_dir = OUTPUTS_DIR / sim_id
-    if not sim_dir.exists() or not sim_dir.is_dir():
+    sim_dir = (OUTPUTS_DIR / sim_id).resolve()
+    # sim_id comes from the URL: only accept a direct child of OUTPUTS_DIR ("..", "/" etc. rejected).
+    if sim_dir.parent != OUTPUTS_DIR.resolve() or not sim_dir.is_dir():
         raise FileNotFoundError("simulation not found")
     return sim_dir
 
