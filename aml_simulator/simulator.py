@@ -18,7 +18,7 @@ from aml_simulator.generators.logins import LoginGenerator
 from aml_simulator.scenarios.manager import ScenarioManager
 from aml_simulator.validator import SimulationValidator
 from aml_simulator.dashboard import DashboardGenerator
-from aml_simulator.schema import DATASET_SCHEMA, REQUIRED_DATASETS, align_dataframe, validate_dataset
+from aml_simulator.schema import DATASET_SCHEMA, INTERNAL_TRANSACTION_COLUMNS, REQUIRED_DATASETS, align_dataframe, validate_dataset
 
 class AMLSimulator:
     def __init__(self, config_path: str):
@@ -117,7 +117,7 @@ class AMLSimulator:
             df_to_save = df.copy()
             if name == "transactions":
                 # Drop internal-only metadata (ground truth, drift, difficulty) before saving canonical transactions
-                df_to_save = df_to_save.drop(columns=["ground_truth_label", "drift_period", "drift_profile_name", "difficulty_level", "difficulty_profile_name"], errors="ignore")
+                df_to_save = df_to_save.drop(columns=list(INTERNAL_TRANSACTION_COLUMNS), errors="ignore")
             df_to_save = align_dataframe(name, df_to_save)
             df_to_save.to_csv(output_dir / f"{name}.csv", index=False)
 
@@ -131,7 +131,7 @@ class AMLSimulator:
             df_for_validation = df.copy()
             if name == "transactions":
                 # Remove internal-only fields before validation so schema remains canonical
-                df_for_validation = df_for_validation.drop(columns=["ground_truth_label", "drift_period", "drift_profile_name", "difficulty_level", "difficulty_profile_name"], errors="ignore")
+                df_for_validation = df_for_validation.drop(columns=list(INTERNAL_TRANSACTION_COLUMNS), errors="ignore")
             missing, extra = validate_dataset(name, df_for_validation)
             if missing:
                 raise ValueError(f"Dataset '{name}' is missing required columns: {', '.join(missing)}")
@@ -160,6 +160,7 @@ class AMLSimulator:
                 schema=postgres_cfg.get("schema", "public"),
                 if_exists=postgres_cfg.get("if_exists", "replace"),
                 simulation_id=self.simulation_id,
+                label_schema=postgres_cfg.get("label_schema", "labels"),
             )
 
         if neo4j_cfg.get("enabled"):

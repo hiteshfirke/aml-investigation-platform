@@ -121,7 +121,6 @@ DATASET_SCHEMA: dict[str, list[str]] = {
         "ip_id",
         "status",
         "reference_transaction_id",
-        "scenario_id",
     ],
     "login_events": [
         "event_id",
@@ -172,6 +171,22 @@ DATASET_SCHEMA: dict[str, list[str]] = {
         "created_at",
     ],
 }
+
+# Answer-key tables. They describe what the simulator injected, so they are
+# exported apart from observable banking data and must never feed detection.
+LABEL_DATASETS = frozenset({"criminal_scenarios", "scenario_entities", "ground_truth"})
+
+# Simulator-internal transaction columns (labels, drift, difficulty). Kept in
+# memory for validation; stripped before any CSV or database export. The
+# transaction -> scenario link lives in ground_truth (GT_TX_<transaction_id>).
+INTERNAL_TRANSACTION_COLUMNS = (
+    "scenario_id",
+    "ground_truth_label",
+    "drift_period",
+    "drift_profile_name",
+    "difficulty_level",
+    "difficulty_profile_name",
+)
 
 REQUIRED_DATASETS = [
     name for name in DATASET_SCHEMA.keys() if name != "agent_results"

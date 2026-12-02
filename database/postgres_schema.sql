@@ -1,5 +1,8 @@
 CREATE SCHEMA IF NOT EXISTS "public";
 
+-- Answer-key tables live in "labels" so detection code reading "public" never sees them.
+CREATE SCHEMA IF NOT EXISTS "labels";
+
 CREATE TABLE IF NOT EXISTS "public"."customers" (
   "customer_id" VARCHAR(64) PRIMARY KEY,
   "simulation_id" VARCHAR(64) NOT NULL,
@@ -148,15 +151,13 @@ CREATE TABLE IF NOT EXISTS "public"."transactions" (
   "ip_id" VARCHAR(64),
   "status" VARCHAR(64) NOT NULL,
   "reference_transaction_id" VARCHAR(64),
-  "scenario_id" VARCHAR(64),
   FOREIGN KEY ("sender_account_id") REFERENCES "accounts"("account_id"),
   FOREIGN KEY ("receiver_account_id") REFERENCES "accounts"("account_id"),
   FOREIGN KEY ("beneficiary_id") REFERENCES "beneficiaries"("beneficiary_id"),
   FOREIGN KEY ("company_id") REFERENCES "companies"("company_id"),
   FOREIGN KEY ("merchant_id") REFERENCES "merchants"("merchant_id"),
   FOREIGN KEY ("device_id") REFERENCES "devices"("device_id"),
-  FOREIGN KEY ("ip_id") REFERENCES "ip_addresses"("ip_id"),
-  FOREIGN KEY ("scenario_id") REFERENCES "criminal_scenarios"("scenario_id")
+  FOREIGN KEY ("ip_id") REFERENCES "ip_addresses"("ip_id")
 );
 
 CREATE TABLE IF NOT EXISTS "public"."login_events" (
@@ -175,7 +176,7 @@ CREATE TABLE IF NOT EXISTS "public"."login_events" (
   FOREIGN KEY ("ip_id") REFERENCES "ip_addresses"("ip_id")
 );
 
-CREATE TABLE IF NOT EXISTS "public"."criminal_scenarios" (
+CREATE TABLE IF NOT EXISTS "labels"."criminal_scenarios" (
   "scenario_id" VARCHAR(64) PRIMARY KEY,
   "simulation_id" VARCHAR(64) NOT NULL,
   "scenario_type" VARCHAR(64) NOT NULL,
@@ -189,17 +190,17 @@ CREATE TABLE IF NOT EXISTS "public"."criminal_scenarios" (
   "difficulty_level" VARCHAR(128)
 );
 
-CREATE TABLE IF NOT EXISTS "public"."scenario_entities" (
+CREATE TABLE IF NOT EXISTS "labels"."scenario_entities" (
   "id" VARCHAR(64) PRIMARY KEY,
   "simulation_id" VARCHAR(64) NOT NULL,
   "scenario_id" VARCHAR(64) NOT NULL,
   "entity_type" VARCHAR(64) NOT NULL,
   "entity_id" VARCHAR(64) NOT NULL,
   "role" VARCHAR(64) NOT NULL,
-  FOREIGN KEY ("scenario_id") REFERENCES "criminal_scenarios"("scenario_id")
+  FOREIGN KEY ("scenario_id") REFERENCES "labels"."criminal_scenarios"("scenario_id")
 );
 
-CREATE TABLE IF NOT EXISTS "public"."ground_truth" (
+CREATE TABLE IF NOT EXISTS "labels"."ground_truth" (
   "ground_truth_id" VARCHAR(64) PRIMARY KEY,
   "simulation_id" VARCHAR(64) NOT NULL,
   "entity_type" VARCHAR(64) NOT NULL,
@@ -208,7 +209,7 @@ CREATE TABLE IF NOT EXISTS "public"."ground_truth" (
   "label" VARCHAR(128) NOT NULL,
   "is_suspicious" BOOLEAN NOT NULL,
   "confidence" DECIMAL(4,3) NOT NULL,
-  FOREIGN KEY ("scenario_id") REFERENCES "criminal_scenarios"("scenario_id")
+  FOREIGN KEY ("scenario_id") REFERENCES "labels"."criminal_scenarios"("scenario_id")
 );
 
 CREATE TABLE IF NOT EXISTS "public"."agent_results" (
@@ -319,8 +320,6 @@ CREATE INDEX IF NOT EXISTS idx_public_transactions_sender_account_id ON "public"
 
 CREATE INDEX IF NOT EXISTS idx_public_transactions_receiver_account_id ON "public"."transactions" ("receiver_account_id");
 
-CREATE INDEX IF NOT EXISTS idx_public_transactions_scenario_id ON "public"."transactions" ("scenario_id");
-
 CREATE INDEX IF NOT EXISTS idx_public_transactions_transaction_type ON "public"."transactions" ("transaction_type");
 
 CREATE INDEX IF NOT EXISTS idx_public_transactions_status ON "public"."transactions" ("status");
@@ -335,27 +334,27 @@ CREATE INDEX IF NOT EXISTS idx_public_login_events_ip_id ON "public"."login_even
 
 CREATE INDEX IF NOT EXISTS idx_public_login_events_success ON "public"."login_events" ("success");
 
-CREATE INDEX IF NOT EXISTS idx_public_criminal_scenarios_scenario_type ON "public"."criminal_scenarios" ("scenario_type");
+CREATE INDEX IF NOT EXISTS idx_labels_criminal_scenarios_scenario_type ON "labels"."criminal_scenarios" ("scenario_type");
 
-CREATE INDEX IF NOT EXISTS idx_public_criminal_scenarios_start_time ON "public"."criminal_scenarios" ("start_time");
+CREATE INDEX IF NOT EXISTS idx_labels_criminal_scenarios_start_time ON "labels"."criminal_scenarios" ("start_time");
 
-CREATE INDEX IF NOT EXISTS idx_public_criminal_scenarios_severity ON "public"."criminal_scenarios" ("severity");
+CREATE INDEX IF NOT EXISTS idx_labels_criminal_scenarios_severity ON "labels"."criminal_scenarios" ("severity");
 
-CREATE INDEX IF NOT EXISTS idx_public_criminal_scenarios_difficulty_level ON "public"."criminal_scenarios" ("difficulty_level");
+CREATE INDEX IF NOT EXISTS idx_labels_criminal_scenarios_difficulty_level ON "labels"."criminal_scenarios" ("difficulty_level");
 
-CREATE INDEX IF NOT EXISTS idx_public_scenario_entities_scenario_id ON "public"."scenario_entities" ("scenario_id");
+CREATE INDEX IF NOT EXISTS idx_labels_scenario_entities_scenario_id ON "labels"."scenario_entities" ("scenario_id");
 
-CREATE INDEX IF NOT EXISTS idx_public_scenario_entities_entity_type ON "public"."scenario_entities" ("entity_type");
+CREATE INDEX IF NOT EXISTS idx_labels_scenario_entities_entity_type ON "labels"."scenario_entities" ("entity_type");
 
-CREATE INDEX IF NOT EXISTS idx_public_scenario_entities_entity_id ON "public"."scenario_entities" ("entity_id");
+CREATE INDEX IF NOT EXISTS idx_labels_scenario_entities_entity_id ON "labels"."scenario_entities" ("entity_id");
 
-CREATE INDEX IF NOT EXISTS idx_public_ground_truth_scenario_id ON "public"."ground_truth" ("scenario_id");
+CREATE INDEX IF NOT EXISTS idx_labels_ground_truth_scenario_id ON "labels"."ground_truth" ("scenario_id");
 
-CREATE INDEX IF NOT EXISTS idx_public_ground_truth_entity_type ON "public"."ground_truth" ("entity_type");
+CREATE INDEX IF NOT EXISTS idx_labels_ground_truth_entity_type ON "labels"."ground_truth" ("entity_type");
 
-CREATE INDEX IF NOT EXISTS idx_public_ground_truth_entity_id ON "public"."ground_truth" ("entity_id");
+CREATE INDEX IF NOT EXISTS idx_labels_ground_truth_entity_id ON "labels"."ground_truth" ("entity_id");
 
-CREATE INDEX IF NOT EXISTS idx_public_ground_truth_label ON "public"."ground_truth" ("label");
+CREATE INDEX IF NOT EXISTS idx_labels_ground_truth_label ON "labels"."ground_truth" ("label");
 
 CREATE INDEX IF NOT EXISTS idx_public_agent_results_entity_type ON "public"."agent_results" ("entity_type");
 

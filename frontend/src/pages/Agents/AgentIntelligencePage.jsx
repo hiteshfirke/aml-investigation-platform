@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 
 const AGENTS = [
-  { id: 'transaction', label: 'Transaction Agent', tone: 'blue', description: 'Scores high-value, cross-border, and scenario-linked transactions.' },
+  { id: 'transaction', label: 'Transaction Agent', tone: 'blue', description: 'Scores high-value and cross-border transactions.' },
   { id: 'behavior', label: 'Behavior Agent', tone: 'purple', description: 'Finds account behavior anomalies across devices, countries, and logins.' },
   { id: 'graph', label: 'Graph Agent', tone: 'green', description: 'Identifies connected-network hotspots from Neo4j relationships.' },
   { id: 'similarity', label: 'Similarity Agent', tone: 'orange', description: 'Detects repeated transaction patterns by account and route.' },
   { id: 'osint', label: 'OSINT Agent', tone: 'yellow', description: 'Scores simulated company and beneficiary intelligence indicators.' },
-  { id: 'scenario', label: 'Scenario Agent', tone: 'teal', description: 'Detects and explains observable criminal scenario patterns.' },
   { id: 'decision', label: 'Combined Risk', tone: 'red', description: 'Prioritizes entities detected by multiple intelligence agents.' },
 ]
 
@@ -251,7 +250,6 @@ export default function AgentIntelligencePage({ refreshKey = 0, simId = '' }) {
                   <div className="rounded-lg bg-slate-50 p-3 text-sm"><strong>{investigation.evidence.logins?.length || 0}</strong><span className="ml-2 text-slate-500">login events</span></div>
                   <div className="rounded-lg bg-slate-50 p-3 text-sm"><strong>{investigation.evidence.graph_neighbors?.length || 0}</strong><span className="ml-2 text-slate-500">graph neighbors</span></div>
                   <div className="rounded-lg bg-slate-50 p-3 text-sm"><strong>{investigation.evidence.osint?.length || 0}</strong><span className="ml-2 text-slate-500">OSINT records</span></div>
-                  <div className="rounded-lg bg-slate-50 p-3 text-sm"><strong>{investigation.evidence.scenario?.length || 0}</strong><span className="ml-2 text-slate-500">scenario records</span></div>
                 </div>
                 <div className="mt-4 space-y-2 text-xs text-slate-600">
                   {(investigation.evidence.transactions || []).slice(0, 5).map((transaction) => (
@@ -273,14 +271,6 @@ export default function AgentIntelligencePage({ refreshKey = 0, simId = '' }) {
                       <span>{record.risk_profile}</span>
                       <span>{record.industry || record.beneficiary_type}</span>
                       <span>{record.country}</span>
-                    </div>
-                  ))}
-                  {(investigation.evidence.scenario || []).map((record) => (
-                    <div key={record.scenario_id} className="flex flex-wrap justify-between gap-2 rounded-lg border border-slate-100 p-2">
-                      <span>{record.scenario_id}</span>
-                      <span>{record.scenario_type}</span>
-                      <span>{record.severity}</span>
-                      <span>{record.description}</span>
                     </div>
                   ))}
                 </div>

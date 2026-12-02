@@ -5,7 +5,7 @@ from typing import Any
 
 import pandas as pd
 
-from aml_simulator.schema import DATASET_SCHEMA, validate_dataset
+from aml_simulator.schema import DATASET_SCHEMA, INTERNAL_TRANSACTION_COLUMNS, validate_dataset
 
 
 NODE_SPECS = {
@@ -16,15 +16,6 @@ NODE_SPECS = {
     "Beneficiary": {"dataset": "beneficiaries", "id_column": "beneficiary_id"},
     "IPAddress": {"dataset": "ip_addresses", "id_column": "ip_id"},
 }
-
-TRANSACTION_METADATA_COLUMNS = {
-    "ground_truth_label",
-    "drift_period",
-    "drift_profile_name",
-    "difficulty_level",
-    "difficulty_profile_name",
-}
-
 
 @dataclass(frozen=True)
 class RelationshipSpec:
@@ -116,7 +107,7 @@ def _clean_record(record: dict[str, Any], allowed_columns: tuple[str, ...] | lis
 def _canonical_frame(table_name: str, frame: pd.DataFrame) -> pd.DataFrame:
     working = frame.copy()
     if table_name == "transactions":
-        working = working.drop(columns=list(TRANSACTION_METADATA_COLUMNS), errors="ignore")
+        working = working.drop(columns=list(INTERNAL_TRANSACTION_COLUMNS), errors="ignore")
     missing, extra = validate_dataset(table_name, working)
     if missing:
         raise ValueError(f"Dataset '{table_name}' is missing required columns: {', '.join(missing)}")
@@ -420,13 +411,10 @@ def build_neo4j_export_plan(
                 "start_id": sender_account_id,
                 "end_id": target_id,
                 "counterparty_type": target_label,
-                "scenario_id": None,
             }
         )
         if simulation_id:
             row["simulation_id"] = simulation_id
-        # Preserve transaction observability while excluding ground-truth metadata from the graph.
-        row.pop("scenario_id", None)
         add_row(batch_name, row["relationship_id"], row)
 
     if unresolved_merchant_transactions:

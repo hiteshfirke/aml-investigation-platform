@@ -349,6 +349,7 @@ storage:
     enabled: true
     uri: "postgresql://aml_user:aml_pass@localhost:5432/aml_sim"
     schema: public
+    label_schema: labels  # answer-key tables; agents must never read this schema
     if_exists: append
   neo4j:
     enabled: true

@@ -15,7 +15,6 @@ from backend.agents.scoring import (
     combined_risk_agent,
     graph_agent,
     osint_agent,
-    scenario_agent,
     similarity_agent,
     transaction_agent,
 )
@@ -109,13 +108,11 @@ def run_agents(sim_id: str) -> dict[str, Any]:
         logins = _read_table(engine, "login_events", sim_id)
         companies = _read_table(engine, "companies", sim_id)
         beneficiaries = _read_table(engine, "beneficiaries", sim_id)
-        scenarios = _read_table(engine, "criminal_scenarios", sim_id)
         results = transaction_agent(transactions)
         results.extend(behavior_agent(transactions, logins))
         results.extend(graph_agent(_neo4j_metrics(sim_id)))
         results.extend(similarity_agent(transactions))
         results.extend(osint_agent(companies, beneficiaries))
-        results.extend(scenario_agent(scenarios, transactions))
         results.extend(combined_risk_agent(results))
         if results:
             result_frame = pd.DataFrame(results)
@@ -255,15 +252,6 @@ def get_investigation(result_id: str, sim_id: str, run_id: str | None = None) ->
                     text('SELECT * FROM public."beneficiaries" WHERE simulation_id = :simulation_id AND beneficiary_id = :entity_id'),
                     engine, params={"simulation_id": sim_id, "entity_id": entity_id},
                 ))
-        elif agent_name == "scenario":
-            evidence["scenario"] = _json_rows(pd.read_sql_query(
-                text('SELECT * FROM public."criminal_scenarios" WHERE simulation_id = :simulation_id AND scenario_id = :entity_id'),
-                engine, params={"simulation_id": sim_id, "entity_id": entity_id},
-            ))
-            evidence["transactions"] = _json_rows(pd.read_sql_query(
-                text('SELECT * FROM public."transactions" WHERE simulation_id = :simulation_id AND scenario_id = :entity_id ORDER BY timestamp DESC LIMIT 25'),
-                engine, params={"simulation_id": sim_id, "entity_id": entity_id},
-            ))
         if agent_name in {"graph", "decision"}:
             evidence["graph_neighbors"] = _neo4j_neighbors(sim_id, entity_id)
 

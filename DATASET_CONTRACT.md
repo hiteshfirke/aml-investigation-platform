@@ -1,7 +1,7 @@
 # Synthetic Banking System (SBS) - Dataset Contract
 
-Version: 1.0
-Effective date: 2026-08-16
+Version: 1.1
+Effective date: 2026-12-02
 Status: Frozen for downstream development
 
 This document defines the canonical contract for all simulator-generated datasets.
@@ -10,6 +10,7 @@ Important rules:
 - This contract is the authoritative schema for the Synthetic Banking System.
 - No schema changes are allowed after this contract is finalized.
 - Observable simulation data and ground-truth data are kept separate.
+- Label datasets (`criminal_scenarios`, `scenario_entities`, `ground_truth`) are the answer key. In PostgreSQL they live in the `labels` schema; detection code reads only the observable schema (`public`).
 - Internal analytics metadata used during simulation may exist transiently in memory, but the canonical exported CSVs must conform to the contract below.
 - PostgreSQL, Neo4j, and AML intelligence layers must use this canonical contract as their source schema.
 
@@ -34,6 +35,12 @@ The canonical exported datasets are:
 - criminal_scenarios
 - scenario_entities
 - ground_truth
+
+The last three are label datasets (see Important rules).
+
+### Changes in 1.1
+- Removed `transactions.scenario_id`. It exposed the answer key to detection agents. The transaction-to-scenario link is in `ground_truth` (`entity_type = TRANSACTION`, `ground_truth_id = GT_TX_<transaction_id>`).
+- Label datasets are exported to the PostgreSQL `labels` schema instead of `public`.
 
 ---
 
@@ -305,12 +312,11 @@ Columns:
 | ip_id | VARCHAR(64) | No | FK -> ip_addresses.ip_id | IP used |
 | status | VARCHAR(32) | Yes |  | SUCCESS, PENDING, FAILED |
 | reference_transaction_id | VARCHAR(64) | No |  | Linking reference for related transactions |
-| scenario_id | VARCHAR(64) | No | FK -> criminal_scenarios.scenario_id | Scenario reference if injected |
 
 Relationships:
 - Transactions connect sender and receiver accounts.
 - Transactions may reference device, IP, beneficiary, merchant, or company.
-- A transaction can belong to a scenario if it is suspicious or scenario-injected.
+- Scenario membership is not observable here; it is recorded only in `ground_truth`.
 
 ---
 
@@ -359,7 +365,7 @@ Columns:
 
 Relationships:
 - One scenario has many scenario_entities.
-- One scenario may be linked to many transaction rows and many ground-truth rows.
+- One scenario has many ground-truth rows, including one per injected transaction.
 
 ---
 
@@ -422,7 +428,7 @@ The canonical schema expresses the following key relationships:
 - ip_addresses -> login_events
 - criminal_scenarios -> scenario_entities
 - criminal_scenarios -> ground_truth
-- transactions -> scenario_id (if suspicious or injected)
+- ground_truth -> transactions (entity_type = TRANSACTION)
 
 ---
 

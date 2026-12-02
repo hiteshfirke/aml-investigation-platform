@@ -4,7 +4,7 @@ import json
 import yaml
 import pandas as pd
 from aml_simulator.config import load_config
-from aml_simulator.schema import DATASET_SCHEMA, validate_dataset
+from aml_simulator.schema import DATASET_SCHEMA, INTERNAL_TRANSACTION_COLUMNS, validate_dataset
 from aml_simulator.simulator import AMLSimulator
 
 
@@ -48,7 +48,9 @@ def test_simulation_scenario_injection_and_ground_truth(tmp_path):
     assert scenario_entities["scenario_id"].nunique() == len(scenario_counts)
     assert not ground_truth.empty
     assert ground_truth["scenario_id"].isin(criminal_scenarios["scenario_id"]).all()
-    assert transactions[transactions["scenario_id"].notna()].shape[0] > 0
+    # Ground truth must stay out of the observable transaction export.
+    assert not set(INTERNAL_TRANSACTION_COLUMNS) & set(transactions.columns)
+    assert ground_truth[ground_truth["entity_type"] == "TRANSACTION"]["entity_id"].isin(transactions["transaction_id"]).all()
     assert ground_truth[ground_truth["entity_type"] == "TRANSACTION"].shape[0] > 0
     assert ground_truth[ground_truth["entity_type"] == "COMPANY"].shape[0] > 0
     assert "SIMULATION VALIDATION REPORT" in validation_text
@@ -125,8 +127,9 @@ def test_scenario_sequence_generation(tmp_path):
     assert criminal_scenarios.iloc[0]["scenario_type"] == "COMBINED_DORMANT_ACCOUNT_ACTIVATION_MONEY_MULE"
     assert scenario_entities["scenario_id"].nunique() == 1
     scenario_id = criminal_scenarios.iloc[0]["scenario_id"]
-    assert transactions[transactions["scenario_id"] == scenario_id].shape[0] > 0
-    assert ground_truth[ground_truth["scenario_id"] == scenario_id].shape[0] > 0
+    scenario_labels = ground_truth[ground_truth["scenario_id"] == scenario_id]
+    labelled_tx = scenario_labels[scenario_labels["entity_type"] == "TRANSACTION"]["entity_id"]
+    assert transactions["transaction_id"].isin(labelled_tx).sum() > 0
     assert scenario_entities[scenario_entities["scenario_id"] == scenario_id]["role"].str.contains("DORMANT_ACCOUNT_ACTIVATION_").any()
     assert scenario_entities[scenario_entities["scenario_id"] == scenario_id]["role"].str.contains("MONEY_MULE_").any()
 

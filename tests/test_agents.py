@@ -7,18 +7,22 @@ from backend.agents.scoring import (
 )
 
 
-def test_transaction_agent_scores_scenario_and_cross_border_transaction():
+def test_transaction_agent_scores_high_value_cross_border_transaction():
     results = transaction_agent([{
         "transaction_id": "TX_1",
         "amount": "120000",
         "sender_country": "IN",
         "receiver_country": "SG",
-        "scenario_id": "SCN_1",
         "transaction_type": "WIRE",
     }])
     assert len(results) == 1
     assert results[0]["entity_id"] == "TX_1"
-    assert '"risk_score":95' in results[0]["result_data"]
+    assert '"risk_score":65' in results[0]["result_data"]
+
+
+def test_transaction_agent_ignores_ground_truth_scenario_id():
+    row = {"transaction_id": "TX_1", "amount": "1000", "sender_country": "IN", "receiver_country": "IN", "transaction_type": "UPI"}
+    assert transaction_agent([row]) == transaction_agent([{**row, "scenario_id": "SCN_1"}]) == []
 
 
 def test_behavior_agent_detects_multi_device_account():

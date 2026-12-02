@@ -37,8 +37,6 @@ def transaction_agent(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             score += 20
         if row.get("sender_country") and row.get("receiver_country") and row["sender_country"] != row["receiver_country"]:
             score += 20
-        if row.get("scenario_id"):
-            score += 30
         if str(row.get("transaction_type", "")).upper() in {"CASH_WITHDRAWAL", "WIRE", "INTERNAL_TRANSFER"}:
             score += 10
         score = min(score, 100)
@@ -48,11 +46,10 @@ def transaction_agent(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "TRANSACTION",
                 row.get("transaction_id", "unknown"),
                 "risk_assessment",
-                {"risk_score": score, "amount": amount, "scenario_id": row.get("scenario_id"), "reasons": [
+                {"risk_score": score, "amount": amount, "reasons": [
                     reason for reason, enabled in (
                         ("high_value", amount >= 50000),
                         ("cross_border", row.get("sender_country") != row.get("receiver_country")),
-                        ("scenario_linked", bool(row.get("scenario_id"))),
                     ) if enabled
                 ]},
             ))
@@ -194,47 +191,6 @@ def osint_agent(
                         ("high_risk_beneficiary_type", beneficiary_type in {"shell_company", "crypto", "money_service"}),
                     ) if enabled
                 ],
-            },
-        ))
-    return results
-
-
-def scenario_agent(
-    scenarios: list[dict[str, Any]],
-    transactions: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
-    """Create one explainable finding per observable criminal scenario."""
-    transactions_by_scenario: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for row in transactions:
-        scenario_id = row.get("scenario_id")
-        if scenario_id:
-            transactions_by_scenario[str(scenario_id)].append(row)
-
-    results = []
-    for scenario in scenarios:
-        scenario_id = scenario.get("scenario_id")
-        if not scenario_id:
-            continue
-        linked = transactions_by_scenario.get(str(scenario_id), [])
-        if not linked:
-            continue
-        severity = str(scenario.get("severity", "")).lower()
-        score = 45 + min(30, len(linked) * 3)
-        if severity in {"high", "critical", "severe"}:
-            score += 20
-        score = min(100, score)
-        results.append(_result(
-            "scenario",
-            "SCENARIO",
-            str(scenario_id),
-            "scenario_pattern",
-            {
-                "risk_score": score,
-                "scenario_type": scenario.get("scenario_type"),
-                "severity": scenario.get("severity"),
-                "transaction_count": len(linked),
-                "transaction_ids": [row.get("transaction_id") for row in linked[:20]],
-                "observable_signals": ["scenario-linked transactions"],
             },
         ))
     return results

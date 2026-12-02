@@ -26,7 +26,10 @@ Generates:
 - strict dataset schema validation for generated CSV outputs
 - ground truth
 
-The simulator deliberately keeps ground truth separate from observable banking data.
+The simulator deliberately keeps ground truth separate from observable banking data:
+`transactions.csv` carries no scenario reference, and the label datasets
+(`criminal_scenarios`, `scenario_entities`, `ground_truth`) are exported to the
+PostgreSQL `labels` schema, which the AML agents never read.
 
 ## System architecture
 
@@ -52,7 +55,6 @@ AML Intelligence Layer
   ├─ Graph Agent
   ├─ Similarity Agent
   ├─ OSINT Agent (simulated company and beneficiary intelligence)
-  ├─ Scenario Agent (observable criminal scenario patterns)
   └─ Decision Agent / LLM Investigator
   ↓
 AML Investigation Dashboard
