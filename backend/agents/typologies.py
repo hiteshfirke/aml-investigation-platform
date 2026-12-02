@@ -66,6 +66,7 @@ class Transfer:
     company_id: str | None
     sender_country: str | None = None
     receiver_country: str | None = None
+    device_id: str | None = None
 
 
 @dataclass
@@ -87,7 +88,7 @@ def _parse_time(value: Any) -> datetime | None:
         return None
 
 
-def _to_transfers(rows: Iterable[dict[str, Any]]) -> list[Transfer]:
+def to_transfers(rows: Iterable[dict[str, Any]]) -> list[Transfer]:
     transfers = []
     for row in rows:
         sender, receiver = row.get("sender_account_id"), row.get("receiver_account_id")
@@ -99,7 +100,7 @@ def _to_transfers(rows: Iterable[dict[str, Any]]) -> list[Transfer]:
         if not sender or not receiver or sender != sender or receiver != receiver or timestamp is None:
             continue  # `x != x` filters pandas NaN
         sender_country, receiver_country = row.get("sender_country"), row.get("receiver_country")
-        company = row.get("company_id")
+        company, device = row.get("company_id"), row.get("device_id")
         transfers.append(Transfer(
             transaction_id=str(row.get("transaction_id")),
             sender=str(sender),
@@ -110,6 +111,7 @@ def _to_transfers(rows: Iterable[dict[str, Any]]) -> list[Transfer]:
             company_id=str(company) if company and company == company else None,
             sender_country=sender_country or None,
             receiver_country=receiver_country or None,
+            device_id=str(device) if device and device == device else None,
         ))
     return sorted(transfers, key=lambda t: t.timestamp)
 
@@ -258,9 +260,18 @@ def detect_pass_through(large: list[Transfer], very_large: float, dormant: set[s
                 if len(company_in) >= 2 and len(company_out) >= 2:
                     patterns.append(Pattern("shell_company", account, company_in + company_out,
                                             [f"pass_through_{len(company_in)}_in_{len(company_out)}_out", "single_company_reference"]))
-            if account in dormant and first.amount >= very_large and sum(t.amount for t in outflows) >= DORMANT_OUTFLOW_RATIO * first.amount:
-                patterns.append(Pattern("dormant_account_activation", account, [first] + outflows,
-                                        ["dormant_account_large_inflow", "rapid_outflow"]))
+            if account in dormant and first.amount >= very_large:
+                # Keep only the outflows that carry the money out (largest first), not
+                # every ordinary payment the account makes in the same week.
+                carried, taken = [], 0.0
+                for t in sorted(outflows, key=lambda t: t.amount, reverse=True):
+                    if taken >= DORMANT_OUTFLOW_RATIO * first.amount:
+                        break
+                    carried.append(t)
+                    taken += t.amount
+                if taken >= DORMANT_OUTFLOW_RATIO * first.amount:
+                    patterns.append(Pattern("dormant_account_activation", account, [first] + carried,
+                                            ["dormant_account_large_inflow", "rapid_outflow"]))
     return patterns
 
 
@@ -304,7 +315,7 @@ def _merge(patterns: list[Pattern]) -> list[Pattern]:
 
 
 def detect_typologies(transactions: Iterable[dict[str, Any]], accounts: Iterable[dict[str, Any]]) -> list[Pattern]:
-    transfers = _to_transfers(transactions)
+    transfers = to_transfers(transactions)
     amounts = [t.amount for t in transfers]
     large_threshold = _percentile(amounts, LARGE_PERCENTILE)
     very_large = _percentile(amounts, VERY_LARGE_PERCENTILE)

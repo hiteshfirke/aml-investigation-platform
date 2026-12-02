@@ -89,6 +89,24 @@ python -m aml_simulator.evaluation outputs/SIM_<id>
 On held-out seeds (default config, all difficulty levels) it scored precision
 ~0.80-0.85, scenario recall ~0.91-0.95 and typology accuracy ~0.82-0.86.
 
+### Investigation cases
+
+`backend/agents/investigation.py` turns each detected pattern into a case: the
+ordered money trail, the role of every account (origin, intermediary,
+collector, distributor, exit), where the scheme's money ended up (proportional
+attribution along the trail), the amount still at risk, referenced companies,
+and devices shared by case accounts. Cases are ordered by amount at risk.
+
+```bash
+python -m aml_simulator.evaluation --cases outputs/SIM_<id> [outputs/SIM_<id> ...]
+```
+
+Held-out results (5 seeds, mean ± std): trail completeness 0.93 ± 0.01,
+purity 0.89 ± 0.03, role accuracy 0.91 ± 0.03, final-holder recall
+0.91 ± 0.02, amount-at-risk error 0.18 ± 0.11, shell company identified 1.00.
+Linking outside accounts through shared devices was evaluated and dropped: it
+scored below the random base rate (0.09 vs 0.15).
+
 The OSINT Agent uses observable synthetic company and beneficiary risk profiles.
 It does not query live sanctions lists, news, or external identity providers.
 OSINT findings are persisted in `agent_results` and their source records are
