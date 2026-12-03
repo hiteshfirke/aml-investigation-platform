@@ -86,6 +86,12 @@ def create_case(
             ), {"simulation_id": sim_id, "result_id": result_id}).mappings().first()
             if existing:
                 return _serialize(dict(existing))
+            finding = connection.execute(text(
+                "SELECT 1 FROM public.agent_results "
+                "WHERE simulation_id = :simulation_id AND result_id = :result_id"
+            ), {"simulation_id": sim_id, "result_id": result_id}).first()
+            if not finding:
+                raise ValueError(f"finding {result_id} does not exist in simulation {sim_id}")
             connection.execute(text(
                 "INSERT INTO public.agent_cases "
                 "(case_id, simulation_id, result_id, run_id, status, priority, assignee, disposition, notes, created_at, updated_at) "

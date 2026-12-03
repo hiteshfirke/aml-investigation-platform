@@ -195,11 +195,16 @@ def build_postgres_schema_sql(schema: str = "public", label_schema: str = "label
     return "\n\n".join(statements) + "\n"
 
 
-def _prepare_dataframe(table_name: str, df: pd.DataFrame) -> pd.DataFrame:
+def _prepare_dataframe(table_name: str, df: pd.DataFrame, timestamp_columns: frozenset[str] = frozenset()) -> pd.DataFrame:
     frame = df.copy()
     for column in frame.columns:
         series = frame[column]
-        if pd.api.types.is_datetime64_any_dtype(series):
+        if column in timestamp_columns:
+            # psycopg 3 binds strings as VARCHAR, which PostgreSQL will not put in a TIMESTAMP
+            # column, so values for TIMESTAMP columns are sent as datetimes.
+            parsed = pd.to_datetime(series, format="mixed")
+            frame[column] = parsed.astype(object).where(parsed.notna(), None)
+        elif pd.api.types.is_datetime64_any_dtype(series):
             frame[column] = series.dt.strftime("%Y-%m-%dT%H:%M:%S").where(series.notna(), None)
         elif pd.api.types.is_object_dtype(series) and series.map(lambda value: isinstance(value, (list, dict, tuple))).any():
             frame[column] = series.map(lambda value: str(value) if value is not None else None)
@@ -385,7 +390,7 @@ def export_to_postgres(
     label_schema: str = "labels",
 ) -> None:
     try:
-        from sqlalchemy import create_engine, text
+        from sqlalchemy import DateTime, create_engine, inspect, text
     except ImportError as exc:
         raise ImportError(
             "PostgreSQL export requires SQLAlchemy. Install with `pip install sqlalchemy`."
@@ -416,18 +421,26 @@ def export_to_postgres(
 
         for table_name in ordered_tables:
             df = datasets[table_name]
-            frame = _prepare_dataframe(table_name, df)
+            table_schema = _table_schema(table_name, schema, label_schema)
+            timestamp_columns = frozenset()
+            if is_postgres and inspect(connection).has_table(table_name, schema=table_schema):
+                timestamp_columns = frozenset(
+                    column["name"]
+                    for column in inspect(connection).get_columns(table_name, schema=table_schema)
+                    if isinstance(column["type"], DateTime)
+                )
+            frame = _prepare_dataframe(table_name, df, timestamp_columns)
             if table_name in SIMULATION_ID_TABLES:
                 if not simulation_id:
                     raise ValueError("simulation_id is required for historical PostgreSQL exports")
                 frame["simulation_id"] = simulation_id
-            table_schema = _table_schema(table_name, schema, label_schema)
             frame.to_sql(
                 table_name,
                 con=connection,
                 schema=table_schema if is_postgres else None,
                 if_exists="append",
                 index=False,
+                dtype={column: DateTime() for column in timestamp_columns if column in frame.columns},
             )
             if is_postgres:
                 _create_table_constraints(connection, table_schema, table_name)

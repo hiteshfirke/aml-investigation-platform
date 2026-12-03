@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-from sqlalchemy import bindparam, create_engine, text
+from sqlalchemy import bindparam, create_engine, inspect, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend.agents import decision, transaction_model
@@ -66,7 +66,9 @@ def postgres_engine() -> Any:
 
 def _read_table(engine: Any, table: str, sim_id: str) -> list[dict[str, Any]]:
     query = text(f'SELECT * FROM public."{table}" WHERE simulation_id = :simulation_id')
-    return pd.read_sql_query(query, con=engine, params={"simulation_id": sim_id}).to_dict("records")
+    frame = pd.read_sql_query(query, con=engine, params={"simulation_id": sim_id})
+    # SQL NULL arrives as NaN; agents test missing values with `not value`, which NaN passes.
+    return frame.astype(object).where(frame.notna(), None).to_dict("records")
 
 
 def _neo4j_metrics(sim_id: str) -> dict[str, Any]:
@@ -114,6 +116,15 @@ def run_agents(sim_id: str) -> dict[str, Any]:
     engine = postgres_engine()
     run_id = f"RUN_{uuid.uuid4().hex[:12]}"
     try:
+        transactions = (
+            _read_table(engine, "transactions", sim_id)
+            if inspect(engine).has_table("transactions", schema="public") else []
+        )
+        if not transactions:
+            raise RuntimeError(
+                f"Simulation {sim_id} is not in PostgreSQL (it was probably generated while the database "
+                "was unreachable). Generate a new simulation with the database running."
+            )
         with engine.begin() as connection:
             connection.execute(text(
                 'ALTER TABLE public."agent_results" '
@@ -123,7 +134,6 @@ def run_agents(sim_id: str) -> dict[str, Any]:
                 'CREATE INDEX IF NOT EXISTS idx_public_agent_results_run_id '
                 'ON public."agent_results" ("run_id")'
             ))
-        transactions = _read_table(engine, "transactions", sim_id)
         logins = _read_table(engine, "login_events", sim_id)
         companies = _read_table(engine, "companies", sim_id)
         beneficiaries = _read_table(engine, "beneficiaries", sim_id)

@@ -11,6 +11,24 @@ const AGENTS = [
   { id: 'decision', label: 'Decision Agent', tone: 'red', description: 'Fuses every agent with learned weights into a High / Medium / Low risk level and a recommended action.' },
 ]
 
+// Drivers arrive as {feature|signal, value, contribution|z_score}; other nested values as plain maps.
+function formatItem(item) {
+  if (!item || typeof item !== 'object') return String(item)
+  const name = item.feature ?? item.signal
+  if (name !== undefined) {
+    if (item.contribution !== undefined) return `${name} = ${item.value} (${item.contribution >= 0 ? '+' : ''}${item.contribution})`
+    if (item.z_score !== undefined) return `${name} = ${item.value} (z ${item.z_score})`
+    return `${name} = ${item.value}`
+  }
+  return Object.entries(item).map(([key, value]) => `${key.replaceAll('_', ' ')} ${value}`).join(', ')
+}
+
+function formatRationale(value) {
+  if (value === null || value === undefined) return '—'
+  if (Array.isArray(value)) return value.map(formatItem).join(', ') || '—'
+  return formatItem(value)
+}
+
 export default function AgentIntelligencePage({ refreshKey = 0, simId = '' }) {
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(true)
@@ -240,7 +258,7 @@ export default function AgentIntelligencePage({ refreshKey = 0, simId = '' }) {
                   {Object.entries(investigation.finding.result_data || {}).map(([key, value]) => (
                     <div key={key} className="flex justify-between gap-3">
                       <dt className="text-slate-500">{key.replaceAll('_', ' ')}</dt>
-                      <dd className="text-right font-medium text-slate-800">{Array.isArray(value) ? value.join(', ') || '—' : String(value ?? '—')}</dd>
+                      <dd className="text-right font-medium text-slate-800">{formatRationale(value)}</dd>
                     </div>
                   ))}
                 </dl>

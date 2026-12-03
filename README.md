@@ -182,7 +182,12 @@ python -m aml_simulator.main
 python -m uvicorn backend.app:app --host 127.0.0.1 --port 8000
 cd frontend && npm ci && npm run dev  # dashboard on http://localhost:5173
 pytest                                # never touches your databases
+# optional round trip through a real, throwaway PostgreSQL database (export, agents, cases):
+AML_TEST_POSTGRES_URI=postgresql://user:pass@localhost:5432/aml_test pytest tests/test_postgres_live.py
 ```
+
+Agents, findings and cases need PostgreSQL running when the simulation is generated: a simulation
+generated while the database was unreachable is kept on disk but cannot be analysed by the agents.
 
 Outputs are written to `outputs/<simulation_id>/`.
 - A static dashboard is also generated at `dashboard.html` within the simulation output folder.

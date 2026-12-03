@@ -23,3 +23,21 @@ def test_label_tables_are_isolated_from_observable_schema():
         assert f'"public"."{table}"' not in sql
     assert '"scenario_id"' not in sql.split('"public"."transactions" (')[1].split(");")[0]
     assert 'FOREIGN KEY ("scenario_id") REFERENCES "labels"."criminal_scenarios"("scenario_id")' in sql
+
+
+def test_timestamp_columns_are_sent_as_datetimes():
+    """psycopg 3 binds strings as VARCHAR, which PostgreSQL rejects for TIMESTAMP columns."""
+    import datetime
+
+    import pandas as pd
+
+    from aml_simulator.exporters.postgres import _prepare_dataframe
+
+    frame = _prepare_dataframe(
+        "accounts",
+        pd.DataFrame({"opened_at": ["2025-07-09", "2025-07-10T08:30:00"], "closed_at": [None, None], "status": ["A", "B"]}),
+        frozenset({"opened_at", "closed_at"}),
+    )
+    assert all(isinstance(value, datetime.datetime) for value in frame["opened_at"])
+    assert frame["closed_at"].tolist() == [None, None]
+    assert frame["status"].tolist() == ["A", "B"]
