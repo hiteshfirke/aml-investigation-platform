@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Any
@@ -28,6 +28,22 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+def require_json(request: Request) -> None:
+    """State-changing requests must be JSON.
+
+    A cross-site HTML form or simple fetch can POST without a CORS preflight, so CORS
+    alone does not stop another website from triggering these endpoints (some of which
+    run models or spend API credit). Requiring application/json forces a preflight,
+    which the explicit CORS origin list refuses for unknown sites.
+    """
+    content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if content_type != "application/json":
+        raise HTTPException(status_code=415, detail="Content-Type must be application/json")
+
+
+STATE_CHANGING = [Depends(require_json)]
 
 
 @app.get("/")
@@ -85,7 +101,7 @@ def get_simulations():
     return JSONResponse({"simulations": sims})
 
 
-@app.post("/api/simulations/generate")
+@app.post("/api/simulations/generate", dependencies=STATE_CHANGING)
 def generate_simulation():
     simulator = AMLSimulator(str(PROJECT_ROOT / "config" / "simulation.yaml"))
     warning = None
@@ -122,7 +138,7 @@ def get_transactions(sim_id: str, limit: int = Query(100, ge=1, le=5000), offset
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.post("/api/simulations/{sim_id}/agents/run")
+@app.post("/api/simulations/{sim_id}/agents/run", dependencies=STATE_CHANGING)
 def execute_agents(sim_id: str):
     try:
         return JSONResponse(run_agents(sim_id))
@@ -185,7 +201,7 @@ def agent_cases(sim_id: str = Query(...), status: str | None = Query(None)):
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
-@app.post("/api/agents/cases")
+@app.post("/api/agents/cases", dependencies=STATE_CHANGING)
 def create_agent_case(payload: dict[str, Any]):
     try:
         return JSONResponse(create_case(
@@ -206,7 +222,7 @@ def create_agent_case(payload: dict[str, Any]):
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
-@app.patch("/api/agents/cases/{case_id}")
+@app.patch("/api/agents/cases/{case_id}", dependencies=STATE_CHANGING)
 def update_agent_case(case_id: str, payload: dict[str, Any]):
     try:
         return JSONResponse(update_case(case_id, payload["simulation_id"], payload))
@@ -261,13 +277,15 @@ def investigation_case_narrative(sim_id: str, case_id: str):
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-@app.post("/api/simulations/{sim_id}/investigation-cases/{case_id}/narrative")
+@app.post("/api/simulations/{sim_id}/investigation-cases/{case_id}/narrative", dependencies=STATE_CHANGING)
 def generate_investigation_case_narrative(sim_id: str, case_id: str):
     """Ask the LLM Investigator for a grounded narrative (falls back to a template without credentials)."""
     try:
         return JSONResponse(investigation_service.generate_narrative(sim_id, case_id))
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except investigation_service.GenerationInProgress as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @app.get("/api/simulations/{sim_id}/investigation-cases/{case_id}/str")

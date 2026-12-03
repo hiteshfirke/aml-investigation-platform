@@ -55,7 +55,7 @@ def test_generate_keeps_complete_output_when_database_export_fails(tmp_path, mon
     monkeypatch.setattr(_utils, "OUTPUTS_DIR", tmp_path)
     monkeypatch.setattr(app_module, "OUTPUTS_DIR", tmp_path)
     client = TestClient(app_module.app)
-    response = client.post("/api/simulations/generate")
+    response = client.post("/api/simulations/generate", json={})
     assert response.status_code == 200
     body = response.json()
     assert "database unreachable" in body["warning"]

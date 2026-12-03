@@ -125,7 +125,7 @@ def test_narrative_endpoints_and_str(client, monkeypatch):
     http, sim = client
     base = "/api/simulations/SIM_test/investigation-cases/CASE_0001"
     assert http.get(f"{base}/narrative").status_code == 404
-    created = http.post(f"{base}/narrative").json()
+    created = http.post(f"{base}/narrative", json={}).json()
     assert created["source"] == "template"                      # no credentials in tests
     assert http.get(f"{base}/narrative").json()["case_fingerprint"] == created["case_fingerprint"]
     assert "Drafted by the LLM Investigator" not in http.get(f"{base}/str").text
@@ -133,7 +133,7 @@ def test_narrative_endpoints_and_str(client, monkeypatch):
     good = {**GOOD, "key_findings": [{"statement": "HUB collected the funds.", "evidence": ["HUB"]}],
             "summary": "Five accounts paid HUB.", "narrative": "SRC0 to SRC4 paid HUB."}
     monkeypatch.setattr(li, "generate", lambda c: {**good, "source": "llm", "model": li.MODEL, "verification": li.verify(good, c), "generated_at": "x"})
-    http.post(f"{base}/narrative")
+    http.post(f"{base}/narrative", json={})
     str_text = http.get(f"{base}/str").text
     assert "Drafted by the LLM Investigator" in str_text and "Five accounts paid HUB." in str_text
 
@@ -141,7 +141,7 @@ def test_narrative_endpoints_and_str(client, monkeypatch):
 def test_saved_narrative_is_ignored_when_the_case_changes(client):
     http, sim = client
     base = "/api/simulations/SIM_test/investigation-cases/CASE_0001"
-    http.post(f"{base}/narrative")
+    http.post(f"{base}/narrative", json={})
     path = sim / "investigations" / "CASE_0001.narrative.json"
     saved = json.loads(path.read_text())
     path.write_text(json.dumps({**saved, "case_fingerprint": "different-case"}))
@@ -225,3 +225,28 @@ def test_case_too_large_for_local_context_is_refused(monkeypatch):
 def test_unknown_provider_is_an_error():
     with pytest.raises(ValueError, match="unknown LLM provider"):
         li.generate(CASE, provider="gpt")
+
+
+def test_state_changing_requests_must_be_json(client):
+    """A cross-site HTML form posts as form-encoded or text/plain without a CORS preflight;
+    those must be refused so another website cannot trigger model runs."""
+    http, _ = client
+    base = "/api/simulations/SIM_test/investigation-cases/CASE_0001"
+    assert http.post(f"{base}/narrative").status_code == 415
+    assert http.post(f"{base}/narrative", data={"x": "1"}).status_code == 415
+    assert http.post(f"{base}/narrative", content=b"{}", headers={"Content-Type": "text/plain"}).status_code == 415
+    for path in ["/api/simulations/generate", "/api/simulations/SIM_test/agents/run", "/api/agents/cases"]:
+        assert http.post(path).status_code == 415, path
+    assert http.patch("/api/agents/cases/C1").status_code == 415
+
+
+def test_only_one_generation_per_case_at_a_time(client):
+    http, _ = client
+    lock = investigation_service._generation_locks[("SIM_test", "CASE_0001")]
+    lock.acquire()
+    try:
+        response = http.post("/api/simulations/SIM_test/investigation-cases/CASE_0001/narrative", json={})
+        assert response.status_code == 409
+    finally:
+        lock.release()
+    assert http.post("/api/simulations/SIM_test/investigation-cases/CASE_0001/narrative", json={}).status_code == 200

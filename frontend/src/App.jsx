@@ -233,6 +233,8 @@ function App() {
     try {
       const response = await fetch(`${API_BASE}/simulations/${encodeURIComponent(selectedSimulation)}/agents/run`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.detail || 'Agent execution failed')
@@ -251,7 +253,7 @@ function App() {
       setGeneratingSimulation(true)
       setStatus(null)
       try {
-        const response = await fetch(`${API_BASE}/simulations/generate`, { method: 'POST' })
+        const response = await fetch(`${API_BASE}/simulations/generate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
         const data = await response.json()
         if (!response.ok) throw new Error(data.detail || 'Simulation generation failed')
         const simulationsResponse = await fetch(`${API_BASE}/simulations`)

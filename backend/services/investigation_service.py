@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 from collections import defaultdict
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -113,15 +114,31 @@ def get_narrative(sim_id: str, case_id: str) -> dict[str, Any]:
     raise FileNotFoundError("narrative not generated for this case yet")
 
 
+class GenerationInProgress(RuntimeError):
+    """A narrative for this case is already being generated."""
+
+
+_generation_locks: dict[tuple[str, str], threading.Lock] = defaultdict(threading.Lock)
+_locks_guard = threading.Lock()
+
+
 def generate_narrative(sim_id: str, case_id: str) -> dict[str, Any]:
+    """Generate and save a narrative; one generation per case at a time (each one runs a model)."""
     from backend.agents import llm_investigator
 
     case = get_case(sim_id, case_id)
-    narrative = {**llm_investigator.generate(case), "case_id": case_id, "case_fingerprint": _fingerprint(case)}
-    path = _narrative_path(sim_id, case_id)
-    path.parent.mkdir(exist_ok=True)
-    path.write_text(json.dumps(narrative, indent=2), encoding="utf-8")
-    return narrative
+    with _locks_guard:
+        lock = _generation_locks[(sim_id, case_id)]
+    if not lock.acquire(blocking=False):
+        raise GenerationInProgress("a narrative for this case is already being generated")
+    try:
+        narrative = {**llm_investigator.generate(case), "case_id": case_id, "case_fingerprint": _fingerprint(case)}
+        path = _narrative_path(sim_id, case_id)
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(json.dumps(narrative, indent=2), encoding="utf-8")
+        return narrative
+    finally:
+        lock.release()
 
 
 def _money(value: float) -> str:

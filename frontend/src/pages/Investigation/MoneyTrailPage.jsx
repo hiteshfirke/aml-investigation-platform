@@ -152,7 +152,7 @@ function NarrativePanel({ simId, caseId }) {
     setBusy(true)
     setError('')
     try {
-      const response = await fetch(url, { method: 'POST' })
+      const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
       const data = await response.json()
       if (!response.ok) throw new Error(data.detail || 'Narrative generation failed')
       setNarrative(data)
