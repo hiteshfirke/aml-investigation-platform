@@ -11,8 +11,10 @@ import pandas as pd
 from sqlalchemy import bindparam, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from backend.agents import transaction_model
 from backend.agents.scoring import (
     behavior_agent,
+    ml_transaction_agent,
     combined_risk_agent,
     graph_agent,
     osint_agent,
@@ -124,7 +126,9 @@ def run_agents(sim_id: str) -> dict[str, Any]:
         companies = _read_table(engine, "companies", sim_id)
         beneficiaries = _read_table(engine, "beneficiaries", sim_id)
         accounts = _read_table(engine, "accounts", sim_id)
-        results = transaction_agent(transactions)
+        # The trained model replaces the rule-based Transaction Agent when present.
+        model = transaction_model.load()
+        results = ml_transaction_agent(transactions, accounts, model) if model else transaction_agent(transactions)
         results.extend(behavior_agent(transactions, logins))
         results.extend(graph_agent(_neo4j_metrics(sim_id)))
         results.extend(similarity_agent(transactions))

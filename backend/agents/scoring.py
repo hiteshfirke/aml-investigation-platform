@@ -58,6 +58,39 @@ def transaction_agent(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return results
 
 
+def ml_transaction_agent(
+    transactions: list[dict[str, Any]],
+    accounts: list[dict[str, Any]],
+    bundle: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Transfers the trained XGBoost model scores at or above its alert threshold.
+
+    Each finding lists the features that pushed the score up most, from the
+    model's own per-transfer feature contributions.
+    """
+    from backend.agents import transaction_model
+
+    results = []
+    for scored in transaction_model.score(bundle, transactions, accounts):
+        if scored["probability"] < bundle["threshold"]:
+            continue
+        results.append(_result(
+            "transaction",
+            "TRANSACTION",
+            scored["transaction_id"],
+            "ml_risk_assessment",
+            {
+                "risk_score": round(100 * scored["probability"]),
+                "probability": round(scored["probability"], 4),
+                "model": bundle["kind"],
+                "threshold": round(bundle["threshold"], 4),
+                "reasons": [d["feature"] for d in scored["drivers"]],
+                "drivers": scored["drivers"],
+            },
+        ))
+    return results
+
+
 def behavior_agent(transactions: list[dict[str, Any]], logins: list[dict[str, Any]]) -> list[dict[str, Any]]:
     account_rows: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in transactions:

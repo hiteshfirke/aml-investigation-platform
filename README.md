@@ -89,6 +89,21 @@ python -m aml_simulator.evaluation outputs/SIM_<id>
 On held-out seeds (default config, all difficulty levels) it scored precision
 ~0.80-0.85, scenario recall ~0.91-0.95 and typology accuracy ~0.82-0.86.
 
+### ML Transaction Agent
+
+An XGBoost model scores every account-to-account transfer from behaviour
+features available at that moment (no look-ahead, no generator artifacts) and
+explains each alert. On 5 unseen simulations: precision 0.93, recall 0.91,
+F1 0.92, PR-AUC 0.98, against F1 0.23 for the previous rule-based agent.
+The trained model ships in `models/`; the agent runner uses it automatically
+and falls back to the rules if it is missing. Method, ablations and
+limitations: [docs/ML_TRANSACTION_AGENT.md](docs/ML_TRANSACTION_AGENT.md).
+
+```bash
+python -m backend.agents.transaction_model train outputs/SIM_<a> outputs/SIM_<b> ...
+python -m backend.agents.transaction_model evaluate outputs/SIM_<held-out> ...
+```
+
 ### Investigation cases
 
 `backend/agents/investigation.py` turns each detected pattern into a case: the

@@ -11,3 +11,6 @@ uvicorn[standard]>=0.29
 sqlalchemy>=2.0
 psycopg[binary]>=3.1   # PostgreSQL driver used by SQLAlchemy's postgresql:// URLs
 neo4j>=5.0
+# ML Transaction Agent (XGBoost model; scikit-learn for training metrics)
+xgboost>=2.0
+scikit-learn>=1.4

@@ -1,0 +1,32 @@
+{
+  "kind": "xgboost",
+  "threshold": 0.9171079993247986,
+  "features": [
+    "log_amount",
+    "amount_percentile",
+    "amount_vs_sender_median",
+    "cross_border",
+    "sender_out_72h",
+    "sender_receivers_72h",
+    "sender_in_72h",
+    "pass_through_ratio",
+    "pair_repeats_72h",
+    "receiver_senders_48h",
+    "hours_since_sender_active",
+    "sender_devices_7d",
+    "sender_dormant",
+    "receiver_dormant"
+  ],
+  "training_simulations": [
+    "SIM_7d095e408c",
+    "SIM_2baa83fedf",
+    "SIM_5fb6c0b50d",
+    "SIM_23542a135d",
+    "SIM_84efb5572c",
+    "SIM_424ba1a2a5",
+    "SIM_72b7f4d9e4",
+    "SIM_e59233035e"
+  ],
+  "training_rows": 75068,
+  "training_positives": 2415
+}
