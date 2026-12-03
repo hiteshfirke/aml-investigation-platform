@@ -12,6 +12,8 @@ def no_database_export(monkeypatch):
     Exporter logic is covered by its own tests (test_postgres_schema, test_neo4j_exporter).
     """
     monkeypatch.setattr(AMLSimulator, "_export_storage", lambda self, datasets: None)
+    # backend.app loads the developer's .env; keep its Neo4j password out of tests.
+    monkeypatch.delenv("AML_NEO4J_PASSWORD", raising=False)
 
 
 @pytest.fixture(autouse=True)

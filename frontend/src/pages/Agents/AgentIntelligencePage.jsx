@@ -79,8 +79,9 @@ export default function AgentIntelligencePage({ refreshKey = 0, simId = '' }) {
     }
   }
 
+  // A new agent run or another simulation shows the newest run, not the one selected before.
   useEffect(() => {
-    loadResults()
+    loadResults('')
   }, [refreshKey, simId])
 
   const grouped = useMemo(() => AGENTS.reduce((acc, agent) => {

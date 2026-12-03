@@ -5,7 +5,10 @@ from typing import Any
 import os
 from pathlib import Path
 
+from aml_simulator.config import load_env_file
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+load_env_file(PROJECT_ROOT / ".env")
 OUTPUTS_DIR = PROJECT_ROOT / "outputs"
 
 app = FastAPI(title="SBS Data API", version="0.1")

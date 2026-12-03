@@ -98,7 +98,7 @@ def _neo4j_metrics(sim_id: str) -> dict[str, Any]:
                     "AND m.simulation_id = $simulation_id "
                     "AND r.simulation_id = $simulation_id "
                     "WITH n, count(r) AS degree, "
-                    "collect(coalesce(m.account_id, m.customer_id, m.company_id, m.device_id, "
+                    "collect(DISTINCT coalesce(m.account_id, m.customer_id, m.company_id, m.device_id, "
                     "m.beneficiary_id, m.merchant_id, m.ip_id)) [..10] AS neighbors "
                     "WHERE degree >= 3 "
                     "RETURN labels(n)[0] AS entity_type, "

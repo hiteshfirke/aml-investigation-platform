@@ -201,6 +201,17 @@ Set the password as an environment variable before generating a simulation or
 starting the backend, because the Graph Agent uses the same credentials when
 loading network hotspots and investigation evidence:
 
+Instead of exporting it in every shell, the password can be kept in a `.env` file in the
+project root (gitignored; the backend and `python -m aml_simulator.main` read it, and a
+variable already set in the shell wins):
+
+```bash
+# macOS: brew install neo4j, then set the password once before the first start
+neo4j-admin dbms set-initial-password "<your Neo4j password>"
+brew services start neo4j
+echo 'AML_NEO4J_PASSWORD=<your Neo4j password>' > .env
+```
+
 ```powershell
 $env:AML_NEO4J_PASSWORD = "<your Neo4j password>"
 & ".\.venv-1\Scripts\python.exe" -m aml_simulator.main
