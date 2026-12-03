@@ -15,7 +15,7 @@ Status: **Done** = built and measured · **Partial** = exists but weaker than pr
 | 4 | Graph Agent with Neo4j for mule networks, circular transactions, shell companies, layering (diagram: community detection, GNN) | Partial | Typologies are detected (8 patterns, precision ~0.82, recall ~0.93) but in Python, not Neo4j; the Neo4j Graph Agent only flags high-degree nodes; no community detection, no GNN |
 | 5 | Device Intelligence Agent: shared devices, shared IPs, login patterns | Missing | No separate agent; device count is one input of the Behavior Agent; cases list devices shared by their accounts |
 | 6 | Explainable investigation reports using **LLMs** | Partial | Template-based STR draft and case reconstruction (money trail, roles, amount at risk); no LLM |
-| 7 | Decision Agent: overall risk score and **investigation recommendation** (diagram: weighted fusion, Low/Medium/High) | Partial | Highest agent score + 15 per extra agent; no weights, no risk level, no recommendation |
+| 7 | Decision Agent: overall risk score and **investigation recommendation** (diagram: weighted fusion, Low/Medium/High) | Done | Learned weighted fusion of all agents per account, High/Medium/Low levels set to measured precision, recommended action and per-signal contributions. Unseen simulations: PR-AUC 0.98 vs 0.33 for the old combiner. See docs/DECISION_AGENT.md |
 | 8 | Dashboard: networks, behavioural profiles, risk scores, reports, criminal relationships | Partial | 12 pages incl. Money Trail flow diagram, agent findings, cases; no network graph visualisation and no per-customer behaviour profile page |
 
 ## Architecture diagram components
@@ -30,7 +30,7 @@ Status: **Done** = built and measured · **Partial** = exists but weaker than pr
 | Anomaly Detection Agent (Isolation Forest, Autoencoder, One-Class SVM) | Done | All three detectors, unsupervised, on peak-behaviour account features; ensemble precision 0.46 at a 5% alert budget (base rate 0.15), PR-AUC 0.29 on unseen simulations. Adds little beyond the other agents on this simulator (see docs/ANOMALY_AGENT.md) |
 | Similarity Search Agent (embeddings, FAISS, similar criminal accounts) | Missing | Current "similarity" agent counts repeated identical routes |
 | OSINT Agent (sanctions, PEP, high-risk countries, watchlists) + external integrations | Partial | Scores simulated company/beneficiary risk profiles only; no sanctions, PEP, watchlist or high-risk-country data |
-| Evidence fusion engine | Partial | Rule-based fusion only |
+| Evidence fusion engine | Done | Logistic-regression weights over agent signals (Graph and OSINT shown as evidence, not scored) |
 | LLM Investigator (case summary, reasoning, report, recommended action) | Partial | Deterministic case summary and STR draft; no LLM reasoning |
 
 ## Built but not in the synopsis

@@ -8,7 +8,7 @@ const AGENTS = [
   { id: 'similarity', label: 'Similarity Agent', tone: 'orange', description: 'Detects repeated transaction patterns by account and route.' },
   { id: 'osint', label: 'OSINT Agent', tone: 'yellow', description: 'Scores simulated company and beneficiary intelligence indicators.' },
   { id: 'scenario', label: 'Scenario Agent', tone: 'teal', description: 'Detects laundering typologies (structuring, mule rings, cycles, layering, funnels, shell pass-through, dormant reactivation, cross-border routes) from transfer patterns.' },
-  { id: 'decision', label: 'Combined Risk', tone: 'red', description: 'Prioritizes entities detected by multiple intelligence agents.' },
+  { id: 'decision', label: 'Decision Agent', tone: 'red', description: 'Fuses every agent with learned weights into a High / Medium / Low risk level and a recommended action.' },
 ]
 
 export default function AgentIntelligencePage({ refreshKey = 0, simId = '' }) {

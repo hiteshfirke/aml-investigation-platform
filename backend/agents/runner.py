@@ -11,7 +11,8 @@ import pandas as pd
 from sqlalchemy import bindparam, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from backend.agents import transaction_model
+from backend.agents import decision, transaction_model
+from backend.agents.decision import decision_agent
 from backend.agents.scoring import (
     anomaly_agent,
     behavior_agent,
@@ -136,7 +137,9 @@ def run_agents(sim_id: str) -> dict[str, Any]:
         results.extend(similarity_agent(transactions))
         results.extend(osint_agent(companies, beneficiaries))
         results.extend(scenario_agent(transactions, accounts))
-        results.extend(combined_risk_agent(results))
+        # Learned fusion with risk levels when weights are present; otherwise the simple combiner.
+        weights = decision.load()
+        results.extend(decision_agent(results, transactions, weights) if weights else combined_risk_agent(results))
         if results:
             result_frame = pd.DataFrame(results)
             result_frame["simulation_id"] = sim_id

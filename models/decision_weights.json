@@ -1,0 +1,40 @@
+{
+  "signals": [
+    "ml_transaction",
+    "scenario",
+    "anomaly",
+    "behavior",
+    "similarity",
+    "corroborating_agents"
+  ],
+  "weights": [
+    4.323517,
+    4.804452,
+    1.02799,
+    -2.159069,
+    -2.454074,
+    0.748508
+  ],
+  "intercept": -5.995096,
+  "thresholds": {
+    "high": 0.217339,
+    "medium": 0.120016
+  },
+  "training_simulations": [
+    "SIM_d38f7e4f08",
+    "SIM_7767782798",
+    "SIM_02743c1aba",
+    "SIM_2be2d6effa",
+    "SIM_2a653ded39"
+  ],
+  "transaction_model_simulations": [
+    "SIM_7d095e408c",
+    "SIM_2baa83fedf",
+    "SIM_5fb6c0b50d",
+    "SIM_23542a135d",
+    "SIM_84efb5572c",
+    "SIM_424ba1a2a5",
+    "SIM_72b7f4d9e4",
+    "SIM_e59233035e"
+  ]
+}

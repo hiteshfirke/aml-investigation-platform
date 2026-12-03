@@ -117,6 +117,21 @@ and limitations in [docs/ANOMALY_AGENT.md](docs/ANOMALY_AGENT.md).
 python -m backend.agents.anomaly evaluate outputs/SIM_<id> ...
 ```
 
+### Decision Agent
+
+Fuses every agent's evidence into one decision per account: a learned weighted
+score, a High / Medium / Low level and a recommended action, with each signal's
+contribution. Weights are learned on simulations the ML agent never saw and
+stored as plain JSON in `models/decision_weights.json`. On unseen simulations:
+PR-AUC 0.98 (previous combiner 0.33); High is 87% precise; High and Medium
+together catch 97% of fraud accounts. Details:
+[docs/DECISION_AGENT.md](docs/DECISION_AGENT.md).
+
+```bash
+python -m backend.agents.decision train outputs/SIM_<a> ...     # not the ML agent's training runs
+python -m backend.agents.decision evaluate outputs/SIM_<held-out> ...
+```
+
 ### Investigation cases
 
 `backend/agents/investigation.py` turns each detected pattern into a case: the
