@@ -5,7 +5,7 @@ simulation:
   accounts: 1300
   companies: 150
   merchants: 500
-  devices: 700
+  devices: 1700
   ips: 500
   beneficiaries: 1800
   target_transactions: 30000

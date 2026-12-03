@@ -93,8 +93,8 @@ On held-out seeds (default config, all difficulty levels) it scored precision
 
 An XGBoost model scores every account-to-account transfer from behaviour
 features available at that moment (no look-ahead, no generator artifacts) and
-explains each alert. On 5 unseen simulations: precision 0.93, recall 0.91,
-F1 0.92, PR-AUC 0.98, against F1 0.23 for the previous rule-based agent.
+explains each alert. On 5 unseen simulations: precision 0.92, recall 0.91,
+F1 0.91, PR-AUC 0.97, against F1 0.23 for the previous rule-based agent.
 The trained model ships in `models/`; the agent runner uses it automatically
 and falls back to the rules if it is missing. Method, ablations and
 limitations: [docs/ML_TRANSACTION_AGENT.md](docs/ML_TRANSACTION_AGENT.md).
@@ -123,8 +123,8 @@ Fuses every agent's evidence into one decision per account: a learned weighted
 score, a High / Medium / Low level and a recommended action, with each signal's
 contribution. Weights are learned on simulations the ML agent never saw and
 stored as plain JSON in `models/decision_weights.json`. On unseen simulations:
-PR-AUC 0.98 (previous combiner 0.33); High is 87% precise; High and Medium
-together catch 97% of fraud accounts. Details:
+PR-AUC 0.98 (previous combiner 0.42); High is 93% precise and catches 94% of
+fraud accounts. Details:
 [docs/DECISION_AGENT.md](docs/DECISION_AGENT.md).
 
 ```bash

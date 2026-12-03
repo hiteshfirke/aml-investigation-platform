@@ -41,15 +41,6 @@ def parse_float(value: Any, default: float = 0.0) -> float:
         return default
 
 
-def month_bucket(timestamp: str | None) -> str | None:
-    if not timestamp:
-        return None
-    try:
-        return timestamp[:7]
-    except Exception:
-        return None
-
-
 def hour_bucket(timestamp: str | None) -> int | None:
     if not timestamp:
         return None

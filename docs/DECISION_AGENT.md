@@ -45,17 +45,19 @@ Five held-out simulations (seeds 101, 202, 303, 404, 505), none used to train th
 | Method | PR-AUC |
 |---|---|
 | **Decision Agent (learned fusion)** | **0.979** |
-| Strongest single agent signal | 0.942 |
-| Number of agents that flagged the account | 0.707 |
-| Previous combiner (max score + 15 per extra agent) | 0.329 |
+| Strongest single agent signal | 0.949 |
+| Number of agents that flagged the account | 0.821 |
+| Previous combiner (max score + 15 per extra agent) | 0.42 |
 
 | Level | Accounts per simulation | Precision |
 |---|---|---|
-| High | 209 | 0.865 |
-| Medium | 31 | 0.172 |
-| High + Medium recall | | 0.973 |
+| High | 194 | 0.933 |
+| Medium | 0 | — |
+| High + Medium recall | | 0.939 |
 
-### Which signals matter (leave one out, PR-AUC)
+With the current generator (customers own their devices; sharing only within households) no score band below High reached Medium's 0.2 precision target on the validation simulation, so the Medium band is empty and every account below High is Low. On the previous generator High was 0.865 precise, Medium 0.172, and High + Medium recall 0.973.
+
+### Which signals matter (leave one out, PR-AUC; previous generator)
 
 | Signal removed | PR-AUC |
 |---|---|
@@ -78,6 +80,6 @@ python -m backend.agents.decision evaluate outputs/SIM_<held-out> ...
 
 ## Limitations
 
-- High precision on held-out data (0.865) is below its 0.9 target, which was met on the validation simulation.
+- High precision on held-out data is 0.933 (target 0.9). The Medium band is empty on the current generator (see above).
 - Graph and OSINT evidence are shown but not scored.
 - Weights are specific to this simulator's agents and populations; retrain them if an agent changes.

@@ -60,7 +60,7 @@ GET /api/population/age-distribution
 Response: { "buckets": [{"age_range":"18-24","count":20000}, ...] }
 
 GET /api/population/geography
-Response: { "countries": [{"country":"IN","count":60000}, {"country":"SG","count":12000}, ...], "region_map_meta": {"bounds": null}}
+Response: { "countries": [{"country":"IN","count":164,"share":0.164,"transactions_sent":5120,"cross_border_share":0.21}, ...] }
 
 Notes:
 - `income-distribution` returns numeric bins; frontend will render histogram.
@@ -104,7 +104,8 @@ GET /api/behavior/device-distribution
 Response: { "distribution": [{"devices":1,"count":85000},{"devices":2,"count":10000}, ...] }
 
 GET /api/behavior/beneficiary-growth
-Response: { "months": [{"month":"2026-01","total_beneficiaries":1200}, ...] }
+Response: { "weeks": [{"week":1,"start":"2026-11-03","new_beneficiaries":410,"total_beneficiaries":410}, ...] }
+(payees used for the first time in each week of the simulation, and the running total)
 
 GET /api/behavior/customer-comparison?groupA=students&groupB=employees
 Response: { "groupA": {"avg_tx_per_month": 5.1, ...}, "groupB": {...}, "comparison": {"diff_tx_per_month": -1.3, ...} }

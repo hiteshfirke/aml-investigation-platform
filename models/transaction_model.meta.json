@@ -1,6 +1,6 @@
 {
   "kind": "xgboost",
-  "threshold": 0.9171079993247986,
+  "threshold": 0.887046754360199,
   "features": [
     "log_amount",
     "amount_percentile",
@@ -18,15 +18,15 @@
     "receiver_dormant"
   ],
   "training_simulations": [
-    "SIM_7d095e408c",
-    "SIM_2baa83fedf",
-    "SIM_5fb6c0b50d",
-    "SIM_23542a135d",
-    "SIM_84efb5572c",
-    "SIM_424ba1a2a5",
-    "SIM_72b7f4d9e4",
-    "SIM_e59233035e"
+    "SIM_de3c7559c6",
+    "SIM_d021cca11c",
+    "SIM_e3a0b67ed7",
+    "SIM_1944a088c2",
+    "SIM_c8e6a81a9e",
+    "SIM_af451fc886",
+    "SIM_1034b97a87",
+    "SIM_a2aa121a60"
   ],
-  "training_rows": 75068,
-  "training_positives": 2415
+  "training_rows": 75120,
+  "training_positives": 2391
 }

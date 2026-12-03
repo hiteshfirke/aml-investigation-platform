@@ -26,6 +26,21 @@ const navItems = [
   { id: 'reports', label: 'Reports' },
 ]
 
+const pct = (value) => `${(value * 100).toFixed(1)}%`
+
+// [field from /drift/periods, label, formatter(value, inr)]
+const DRIFT_METRICS = [
+  ['transactions', 'Transactions', (v) => v.toLocaleString()],
+  ['transactions_per_day', 'Transactions / day', (v) => v.toFixed(1)],
+  ['mean_amount', 'Mean amount', (v, inr) => inr.format(v)],
+  ['median_amount', 'Median amount', (v, inr) => inr.format(v)],
+  ['night_share', 'Night-time share (22:00–06:00)', pct],
+  ['top_channel', 'Top channel', (v) => v],
+  ['top_channel_share', 'Top channel share', pct],
+  ['cross_border_share', 'Cross-border share', pct],
+  ['device_sharing_fraction', 'Devices shared across customers', pct],
+]
+
 function App() {
   const [active, setActive] = useState('overview')
   const [driftPeriods, setDriftPeriods] = useState([])
@@ -104,16 +119,52 @@ function App() {
         <span className="chip">{driftPeriods.length} periods</span>
       </div>
       <div className="p-4 space-y-4">
-        <div className="grid gap-3 md:grid-cols-2">
-          {driftPeriods.length ? driftPeriods.map((period) => (
-            <div key={period.id} className="rounded border border-slate-200 bg-slate-50 p-3">
-              <div className="text-sm font-medium">{period.label}{period.profile ? ` · ${period.profile}` : ''}</div>
-              <div className="text-xs text-slate-500">Days {period.start_day}–{period.end_day ?? 'end'} · {(period.transactions ?? 0).toLocaleString()} transactions</div>
-            </div>
-          )) : <div className="text-slate-500">No drift periods for this simulation.</div>}
-        </div>
+        {driftPeriods.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-slate-500">
+                  <th className="p-2">Metric</th>
+                  {driftPeriods.map((period) => (
+                    <th key={period.id} className="p-2">
+                      <div className="font-medium text-slate-700">{period.label}</div>
+                      <div className="text-xs font-normal">Days {period.start_day}–{period.end_day ?? 'end'}{period.profile ? ` · ${period.profile}` : ''}</div>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {DRIFT_METRICS.map(([key, label, format]) => {
+                  const base = driftPeriods[0][key]
+                  return (
+                    <tr key={key} className="border-t border-slate-200">
+                      <td className="p-2 text-slate-600">{label}</td>
+                      {driftPeriods.map((period, index) => {
+                        const value = period[key]
+                        const change = index > 0 && typeof value === 'number' && typeof base === 'number' && base !== 0
+                          ? Math.round(((value - base) / Math.abs(base)) * 100) : null
+                        return (
+                          <td key={period.id} className="p-2">
+                            {value == null ? '—' : format(value, inr)}
+                            {change !== null && change !== 0 && (
+                              <span className={`ml-1 text-xs ${Math.abs(change) >= 20 ? 'font-semibold text-red-600' : 'text-slate-500'}`}>
+                                {change > 0 ? '+' : ''}{change}%
+                              </span>
+                            )}
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : <div className="text-slate-500">No drift periods for this simulation.</div>}
         <div className="rounded border border-slate-200 p-3 text-sm text-slate-600">
-          Each period applies its own profile: amount multiplier, channel mix, timing, velocity and device sharing.
+          Each period applies its own profile (amount, channel mix, timing, velocity, device sharing). Percentages are the
+          change against the first period; changes of 20% or more are highlighted. A model trained on one period can miss
+          fraud in another, so these shifts are what the agents must stay robust to.
         </div>
       </div>
     </div>

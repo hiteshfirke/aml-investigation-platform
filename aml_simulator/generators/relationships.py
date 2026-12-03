@@ -19,10 +19,19 @@ class RelationshipGenerator:
             )
             for row in devices.itertuples(index=False)
         }
-        for account_id in accounts.account_id:
-            count = int(self.rng.choice([1, 1, 1, 2, 2, 3], p=[.35, .2, .15, .12, .1, .08]))
-            chosen = self.rng.choice(devices.device_id.to_numpy(), size=count, replace=False)
-            for j, device_id in enumerate(chosen):
+        # Devices belong to a customer: 1-3 personal devices, used by all of that customer's
+        # accounts and by no other customer. Only if the device table runs out are devices reused.
+        all_devices = devices.device_id.to_numpy()
+        pool = list(self.rng.permutation(all_devices))
+        customer_devices: dict[str, list[str]] = {}
+        for customer_id in dict.fromkeys(accounts.customer_id):
+            count = min(int(self.rng.choice([1, 2, 3], p=[.55, .33, .12])), len(all_devices))
+            if len(pool) >= count:
+                customer_devices[customer_id] = [pool.pop() for _ in range(count)]
+            else:
+                customer_devices[customer_id] = list(self.rng.choice(all_devices, size=count, replace=False))
+        for account_id, customer_id in zip(accounts.account_id, accounts.customer_id):
+            for j, device_id in enumerate(customer_devices[customer_id]):
                 first_seen, last_seen = device_times.get(device_id, (None, None))
                 rows.append({
                     "id": uid("AD"),

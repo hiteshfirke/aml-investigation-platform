@@ -7,6 +7,9 @@ import pandas as pd
 from aml_simulator.generators.behavior import BehaviorModel
 from aml_simulator.utils import uid
 
+# Share of an account's transactions made on its household/shop group's shared device.
+SHARED_DEVICE_RATE = {"high": 0.3, "medium": 0.1}
+
 
 class TransactionGenerator:
     """
@@ -108,6 +111,23 @@ class TransactionGenerator:
             amt *= 1.0 + float(self.rng.normal(0.0, noise))
         return round(float(max(1.0, amt)), 2)
 
+    def _household_devices(self, account_ids, device_map) -> dict[str, str]:
+        """account -> the device its household/shop group shares (not the account's own)."""
+        shared: dict[str, str] = {}
+        order = [str(a) for a in self.rng.permutation(account_ids)]
+        i = 0
+        while i < len(order):
+            group = order[i:i + int(self.rng.integers(2, 5))]
+            i += len(group)
+            owner = next((a for a in group if device_map.get(a)), None)
+            if owner is None:
+                continue
+            device = str(device_map[owner][0])
+            for account in group:
+                if account != owner and device not in map(str, device_map.get(account, [])):
+                    shared[account] = device
+        return shared
+
     # ---------------------------
     # Main generator
     # ---------------------------
@@ -125,13 +145,9 @@ class TransactionGenerator:
         ip_ids = ips.ip_id.to_numpy() if not ips.empty else np.array([], dtype=object)
         account_ids = accounts.account_id.to_numpy() if not accounts.empty else np.array([], dtype=object)
 
-        # pool of all device ids for shared-device behavior
-        all_devices = np.array([], dtype=object)
-        if device_map:
-            pools = []
-            for v in device_map.values():
-                pools.extend([str(x) for x in v])
-            all_devices = np.unique(np.array(pools, dtype=object))
+        # Device sharing among ordinary customers happens within a small household or shop
+        # group: each group of 2-4 accounts has one shared device (the first member's primary).
+        shared_device = self._household_devices(account_ids, device_map)
 
         start = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days)
 
@@ -200,8 +216,9 @@ class TransactionGenerator:
 
                 # device selection: prefer explicit setting in drift, then difficulty
                 device_sharing = effective_drift.get("device_sharing") or effective_diff.get("device_sharing")
-                if device_sharing == "high" and all_devices.size > 0:
-                    device_id = str(self.rng.choice(all_devices)) if self.rng.random() < 0.75 else (str(self.rng.choice(device_map.get(account_id, []))) if account_id in device_map else None)
+                share_rate = SHARED_DEVICE_RATE.get(device_sharing, 0.0)
+                if account_id in shared_device and self.rng.random() < share_rate:
+                    device_id = shared_device[account_id]
                 else:
                     device_id = str(self.rng.choice(device_map.get(account_id, []))) if account_id in device_map else None
 

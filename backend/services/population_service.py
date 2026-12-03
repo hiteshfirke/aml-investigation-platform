@@ -59,9 +59,27 @@ def age_distribution(sim_id: str) -> dict[str, Any]:
 
 
 def geography(sim_id: str) -> dict[str, Any]:
+    """Customers per country, with the transactions sent from it and how many crossed a border."""
     rows = read_csv_rows(sim_id, "customers.csv")
     if not rows:
-        return {"countries": [], "region_map_meta": {"bounds": None}}
-    counts = Counter(row.get("country", "unknown") for row in rows)
-    countries = [{"country": key, "count": value} for key, value in counts.most_common(10)]
-    return {"countries": countries, "region_map_meta": {"bounds": None}}
+        return {"countries": []}
+    customers = Counter(row.get("country", "unknown") for row in rows)
+    sent, cross = Counter(), Counter()
+    for tx in read_csv_rows(sim_id, "transactions.csv"):
+        country = tx.get("sender_country")
+        if country:
+            sent[country] += 1
+            if tx.get("receiver_country") and tx["receiver_country"] != country:
+                cross[country] += 1
+    total = sum(customers.values())
+    countries = [
+        {
+            "country": country,
+            "count": count,
+            "share": round(count / total, 4),
+            "transactions_sent": sent[country],
+            "cross_border_share": round(cross[country] / sent[country], 4) if sent[country] else 0.0,
+        }
+        for country, count in customers.most_common(10)
+    ]
+    return {"countries": countries}

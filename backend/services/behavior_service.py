@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+from datetime import datetime, timedelta
 from typing import Any
 
-from backend.services._utils import hour_bucket, month_bucket, parse_float, read_csv_rows
+from backend.services._utils import hour_bucket, parse_float, read_csv_rows
 
 
 def hourly(sim_id: str) -> dict[str, Any]:
@@ -27,15 +28,23 @@ def device_distribution(sim_id: str) -> dict[str, Any]:
 
 
 def beneficiary_growth(sim_id: str) -> dict[str, Any]:
-    rows = read_csv_rows(sim_id, "transactions.csv")
-    month_map: dict[str, set[str]] = defaultdict(set)
-    for row in rows:
-        bucket = month_bucket(row.get("timestamp"))
-        beneficiary = row.get("beneficiary_id")
-        if bucket and beneficiary:
-            month_map[bucket].add(beneficiary)
-    growth = [{"month": month, "total_beneficiaries": len(values)} for month, values in sorted(month_map.items())]
-    return {"months": growth}
+    """Per week of the simulation: payees used for the first time, and the running total."""
+    first_used: dict[str, datetime] = {}
+    for row in read_csv_rows(sim_id, "transactions.csv"):
+        beneficiary, stamp = row.get("beneficiary_id"), row.get("timestamp")
+        if beneficiary and stamp:
+            when = datetime.fromisoformat(stamp)
+            if beneficiary not in first_used or when < first_used[beneficiary]:
+                first_used[beneficiary] = when
+    if not first_used:
+        return {"weeks": []}
+    start = min(first_used.values()).date()
+    new_per_week = Counter((when.date() - start).days // 7 for when in first_used.values())
+    weeks, total = [], 0
+    for week in range(max(new_per_week) + 1):
+        total += new_per_week.get(week, 0)
+        weeks.append({"week": week + 1, "start": str(start + timedelta(days=7 * week)), "new_beneficiaries": new_per_week.get(week, 0), "total_beneficiaries": total})
+    return {"weeks": weeks}
 
 
 def _customer_type(name: str) -> str:
@@ -50,8 +59,6 @@ def customer_comparison(sim_id: str, group_a: str = "students", group_b: str = "
     timestamps = [t["timestamp"] for t in transactions if t.get("timestamp")]
     span_days = 30.0
     if timestamps:
-        from datetime import datetime
-
         span_days = max(1.0, (datetime.fromisoformat(max(timestamps)) - datetime.fromisoformat(min(timestamps))).days + 1)
 
     counts: dict[str, int] = Counter()

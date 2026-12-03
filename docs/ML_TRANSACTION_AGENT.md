@@ -45,11 +45,11 @@ A model trained on those four artifact fields **alone** reaches PR-AUC 0.91, so 
 
 ## Results
 
-Trained on 8 simulations (seeds 1-8, all difficulty levels), evaluated on 5 unseen simulations (seeds 101, 202, 303, 404, 505). Mean ± std over the 5 test simulations:
+Trained on 8 simulations (seeds 1-8, all difficulty levels), evaluated on 5 unseen simulations (seeds 101, 202, 303, 404, 505). Mean ± std over the 5 test simulations. The XGBoost row is from the current generator, where each customer owns 1-3 devices and devices are shared only within households during high/medium device-sharing drift periods; the other rows, the typology recall and the ablation below were measured on the previous generator (one random device pool), where the XGBoost model scored 0.93 / 0.91 / 0.92 / 0.98.
 
 | Method | Precision | Recall | F1 | PR-AUC |
 |---|---|---|---|---|
-| **ML Transaction Agent (XGBoost)** | 0.93 ± 0.01 | 0.91 ± 0.02 | **0.92 ± 0.01** | 0.98 |
+| **ML Transaction Agent (XGBoost)** | 0.92 ± 0.02 | 0.91 ± 0.02 | **0.91 ± 0.01** | 0.97 |
 | Random Forest (same features) | 0.90 ± 0.01 | 0.93 ± 0.02 | 0.91 ± 0.01 | 0.97 |
 | Typology rules (scenario agent) | 0.85 ± 0.03 | 0.97 ± 0.01 | 0.91 ± 0.02 | — |
 | Previous rule Transaction Agent | 0.17 ± 0.02 | 0.36 ± 0.07 | 0.23 ± 0.01 | — |
