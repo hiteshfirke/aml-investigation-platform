@@ -4,11 +4,15 @@ const STATUSES = ['OPEN', 'INVESTIGATING', 'ESCALATED', 'CLOSED']
 const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
 const DISPOSITIONS = ['NONE', 'SUSPICIOUS', 'NOT_SUSPICIOUS', 'INSUFFICIENT_EVIDENCE']
 
-export default function CaseManagementPage({ simId = '' }) {
+export default function CaseManagementPage({ simId = '', focus = null }) {
   const [cases, setCases] = useState([])
   const [statusFilter, setStatusFilter] = useState('ALL')
   const [priorityFilter, setPriorityFilter] = useState('ALL')
   const [search, setSearch] = useState('')
+
+  useEffect(() => {
+    if (focus) setSearch(focus.query)
+  }, [focus])
   const [selectedCase, setSelectedCase] = useState(null)
   const [draft, setDraft] = useState(null)
   const [loading, setLoading] = useState(true)

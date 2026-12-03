@@ -7,7 +7,7 @@ import TransactionChannelsChart from './TransactionChannelsChart'
 import TransactionTable from './TransactionTable'
 import TransactionDrawer from './TransactionDrawer'
 
-export default function TransactionPage({ simId }) {
+export default function TransactionPage({ simId, focus = null }) {
   const [summary, setSummary] = useState(null)
   const [activity, setActivity] = useState(null)
   const [filterOptions, setFilterOptions] = useState(null)
@@ -21,6 +21,15 @@ export default function TransactionPage({ simId }) {
   const [filters, setFilters] = useState({ search: '', date_range: '', country: '', transaction_type: '' })
   const [appliedFilters, setAppliedFilters] = useState(filters)
   const [drawerTx, setDrawerTx] = useState(null)
+
+  // A header search opens this page filtered to what was searched.
+  useEffect(() => {
+    if (!focus) return
+    const searched = { search: focus.query, date_range: '', country: '', transaction_type: '' }
+    setFilters(searched)
+    setAppliedFilters(searched)
+    setPage(0)
+  }, [focus])
 
   useEffect(() => {
     const query = simId ? `?sim_id=${encodeURIComponent(simId)}` : ''

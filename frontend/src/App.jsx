@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import './App.css'
 import TransactionPage from './pages/TransactionIntelligence/TransactionPage'
 import OverviewPage from './pages/Overview/OverviewPage'
@@ -7,6 +7,7 @@ import PopulationPage from './pages/Population/PopulationPage'
 import AgentIntelligencePage from './pages/Agents/AgentIntelligencePage'
 import CaseManagementPage from './pages/Cases/CaseManagementPage'
 import MoneyTrailPage from './pages/Investigation/MoneyTrailPage'
+import NotificationsMenu from './components/NotificationsMenu'
 
 const API_BASE = '/api'
 
@@ -39,6 +40,26 @@ function App() {
   const [generatingSimulation, setGeneratingSimulation] = useState(false)
   const [status, setStatus] = useState(null)
   const [agentRefreshKey, setAgentRefreshKey] = useState(0)
+  const [searchText, setSearchText] = useState('')
+  // The page a header search opened, and what it searched for; cleared by normal navigation.
+  const [focus, setFocus] = useState(null)
+
+  const navigate = (page) => {
+    setFocus(null)
+    setActive(page)
+  }
+
+  const search = (event) => {
+    event.preventDefault()
+    const query = searchText.trim()
+    if (!query) return
+    // CASE_0004: a money-trail case; CASE_<12 hex>: an analyst case; anything else: an id or text in the transactions.
+    const page = /^CASE_\d+$/i.test(query) ? 'trail' : /^CASE_[0-9a-f]{12}$/i.test(query) ? 'cases' : 'transactions'
+    // Ids are written CASE_0004 and CASE_<lowercase hex>, whatever case was typed.
+    const normalized = page === 'transactions' ? query : `CASE_${query.slice(5).toLowerCase()}`
+    setFocus({ page, query: normalized, at: Date.now() })
+    setActive(page)
+  }
 
   useEffect(() => {
     fetch(`${API_BASE}/simulations`)
@@ -274,14 +295,14 @@ function App() {
   const pages = {
     overview: <OverviewPage simId={selectedSimulation} />,
     population: <PopulationPage simId={selectedSimulation} />,
-    transactions: <TransactionPage simId={selectedSimulation} />,
+    transactions: <TransactionPage simId={selectedSimulation} focus={focus?.page === 'transactions' ? focus : null} />,
     behavior: <BehaviorPage simId={selectedSimulation} />,
     drift: renderDrift(),
     scenarios: renderScenarios(),
     networks: renderNetworks(),
     agents: <AgentIntelligencePage refreshKey={agentRefreshKey} simId={selectedSimulation} />,
-    trail: <MoneyTrailPage simId={selectedSimulation} />,
-    cases: <CaseManagementPage simId={selectedSimulation} />,
+    trail: <MoneyTrailPage simId={selectedSimulation} focus={focus?.page === 'trail' ? focus : null} />,
+    cases: <CaseManagementPage simId={selectedSimulation} focus={focus?.page === 'cases' ? focus : null} />,
     validation: renderValidation(),
     reports: renderReports(),
   }
@@ -300,7 +321,7 @@ function App() {
               key={item.id}
               type="button"
               className={`nav-button ${active === item.id ? 'active' : ''}`}
-              onClick={() => setActive(item.id)}
+              onClick={() => navigate(item.id)}
             >
               {item.label}
             </button>
@@ -310,10 +331,18 @@ function App() {
 
       <main className="main-panel">
         <header className="topbar">
-          <div className="search-box">
-            <span className="search-label">Search</span>
-            <div className="search-input">Search datasets, entities, scenarios</div>
-          </div>
+          <form className="search-box" role="search" onSubmit={search}>
+            <label className="search-label" htmlFor="global-search">Search</label>
+            <input
+              id="global-search"
+              className="search-input"
+              type="search"
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+              placeholder="Account, transaction, case, company, device or IP id, then Enter"
+              disabled={!selectedSimulation}
+            />
+          </form>
 
           <div className="header-actions">
             <label className="header-pill">
@@ -330,15 +359,16 @@ function App() {
                 ))}
               </select>
             </label>
-            <span className="header-pill success">Status: Completed</span>
+            <span className={`header-pill ${generatingSimulation || runningAgents ? '' : 'success'}`}>
+              Status: {generatingSimulation ? 'Generating…' : runningAgents ? 'Running agents…' : 'Ready'}
+            </span>
             <button type="button" className="secondary-btn" onClick={generateSimulation} disabled={generatingSimulation || runningAgents}>
               {generatingSimulation ? 'Generating…' : 'Generate Transactions'}
             </button>
             <button type="button" className="secondary-btn" onClick={runAgents} disabled={!selectedSimulation || runningAgents || generatingSimulation}>
               {runningAgents ? 'Running agents…' : 'Run Agents'}
             </button>
-            <button type="button" className="secondary-btn">Notifications</button>
-            <div className="avatar">AK</div>
+            <NotificationsMenu simId={selectedSimulation} refreshKey={agentRefreshKey} onNavigate={navigate} />
           </div>
         </header>
         {status && (

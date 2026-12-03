@@ -218,15 +218,28 @@ function NarrativePanel({ simId, caseId }) {
   )
 }
 
-export default function MoneyTrailPage({ simId = '' }) {
+export default function MoneyTrailPage({ simId = '', focus = null }) {
   const [summary, setSummary] = useState({ cases: [], total_amount_at_risk: 0 })
   const [typology, setTypology] = useState('ALL')
   const [selectedId, setSelectedId] = useState('')
   const [caseData, setCaseData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [notFound, setNotFound] = useState('')
+
+  // A header search for a case id that is already loaded selects it.
+  useEffect(() => {
+    if (!focus || !summary.cases.length) return
+    const searched = summary.cases.find((item) => item.case_id === focus.query)
+    if (searched) {
+      setTypology('ALL')
+      setSelectedId(searched.case_id)
+    }
+    setNotFound(searched ? '' : focus.query)
+  }, [focus])
 
   useEffect(() => {
+    setNotFound('')
     setCaseData(null)
     setSelectedId('')
     setTypology('ALL')
@@ -246,7 +259,9 @@ export default function MoneyTrailPage({ simId = '' }) {
       .then((data) => {
         if (cancelled) return
         setSummary(data)
-        setSelectedId(data.cases[0]?.case_id || '')
+        const searched = focus && data.cases.find((item) => item.case_id === focus.query)
+        setSelectedId(searched?.case_id || data.cases[0]?.case_id || '')
+        if (focus && !searched) setNotFound(focus.query)
       })
       .catch((err) => !cancelled && setError(err.message))
       .finally(() => !cancelled && setLoading(false))
@@ -281,6 +296,7 @@ export default function MoneyTrailPage({ simId = '' }) {
           <span className="chip">Ordered by money at risk</span>
         </div>
         {error && <div className="mx-4 mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
+        {notFound && <div role="status" className="mx-4 mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">No money-trail case {notFound} in this simulation.</div>}
         <div className="grid gap-3 p-4 md:grid-cols-3">
           <div className="metric-card"><div className="metric-header"><span>Cases</span></div><div className="metric-value">{summary.cases.length}</div></div>
           <div className="metric-card"><div className="metric-header"><span>Total money at risk</span></div><div className="metric-value">{money(summary.total_amount_at_risk)}</div></div>
