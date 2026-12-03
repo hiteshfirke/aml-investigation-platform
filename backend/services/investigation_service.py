@@ -1,6 +1,8 @@
 """Investigation cases for the dashboard, built from a simulation's observable CSVs."""
 from __future__ import annotations
 
+import hashlib
+import json
 from collections import defaultdict
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -91,6 +93,37 @@ def get_case(sim_id: str, case_id: str) -> dict[str, Any]:
     raise FileNotFoundError("case not found")
 
 
+def _fingerprint(case: dict[str, Any]) -> str:
+    """Identifies a case by its transactions, so a saved narrative is never shown for a different case."""
+    return hashlib.sha256(",".join(sorted(s["transaction_id"] for s in case["trail"])).encode()).hexdigest()[:16]
+
+
+def _narrative_path(sim_id: str, case_id: str):
+    # case_id has already been matched against this simulation's cases by get_case().
+    return get_simulation_dir(sim_id) / "investigations" / f"{case_id}.narrative.json"
+
+
+def get_narrative(sim_id: str, case_id: str) -> dict[str, Any]:
+    case = get_case(sim_id, case_id)
+    path = _narrative_path(sim_id, case_id)
+    if path.exists():
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        if saved.get("case_fingerprint") == _fingerprint(case):
+            return saved
+    raise FileNotFoundError("narrative not generated for this case yet")
+
+
+def generate_narrative(sim_id: str, case_id: str) -> dict[str, Any]:
+    from backend.agents import llm_investigator
+
+    case = get_case(sim_id, case_id)
+    narrative = {**llm_investigator.generate(case), "case_id": case_id, "case_fingerprint": _fingerprint(case)}
+    path = _narrative_path(sim_id, case_id)
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps(narrative, indent=2), encoding="utf-8")
+    return narrative
+
+
 def _money(value: float) -> str:
     return f"INR {value:,.2f}"
 
@@ -118,6 +151,24 @@ def str_draft(sim_id: str, case_id: str) -> str:
     """
     case = get_case(sim_id, case_id)
     generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    try:
+        narrative = get_narrative(sim_id, case_id)
+    except FileNotFoundError:
+        narrative = None
+    if narrative and narrative.get("source") == "llm" and narrative.get("verification", {}).get("grounded"):
+        grounds = [
+            narrative["summary"],
+            "",
+            narrative["narrative"],
+            "",
+            f"_Drafted by the LLM Investigator ({narrative.get('model')}) and checked against the case data: "
+            f"{narrative['verification']['ids_checked']} ids verified"
+            + (f"; amounts not found in the data, to check: {', '.join(narrative['verification']['unmatched_amounts'])}"
+               if narrative["verification"]["unmatched_amounts"] else "; all stated amounts match the data")
+            + "._",
+        ]
+    else:
+        grounds = [_grounds(case)]
     lines = [
         f"# Suspicious Transaction Report: DRAFT for review ({case['case_id']})",
         "",
@@ -137,7 +188,7 @@ def str_draft(sim_id: str, case_id: str) -> str:
         "",
         "## 2. Grounds of suspicion",
         "",
-        _grounds(case),
+        *grounds,
         "",
         "## 3. Accounts involved",
         "",

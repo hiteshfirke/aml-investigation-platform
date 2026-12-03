@@ -14,7 +14,7 @@ Status: **Done** = built and measured · **Partial** = exists but weaker than pr
 | 3 | Behavior Agent: profile behaviour, detect **abnormal changes** | Partial | Thresholds on countries, devices and failed logins; no per-customer baseline or change detection |
 | 4 | Graph Agent with Neo4j for mule networks, circular transactions, shell companies, layering (diagram: community detection, GNN) | Partial | Typologies are detected (8 patterns, precision ~0.82, recall ~0.93) but in Python, not Neo4j; the Neo4j Graph Agent only flags high-degree nodes; no community detection, no GNN |
 | 5 | Device Intelligence Agent: shared devices, shared IPs, login patterns | Missing | No separate agent; device count is one input of the Behavior Agent; cases list devices shared by their accounts |
-| 6 | Explainable investigation reports using **LLMs** | Partial | Template-based STR draft and case reconstruction (money trail, roles, amount at risk); no LLM |
+| 6 | Explainable investigation reports using **LLMs** | Done | A local open model (qwen2.5:14b via Ollama, free, offline) or Claude writes each case narrative, findings with cited evidence, recommended action and gaps from the case data only; every id is verified (invented ids reject the output) and amounts are checked; verified narratives feed the STR draft; template fallback without credentials. See docs/LLM_INVESTIGATOR.md |
 | 7 | Decision Agent: overall risk score and **investigation recommendation** (diagram: weighted fusion, Low/Medium/High) | Done | Learned weighted fusion of all agents per account, High/Medium/Low levels set to measured precision, recommended action and per-signal contributions. Unseen simulations: PR-AUC 0.98 vs 0.33 for the old combiner. See docs/DECISION_AGENT.md |
 | 8 | Dashboard: networks, behavioural profiles, risk scores, reports, criminal relationships | Partial | 12 pages incl. Money Trail flow diagram, agent findings, cases; no network graph visualisation and no per-customer behaviour profile page |
 
@@ -31,7 +31,7 @@ Status: **Done** = built and measured · **Partial** = exists but weaker than pr
 | Similarity Search Agent (embeddings, FAISS, similar criminal accounts) | Missing | Current "similarity" agent counts repeated identical routes |
 | OSINT Agent (sanctions, PEP, high-risk countries, watchlists) + external integrations | Partial | Scores simulated company/beneficiary risk profiles only; no sanctions, PEP, watchlist or high-risk-country data |
 | Evidence fusion engine | Done | Logistic-regression weights over agent signals (Graph and OSINT shown as evidence, not scored) |
-| LLM Investigator (case summary, reasoning, report, recommended action) | Partial | Deterministic case summary and STR draft; no LLM reasoning |
+| LLM Investigator (case summary, reasoning, report, recommended action) | Done | Structured, grounded output from a local model (default) or Claude, with verification and template fallback |
 
 ## Built but not in the synopsis
 

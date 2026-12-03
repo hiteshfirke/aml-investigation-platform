@@ -131,6 +131,93 @@ function TrailDiagram({ caseData }) {
   )
 }
 
+function NarrativePanel({ simId, caseId }) {
+  const [narrative, setNarrative] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const url = `/api/simulations/${encodeURIComponent(simId)}/investigation-cases/${encodeURIComponent(caseId)}/narrative`
+
+  useEffect(() => {
+    let cancelled = false
+    setNarrative(null)
+    setError('')
+    fetch(url)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => !cancelled && setNarrative(data))
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [url])
+
+  const generate = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      const response = await fetch(url, { method: 'POST' })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.detail || 'Narrative generation failed')
+      setNarrative(data)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const check = narrative?.verification
+  return (
+    <section className="rounded-xl border border-slate-200 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h4 className="text-sm font-semibold text-slate-700">Investigator narrative</h4>
+          {narrative && (
+            <p className="mt-1 text-xs text-slate-500">
+              {narrative.source === 'llm'
+                ? `Written by ${narrative.model} from this case's data only`
+                : `Template write-up (${narrative.reason})`}
+              {' · '}{narrative.generated_at?.replace('T', ' ').slice(0, 16)}
+            </p>
+          )}
+        </div>
+        <button type="button" className="secondary-btn" onClick={generate} disabled={busy}>
+          {busy ? 'Writing…' : narrative ? 'Regenerate' : 'Generate narrative'}
+        </button>
+      </div>
+      {error && <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-2 text-sm text-rose-700" role="alert">{error}</div>}
+      {!narrative && !busy && <p className="mt-3 text-sm text-slate-500">No narrative yet. Generating one asks the configured LLM (a free local model through Ollama by default) and checks its answer against the case data.</p>}
+      {narrative && (
+        <div className="mt-3 space-y-3 text-sm text-slate-700">
+          {check && (
+            <div className={`rounded-lg p-2 text-xs ${check.grounded && !check.unmatched_amounts.length ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
+              {check.grounded ? `Verified: ${check.ids_checked} ids found in the case data` : `Rejected: ${check.unknown_ids.length} ids not in the case`}
+              {check.unmatched_amounts.length ? ` · amounts not found in the data, check before use: ${check.unmatched_amounts.join(', ')}` : ` · ${check.amounts_checked} amounts match the data`}
+            </div>
+          )}
+          <p className="font-medium">{narrative.summary}</p>
+          <p className="whitespace-pre-line text-slate-600">{narrative.narrative}</p>
+          <div>
+            <div className="mb-1 font-semibold">Key findings</div>
+            <ul className="space-y-2">
+              {narrative.key_findings.map((finding, index) => (
+                <li key={index}>
+                  {finding.statement}
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {finding.evidence.slice(0, 8).map((id) => <span key={id} className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">{id}</span>)}
+                    {finding.evidence.length > 8 && <span className="text-[10px] text-slate-500">+{finding.evidence.length - 8} more</span>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-lg bg-slate-50 p-2"><span className="font-semibold">Recommended action:</span> {narrative.recommended_action}</div>
+          {narrative.gaps?.length > 0 && (
+            <div><span className="font-semibold">Still needed:</span> {narrative.gaps.join('; ')}</div>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
 export default function MoneyTrailPage({ simId = '' }) {
   const [summary, setSummary] = useState({ cases: [], total_amount_at_risk: 0 })
   const [typology, setTypology] = useState('ALL')
@@ -302,6 +389,8 @@ export default function MoneyTrailPage({ simId = '' }) {
                     ))}
                   </ol>
                 </section>
+
+                <NarrativePanel simId={simId} caseId={caseData.case_id} />
 
                 <section className="grid gap-3 md:grid-cols-3">
                   <div className="rounded-lg border border-slate-200 p-3 text-sm">

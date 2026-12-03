@@ -253,6 +253,23 @@ def investigation_case(sim_id: str, case_id: str):
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
+@app.get("/api/simulations/{sim_id}/investigation-cases/{case_id}/narrative")
+def investigation_case_narrative(sim_id: str, case_id: str):
+    try:
+        return JSONResponse(investigation_service.get_narrative(sim_id, case_id))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/simulations/{sim_id}/investigation-cases/{case_id}/narrative")
+def generate_investigation_case_narrative(sim_id: str, case_id: str):
+    """Ask the LLM Investigator for a grounded narrative (falls back to a template without credentials)."""
+    try:
+        return JSONResponse(investigation_service.generate_narrative(sim_id, case_id))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 @app.get("/api/simulations/{sim_id}/investigation-cases/{case_id}/str")
 def investigation_case_str(sim_id: str, case_id: str):
     try:

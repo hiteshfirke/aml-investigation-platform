@@ -150,6 +150,19 @@ purity 0.89 ± 0.03, role accuracy 0.91 ± 0.03, final-holder recall
 Linking outside accounts through shared devices was evaluated and dropped: it
 scored below the random base rate (0.09 vs 0.15).
 
+### LLM Investigator
+
+On the Money Trail page, "Generate narrative" asks an LLM to write the case
+summary, chronological narrative, key findings with cited evidence, recommended
+action and open questions, using only that case's data. By default it is a free
+local model (`qwen2.5:14b` through [Ollama](https://ollama.com): run
+`ollama pull qwen2.5:14b` once), so case data never leaves the machine; set
+`AML_LLM_PROVIDER=anthropic` to use Claude instead. Every id the model mentions
+is checked against the case (an invented id rejects the output) and every
+amount is matched against the data. Verified narratives become the STR draft's
+grounds of suspicion; if no model is available a template write-up is used.
+Details: [docs/LLM_INVESTIGATOR.md](docs/LLM_INVESTIGATOR.md).
+
 The OSINT Agent uses observable synthetic company and beneficiary risk profiles.
 It does not query live sanctions lists, news, or external identity providers.
 OSINT findings are persisted in `agent_results` and their source records are

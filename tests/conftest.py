@@ -12,3 +12,11 @@ def no_database_export(monkeypatch):
     Exporter logic is covered by its own tests (test_postgres_schema, test_neo4j_exporter).
     """
     monkeypatch.setattr(AMLSimulator, "_export_storage", lambda self, datasets: None)
+
+
+@pytest.fixture(autouse=True)
+def no_real_llm(monkeypatch):
+    """Tests never call a real model: a local Ollama on the developer's machine would make
+    them slow and non-deterministic. Ollama tests start their own stub server."""
+    monkeypatch.setenv("AML_OLLAMA_URL", "http://127.0.0.1:9")
+    monkeypatch.delenv("AML_LLM_PROVIDER", raising=False)
