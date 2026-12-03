@@ -13,6 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from backend.agents import transaction_model
 from backend.agents.scoring import (
+    anomaly_agent,
     behavior_agent,
     ml_transaction_agent,
     combined_risk_agent,
@@ -130,6 +131,7 @@ def run_agents(sim_id: str) -> dict[str, Any]:
         model = transaction_model.load()
         results = ml_transaction_agent(transactions, accounts, model) if model else transaction_agent(transactions)
         results.extend(behavior_agent(transactions, logins))
+        results.extend(anomaly_agent(transactions, accounts))
         results.extend(graph_agent(_neo4j_metrics(sim_id)))
         results.extend(similarity_agent(transactions))
         results.extend(osint_agent(companies, beneficiaries))

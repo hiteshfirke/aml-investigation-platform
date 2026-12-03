@@ -27,7 +27,7 @@ Status: **Done** = built and measured · **Partial** = exists but weaker than pr
 | Graph builder (NetworkX / Neo4j), label generator, PostgreSQL + Neo4j | Done | Labels isolated in a separate `labels` schema |
 | Data ingestion layer (**real-time** / batch) | Partial | Batch only |
 | Preprocessing & feature engineering | Missing | No shared feature pipeline |
-| Anomaly Detection Agent (Isolation Forest, Autoencoder, One-Class SVM) | Missing | |
+| Anomaly Detection Agent (Isolation Forest, Autoencoder, One-Class SVM) | Done | All three detectors, unsupervised, on peak-behaviour account features; ensemble precision 0.46 at a 5% alert budget (base rate 0.15), PR-AUC 0.29 on unseen simulations. Adds little beyond the other agents on this simulator (see docs/ANOMALY_AGENT.md) |
 | Similarity Search Agent (embeddings, FAISS, similar criminal accounts) | Missing | Current "similarity" agent counts repeated identical routes |
 | OSINT Agent (sanctions, PEP, high-risk countries, watchlists) + external integrations | Partial | Scores simulated company/beneficiary risk profiles only; no sanctions, PEP, watchlist or high-risk-country data |
 | Evidence fusion engine | Partial | Rule-based fusion only |

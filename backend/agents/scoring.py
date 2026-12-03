@@ -91,6 +91,31 @@ def ml_transaction_agent(
     return results
 
 
+def anomaly_agent(transactions: list[dict[str, Any]], accounts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Accounts whose peak behaviour is furthest from the population (unsupervised, no labels).
+
+    Flags the top ALERT_BUDGET share by the Isolation Forest + One-Class SVM ensemble and
+    lists the features that deviate most (z-scores); the autoencoder score is reported too.
+    """
+    from backend.agents import anomaly
+
+    results = []
+    for item in anomaly.flagged(anomaly.detect(transactions, accounts)):
+        results.append(_result(
+            "anomaly",
+            "ACCOUNT",
+            item["account_id"],
+            "behavioral_outlier",
+            {
+                "risk_score": round(100 * item["ensemble"]),
+                "detector_percentiles": item["detectors"],
+                "reasons": [d["feature"] for d in item["drivers"]],
+                "drivers": item["drivers"],
+            },
+        ))
+    return results
+
+
 def behavior_agent(transactions: list[dict[str, Any]], logins: list[dict[str, Any]]) -> list[dict[str, Any]]:
     account_rows: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in transactions:

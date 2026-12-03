@@ -104,6 +104,19 @@ python -m backend.agents.transaction_model train outputs/SIM_<a> outputs/SIM_<b>
 python -m backend.agents.transaction_model evaluate outputs/SIM_<held-out> ...
 ```
 
+### Anomaly Detection Agent
+
+Unsupervised: Isolation Forest, One-Class SVM and an autoencoder score each
+account's peak behaviour against the rest of the population, with no labels.
+The top 5% of accounts are flagged with the features that deviate most. On
+unseen simulations: precision 0.46 at that budget (base rate 0.15), PR-AUC 0.29.
+It mainly serves as a label-free safety net and corroborating signal; details
+and limitations in [docs/ANOMALY_AGENT.md](docs/ANOMALY_AGENT.md).
+
+```bash
+python -m backend.agents.anomaly evaluate outputs/SIM_<id> ...
+```
+
 ### Investigation cases
 
 `backend/agents/investigation.py` turns each detected pattern into a case: the

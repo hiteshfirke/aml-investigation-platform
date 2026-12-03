@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 const AGENTS = [
   { id: 'transaction', label: 'Transaction Agent', tone: 'blue', description: 'Scores every transfer with a trained XGBoost model and explains which signals drove it (rules if no model is trained).' },
   { id: 'behavior', label: 'Behavior Agent', tone: 'purple', description: 'Finds account behavior anomalies across devices, countries, and logins.' },
+  { id: 'anomaly', label: 'Anomaly Agent', tone: 'purple', description: 'Flags accounts whose peak behaviour is furthest from normal (Isolation Forest + One-Class SVM, no labels).' },
   { id: 'graph', label: 'Graph Agent', tone: 'green', description: 'Identifies connected-network hotspots from Neo4j relationships.' },
   { id: 'similarity', label: 'Similarity Agent', tone: 'orange', description: 'Detects repeated transaction patterns by account and route.' },
   { id: 'osint', label: 'OSINT Agent', tone: 'yellow', description: 'Scores simulated company and beneficiary intelligence indicators.' },
