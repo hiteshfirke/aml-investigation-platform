@@ -1,6 +1,7 @@
 import os
 from datetime import date
 
+import psycopg
 import pytest
 from sqlalchemy import text
 
@@ -62,7 +63,7 @@ def test_logins_labels_and_step_flags_written(mig):
 
 def test_labels_rollback_with_data(mig):
     bad = Batch(transactions=[_tx(1)], transaction_labels=[{"transaction_id": None, "scheme_id": "s", "reason": "r"}])
-    with pytest.raises(Exception):
+    with pytest.raises(psycopg.errors.NotNullViolation):
         write_batch(mig, bad)
     assert _count(mig) == 0
 
@@ -70,3 +71,16 @@ def test_labels_rollback_with_data(mig):
 def test_1000_rows_under_one_second(mig):
     res = write_batch(mig, Batch(transactions=[_tx(i) for i in range(1000)]))
     assert res.inserted == 1000 and res.seconds < 1.0
+
+
+def test_duplicate_account_labels_ignored(mig):
+    label = {"account_id": "a1", "reason": "sanctions", "scheme_id": None, "from_bank": "2026-01-01 00:00:00"}
+    write_batch(mig, Batch(account_labels=[label]))
+    write_batch(mig, Batch(account_labels=[label]))
+    assert _count(mig, "labels.account_labels") == 1
+
+
+def test_unknown_scheme_step_rolls_back_batch(mig):
+    with pytest.raises(ValueError):
+        write_batch(mig, Batch(transactions=[_tx(1)], scheme_steps_emitted=[("nope", 1, "t1")]))
+    assert _count(mig) == 0

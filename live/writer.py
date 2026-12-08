@@ -60,16 +60,19 @@ def write_batch(engine: Engine, batch: Batch, source: str = "generator") -> Writ
                         f"SELECT {', '.join(_LOGIN)} FROM stg_login ORDER BY rn ON CONFLICT DO NOTHING")
         if batch.transaction_labels:
             _stage(cur, "stg_txl", "labels.transaction_labels", _TX_LABEL, _rows(batch.transaction_labels, _TX_LABEL))
-            cur.execute("INSERT INTO labels.transaction_labels SELECT transaction_id, scheme_id, reason "
+            cur.execute("INSERT INTO labels.transaction_labels (transaction_id, scheme_id, reason) "
+                        "SELECT transaction_id, scheme_id, reason "
                         "FROM stg_txl ORDER BY rn ON CONFLICT DO NOTHING")
         if batch.account_labels:
             _stage(cur, "stg_accl", "labels.account_labels", _ACC_LABEL, _rows(batch.account_labels, _ACC_LABEL))
             cur.execute(f"INSERT INTO labels.account_labels ({', '.join(_ACC_LABEL)}) "
-                        f"SELECT {', '.join(_ACC_LABEL)} FROM stg_accl ORDER BY rn")
+                        f"SELECT {', '.join(_ACC_LABEL)} FROM stg_accl ORDER BY rn ON CONFLICT DO NOTHING")
         if batch.scheme_steps_emitted:
-            cur.executemany("UPDATE labels.scheme_steps SET emitted = true, transaction_id = %s "
-                            "WHERE scheme_id = %s AND step_no = %s",
-                            [(tid, sid, no) for sid, no, tid in batch.scheme_steps_emitted])
+            for sid, no, tid in batch.scheme_steps_emitted:
+                cur.execute("UPDATE labels.scheme_steps SET emitted = true, transaction_id = %s "
+                            "WHERE scheme_id = %s AND step_no = %s", (tid, sid, no))
+                if cur.rowcount != 1:
+                    raise ValueError(f"unknown scheme step ({sid!r}, {no})")
         raw.commit()
     except BaseException:
         raw.rollback()

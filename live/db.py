@@ -92,6 +92,9 @@ DDL = [
     "CREATE TABLE IF NOT EXISTS labels.transaction_labels (transaction_id TEXT PRIMARY KEY, scheme_id TEXT, reason TEXT)",
     """CREATE TABLE IF NOT EXISTS labels.account_labels (
         account_id TEXT NOT NULL, reason TEXT, scheme_id TEXT, from_bank TIMESTAMP, to_bank TIMESTAMP)""",
+    # Idempotent re-sends; NULLS NOT DISTINCT because scheme_id/from_bank may be NULL (e.g. sanctions exposure).
+    "CREATE UNIQUE INDEX IF NOT EXISTS ux_account_labels ON labels.account_labels "
+    "(account_id, reason, scheme_id, from_bank) NULLS NOT DISTINCT",
 ]
 
 
