@@ -1,7 +1,9 @@
 import json
 import logging
 import os
+import threading
 from datetime import date, datetime, timedelta
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -229,7 +231,6 @@ def test_high_account_opens_one_alert(live_db, monkeypatch):
         rows = c.execute(text("SELECT account_id, status, first_seen_bank, last_seen_bank FROM live.alerts")).all()
     assert len(rows) == 1
     assert rows[0][:3] == ("A", "open", T0 + timedelta(hours=1)) and rows[0][3] == T0 + timedelta(hours=2)
-    assert w.queue.qsize() == 1  # enqueued only when first opened
 
 
 @needs_db
@@ -242,37 +243,97 @@ def test_agents_never_query_labels_or_public(live_db, monkeypatch):
     try:
         w = Worker(_cfg(), live_db, None, NameIndex(), model=bundle(), weights=SIMILARITY_HIGH)
         assert w.cycle().alerts_opened >= 1
-        w.investigate(w.queue.get_nowait())
+        assert w.investigate_next()
     finally:
         event.remove(live_db, "before_cursor_execute", listener)
     assert any("live.investigations" in s for s in seen)
     assert not [s for s in seen if "labels." in s or "public." in s]
 
 
+def _investigations(engine):
+    with engine.connect() as c:
+        return c.execute(text("SELECT i.alert_id, a.account_id, i.status, i.narrative FROM live.investigations i "
+                              "JOIN live.alerts a USING (alert_id) ORDER BY a.account_id")).all()
+
+
 @needs_db
-def test_investigator_writes_narrative_and_survives_failures(live_db, monkeypatch, caplog):
-    monkeypatch.setattr(worker, "run_cycle_agents", lambda *a, **k: [_high("A")])
-    write_batch(live_db, Batch(transactions=[tx(f"T{i}", "A", "B", minutes=i, amount=50_000) for i in range(3)]))
+def test_investigator_picks_up_alerts_opened_while_it_was_down(live_db, monkeypatch):
+    monkeypatch.setattr(worker, "run_cycle_agents", lambda *a, **k: [_high("A"), _high("C")])
+    write_batch(live_db, Batch(transactions=[tx(f"T{i}", "A", "B", minutes=i, amount=50_000) for i in range(3)]
+                               + [tx("T9", "C", "D", minutes=5)]))
+    Worker(_cfg(), live_db, None, NameIndex()).cycle()  # the worker that opened them is gone (restart)
     w = Worker(_cfg(), live_db, None, NameIndex())
-    w.cycle()
-    alert = w.queue.get_nowait()
     cases = []
     monkeypatch.setattr(worker.llm_investigator, "generate", lambda case: cases.append(case) or {"summary": "ok"})
-    w.investigate(alert)
-    with live_db.connect() as c:
-        inv = c.execute(text("SELECT alert_id, status, narrative FROM live.investigations")).one()
-    assert inv[0] == alert["alert_id"] and inv[1] == "done" and inv[2]["summary"] == "ok"
-    assert {s["transaction_id"] for s in cases[0]["trail"]} == {"T0", "T1", "T2"}
+    assert w.investigate_next() and w.investigate_next()
+    assert not w.investigate_next()  # nothing pending: an investigated alert is not redone
+    assert len(cases) == 2
+    rows = _investigations(live_db)
+    assert [(r[1], r[2], r[3]["summary"]) for r in rows] == [("A", "done", "ok"), ("C", "done", "ok")]
+    trail_a = next(c for c in cases if any(s["sender"] == "A" for s in c["trail"]))["trail"]
+    assert {s["transaction_id"] for s in trail_a} == {"T0", "T1", "T2"}
+
+
+@needs_db
+def test_failed_investigation_backs_off_and_alert_stays_open(live_db, monkeypatch, caplog):
+    monkeypatch.setattr(worker, "run_cycle_agents", lambda *a, **k: [_high("A")])
+    write_batch(live_db, Batch(transactions=[tx("T1", "A", "B")]))
+    w = Worker(_cfg(), live_db, None, NameIndex())
+    w.cycle()
 
     def fail(case):
         raise RuntimeError("model crashed")
 
     monkeypatch.setattr(worker.llm_investigator, "generate", fail)
     with caplog.at_level(logging.ERROR):
-        w.investigate(alert)
+        assert w.investigate_next()
     assert "model crashed" in caplog.text
+    assert not w.investigate_next()  # backing off: no hot loop on the same alert
     with live_db.connect() as c:
-        assert c.execute(text("SELECT status FROM live.alerts")).scalar() == "open"
+        assert c.execute(text("SELECT status, investigation_attempts FROM live.alerts")).one() == ("open", 1)
+        c.execute(text("UPDATE live.alerts SET investigate_after = now() - interval '1 second'"))
+        c.commit()
+    monkeypatch.setattr(worker.llm_investigator, "generate", lambda case: {"summary": "ok"})
+    assert w.investigate_next()  # eligible again after the backoff
+    assert [r[2] for r in _investigations(live_db)] == ["done"]
+
+
+class _SlowCommit:
+    """A raw DB connection whose commit waits for `gate`, to make a writer commit late."""
+
+    def __init__(self, raw, reached, gate):
+        self._raw, self._reached, self._gate = raw, reached, gate
+
+    def __getattr__(self, name):
+        return getattr(self._raw, name)
+
+    def commit(self):
+        self._reached.set()
+        assert self._gate.wait(10)
+        self._raw.commit()
+
+
+@needs_db
+def test_rows_of_a_late_committing_writer_are_still_processed(live_db, monkeypatch):
+    processed = []
+    monkeypatch.setattr(worker, "run_cycle_agents",
+                        lambda new, *a, **k: processed.extend(r["transaction_id"] for r in new) or [])
+    reached, gate = threading.Event(), threading.Event()
+    slow = SimpleNamespace(raw_connection=lambda: _SlowCommit(live_db.raw_connection(), reached, gate))
+    first = threading.Thread(target=write_batch, args=(slow, Batch(transactions=[tx("EARLY", "A", "B")])))
+    first.start()
+    assert reached.wait(10)  # EARLY inserted (seq drawn), not yet committed
+    second = threading.Thread(target=write_batch, args=(live_db, Batch(transactions=[tx("LATE", "C", "D")])))
+    second.start()
+    second.join(0.5)
+    w = Worker(_cfg(), live_db, None, NameIndex())
+    w.cycle()  # runs while EARLY is still uncommitted
+    gate.set()
+    first.join(10)
+    second.join(10)
+    while w.cycle().new_rows:
+        pass
+    assert sorted(processed) == ["EARLY", "LATE"]
 
 
 def _backlog(engine, n):

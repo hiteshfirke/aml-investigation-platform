@@ -74,6 +74,19 @@ def test_invented_id_rejects_the_narrative():
     assert result["verification"]["unknown_ids"] == ["ACC_deadbeef"]
 
 
+def test_live_ids_are_checked_too():
+    live_case = {**CASE, "trail": CASE["trail"] + [{**s, "transaction_id": f"LTX_a1b2c3_{i:012d}"}
+                                                    for i, s in enumerate(CASE["trail"])]}
+    known = {**GOOD, "narrative": GOOD["narrative"] + " See LTX_a1b2c3_000000000001 and ACC_0000042."}
+    check = li.verify(known, {**live_case, "accounts": live_case["accounts"] + [{"account_id": "ACC_0000042"}]})
+    assert check["grounded"] and check["unknown_ids"] == []
+    invented = {**GOOD, "narrative": GOOD["narrative"] + " Then LTX_ffffff_000000000099 moved it on."}
+    check = li.verify(invented, live_case)
+    assert not check["grounded"] and check["unknown_ids"] == ["LTX_ffffff_000000000099"]
+    assert li.ID_PATTERN.findall("TX_1f, ACC_hub, COM_000012, DEV_0000003") == ["TX_1f", "ACC_hub", "COM_000012",
+                                                                                "DEV_0000003"]
+
+
 def test_uncited_finding_rejects_the_narrative():
     uncited = {**GOOD, "key_findings": [{"statement": "Something happened.", "evidence": []}]}
     assert li.generate(CASE, FakeClient(uncited))["source"] == "template"
@@ -131,7 +144,8 @@ def test_narrative_endpoints_and_str(client, monkeypatch):
     assert "Drafted by the LLM Investigator" not in http.get(f"{base}/str").text
 
     good = {**GOOD, "key_findings": [{"statement": "HUB collected the funds.", "evidence": ["HUB"]}],
-            "summary": "Five accounts paid HUB.", "narrative": "SRC0 to SRC4 paid HUB."}
+            "summary": "Five accounts paid HUB.", "narrative": "SRC0 to SRC4 paid HUB.",
+            "recommended_action": "Escalate and review HUB's KYC records."}  # GOOD's ACC_hub is not in this case
     monkeypatch.setattr(li, "generate", lambda c: {**good, "source": "llm", "model": li.MODEL, "verification": li.verify(good, c), "generated_at": "x"})
     http.post(f"{base}/narrative", json={})
     str_text = http.get(f"{base}/str").text

@@ -67,6 +67,9 @@ DDL = [
         alert_id TEXT PRIMARY KEY, account_id TEXT NOT NULL UNIQUE, risk_level TEXT, probability DOUBLE PRECISION,
         agents JSONB, first_seen_bank TIMESTAMP, last_seen_bank TIMESTAMP, status TEXT NOT NULL DEFAULT 'open',
         case_id TEXT)""",
+    # Investigator backoff: a failed alert waits until investigate_after before it is retried.
+    "ALTER TABLE live.alerts ADD COLUMN IF NOT EXISTS investigation_attempts INT NOT NULL DEFAULT 0",
+    "ALTER TABLE live.alerts ADD COLUMN IF NOT EXISTS investigate_after TIMESTAMP",
     # Mirrors public.agent_cases, keyed by alert_id instead of simulation_id/result_id.
     """CREATE TABLE IF NOT EXISTS live.cases (
         case_id VARCHAR(64) PRIMARY KEY, alert_id TEXT NOT NULL UNIQUE, run_id VARCHAR(64),
@@ -77,6 +80,7 @@ DDL = [
     """CREATE TABLE IF NOT EXISTS live.investigations (
         investigation_id TEXT PRIMARY KEY, alert_id TEXT NOT NULL, case_id TEXT, status TEXT,
         narrative JSONB, created_at TIMESTAMP NOT NULL DEFAULT now(), updated_at TIMESTAMP NOT NULL DEFAULT now())""",
+    "CREATE INDEX IF NOT EXISTS ix_live_investigations_alert ON live.investigations (alert_id)",
     """CREATE TABLE IF NOT EXISTS live.worker_state (
         id INT PRIMARY KEY CHECK (id = 1), last_seq BIGINT NOT NULL DEFAULT 0, last_cycle_at TIMESTAMP,
         lag_seq BIGINT, lag_seconds DOUBLE PRECISION)""",

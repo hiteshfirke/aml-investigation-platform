@@ -8,6 +8,7 @@ from sqlalchemy import Engine
 
 from aml_simulator.schema import DATASET_SCHEMA
 
+TX_WRITE_LOCK = 0x4C495645  # advisory lock key ("LIVE") serialising live.transactions writers
 _TX = list(DATASET_SCHEMA["transactions"])
 _LOGIN = list(DATASET_SCHEMA["login_events"])
 _TX_LABEL = ["transaction_id", "scheme_id", "reason"]
@@ -50,6 +51,9 @@ def write_batch(engine: Engine, batch: Batch, source: str = "generator") -> Writ
     try:
         cur = raw.cursor()
         if batch.transactions:
+            # ingest_seq is drawn at insert but visible at commit; writers take turns until commit so seq
+            # order equals commit order and the worker's `ingest_seq > last_seq` cursor never skips a row.
+            cur.execute("SELECT pg_advisory_xact_lock(%s)", (TX_WRITE_LOCK,))
             _stage(cur, "stg_tx", "live.transactions", _TX, _rows(batch.transactions, _TX))
             cur.execute(f"INSERT INTO live.transactions ({', '.join(_TX)}, source) "
                         f"SELECT {', '.join(_TX)}, %s FROM stg_tx ORDER BY rn ON CONFLICT DO NOTHING", (source,))

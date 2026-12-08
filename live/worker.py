@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import logging
-import queue
 import signal
 import threading
 import time
@@ -37,7 +36,8 @@ from live.graph import LiveGraph
 log = logging.getLogger(__name__)
 
 BATCH_LIMIT = 50_000
-QUEUE_SIZE = 100
+INVESTIGATOR_POLL_S = 2.0
+RETRY_MAX_S = 3600  # failed investigations back off 60 s, 120 s, ... up to an hour
 CASE_TRAIL_MAX = 50  # transfers sent to the LLM for an alert that matched no typology case
 
 
@@ -136,9 +136,9 @@ def upsert_scores(conn: Connection, results: list[dict], bank_time: datetime) ->
         [{"e": e, "a": a, "s": s, "d": d, "t": bank_time} for (e, a), (s, d) in best.items()])
 
 
-def upsert_alerts(conn: Connection, results: list[dict], bank_time: datetime) -> list[dict]:
-    """One alert row per High account; returns the alerts opened by this call."""
-    opened = []
+def upsert_alerts(conn: Connection, results: list[dict], bank_time: datetime) -> int:
+    """One alert row per High account; returns how many this call opened."""
+    opened = 0
     for r in results:
         p = _payload(r)
         if r["agent_name"] != "decision" or p.get("risk_level") != "HIGH":
@@ -149,12 +149,10 @@ def upsert_alerts(conn: Connection, results: list[dict], bank_time: datetime) ->
             "last_seen_bank, status) VALUES (:id, :acc, 'HIGH', :p, CAST(:ag AS JSONB), :t, :t, 'open') "
             "ON CONFLICT (account_id) DO UPDATE SET risk_level = EXCLUDED.risk_level, "
             "probability = EXCLUDED.probability, agents = EXCLUDED.agents, last_seen_bank = EXCLUDED.last_seen_bank "
-            "RETURNING alert_id, (xmax = 0) AS inserted"),
+            "RETURNING (xmax = 0) AS inserted"),
             {"id": f"ALT_{uuid.uuid4().hex[:12]}", "acc": r["entity_id"], "p": prob,
-             "ag": json.dumps(p.get("contributing_agents", [])), "t": bank_time}).one()
-        if row.inserted:
-            opened.append({"alert_id": row.alert_id, "account_id": r["entity_id"], "probability": prob,
-                           "agents": p.get("contributing_agents", []), "last_seen_bank": bank_time})
+             "ag": json.dumps(p.get("contributing_agents", [])), "t": bank_time}).scalar()
+        opened += bool(row)
     return opened
 
 
@@ -163,7 +161,6 @@ class Worker:
                  model: dict | None = None, weights: dict | None = None, batch_limit: int = BATCH_LIMIT):
         self.cfg, self.engine, self.graph, self.name_index = cfg, engine, graph, name_index
         self.model, self.weights, self.batch_limit = model, weights, batch_limit
-        self.queue: queue.Queue[dict] = queue.Queue(maxsize=QUEUE_SIZE)
         self.last_timings: dict[str, float] = {}
         self.anomaly_state = RollingDetector()
 
@@ -215,12 +212,7 @@ class Worker:
             conn.execute(text("UPDATE live.worker_state SET last_seq = :s, last_cycle_at = now(), lag_seq = :l "
                               "WHERE id = 1"), {"s": seq, "l": lag})
         self.last_timings = timings
-        for alert in opened:  # after commit, so the investigator never sees a rolled-back alert
-            try:
-                self.queue.put_nowait(alert)
-            except queue.Full:
-                log.warning("investigator queue full; alert %s stays open without a narrative", alert["alert_id"])
-        return CycleStats(len(new), len(touched), len(opened), time.perf_counter() - start, lag)
+        return CycleStats(len(new), len(touched), opened, time.perf_counter() - start, lag)
 
     # ---------- investigator ----------
 
@@ -247,8 +239,25 @@ class Worker:
                               "amount_out": round(flows[a]["out"], 2), "amount_held": out["holdings"].get(a, 0.0)}
                              for a, role in out["roles"].items()]}
 
+    def investigate_next(self) -> bool:
+        """Investigate the oldest open alert without an investigation (and not backing off); False if none.
+
+        The alerts table is the queue, so alerts opened while the investigator was down or busy are not lost.
+        """
+        with self.engine.connect() as conn:
+            alert = conn.execute(text(
+                "SELECT alert_id, account_id, probability, agents, last_seen_bank FROM live.alerts a "
+                "WHERE status = 'open' AND (investigate_after IS NULL OR investigate_after <= now()) "
+                "AND NOT EXISTS (SELECT 1 FROM live.investigations i WHERE i.alert_id = a.alert_id) "
+                "ORDER BY first_seen_bank, alert_id LIMIT 1")).mappings().first()
+        if alert is None:
+            return False
+        self.investigate(dict(alert))
+        return True
+
     def investigate(self, alert: dict) -> None:
-        """Narrative for one alert into live.investigations; a failure is logged and the alert stays open."""
+        """Narrative for one alert into live.investigations. A failure is logged, the alert stays open and
+        is retried after a backoff (so one bad alert cannot hot-loop the investigator)."""
         try:
             with self.engine.connect() as conn:
                 case = self._case(conn, alert)
@@ -261,11 +270,26 @@ class Worker:
                     {"i": f"INV_{alert['alert_id']}", "a": alert["alert_id"], "n": json.dumps(narrative, default=str)})
         except Exception:  # noqa: BLE001 - the investigator thread must outlive any one case
             log.exception("investigation failed for alert %s", alert.get("alert_id"))
+            try:
+                with self.engine.begin() as conn:
+                    conn.execute(text(
+                        "UPDATE live.alerts SET investigation_attempts = investigation_attempts + 1, "
+                        "investigate_after = now() + make_interval(secs => least(:cap, 60 * 2 ^ investigation_attempts)) "
+                        "WHERE alert_id = :a"), {"a": alert["alert_id"], "cap": RETRY_MAX_S})
+            except Exception:  # noqa: BLE001 - DB down too: the alert is simply picked up again later
+                log.exception("could not record the failed attempt for alert %s", alert.get("alert_id"))
 
-    def start_investigator(self) -> threading.Thread:
+    def start_investigator(self, stop: threading.Event) -> threading.Thread:
+        """One alert at a time on its own thread, never on the cycle path."""
         def loop():
-            while True:
-                self.investigate(self.queue.get())
+            while not stop.is_set():
+                try:
+                    busy = self.investigate_next()
+                except Exception:  # noqa: BLE001 - e.g. DB connection lost while polling
+                    log.exception("investigator poll failed")
+                    busy = False
+                if not busy:
+                    stop.wait(INVESTIGATOR_POLL_S)
 
         thread = threading.Thread(target=loop, name="llm-investigator", daemon=True)
         thread.start()
@@ -313,7 +337,7 @@ def main() -> None:
     stop = threading.Event()  # handlers set after the slow index load, so Ctrl-C there still interrupts it
     signal.signal(signal.SIGINT, lambda *_: stop.set())
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
-    worker.start_investigator()
+    worker.start_investigator(stop)
     worker.run(stop)
     if graph is not None:
         graph.close()

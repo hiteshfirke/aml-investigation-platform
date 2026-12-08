@@ -73,7 +73,7 @@ OUTPUT_SCHEMA = {
     "additionalProperties": False,
 }
 
-ID_PATTERN = re.compile(r"\b(?:ACC|TX|COM|DEV)_[0-9a-fA-F]+\b")
+ID_PATTERN = re.compile(r"\b(?:L?TX|ACC|COM|DEV)_[0-9A-Za-z_]+\b")  # batch and live (LTX_<prefix>_<n>) ids
 AMOUNT_PATTERN = re.compile(r"(?:INR|Rs\.?|₹)\s*([0-9][0-9,]*(?:\.[0-9]+)?)")
 
 
