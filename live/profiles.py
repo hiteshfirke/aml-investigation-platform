@@ -24,6 +24,12 @@ IBM_CHANNELS = {"ACH": "NEFT", "Wire": "RTGS", "Credit Card": "CARD", "Cheque": 
                 "Cash": "CASH", "Reinvestment": "INTERNAL", "Bitcoin": "CRYPTO"}
 SAML_CHANNELS = {"Credit card": "CARD", "Debit card": "CARD", "Cash Deposit": "CASH", "Cash Withdrawal": "CASH",
                  "ACH": "NEFT", "Cross-border": "RTGS", "Cheque": "CHEQUE"}
+# ASSUMPTION: stand-in retail-payment rhythm used until SAML-D is downloaded (IBM's own
+# rhythm is a synthetic artifact: flat hours, data-start spike). Relative weights, normalised below.
+_H = [1, 0.5, 0.4, 0.4, 0.5, 1, 2, 4, 6, 8, 9, 10, 10, 9, 8, 7, 7, 8, 9, 9, 8, 6, 3, 1.5]
+DEFAULT_HOURLY_WEIGHTS = [v / sum(_H) for v in _H]
+_W = [1, 1, 1, 1, 1, 1, 0.6]  # Mon..Sun
+DEFAULT_WEEKDAY_WEIGHTS = [v / sum(_W) for v in _W]
 _QS = np.linspace(0, 1, 101)
 
 
@@ -37,8 +43,11 @@ def to_inr(amount: float, currency: str) -> float:
 @dataclass
 class Profiles:
     amount_log_quantiles: dict[str, list[float]]
-    hourly_weights: list[float]
+    hourly_weights: list[float]  # what traffic consumes (SAML-D or default; never IBM)
     weekday_weights: list[float]
+    ibm_hourly_weights: list[float]  # IBM-measured, kept for the record
+    ibm_weekday_weights: list[float]
+    rhythm_source: str  # "saml_d" | "default"
     channel_mix: dict[str, float]
     out_degree_quantiles: list[float]
     inr_log_shift: float
@@ -132,7 +141,7 @@ def _chunks(d: Path, **kw):
         yield from pd.read_csv(f, chunksize=1_000_000, **kw)
 
 
-_SAML_FIT_COLS = ["Sender_bank_location", "Receiver_bank_location", "Is_laundering"]
+_SAML_FIT_COLS = ["Time", "Date", "Sender_bank_location", "Receiver_bank_location", "Is_laundering"]
 _SAML_EX_COLS = ["Time", "Date", "Sender_account", "Receiver_account", "Amount", "Payment_currency",
                  "Payment_type", "Is_laundering", "Laundering_type"]
 
@@ -141,8 +150,11 @@ def fit_saml_d(dir: Path, min_group: int = 100) -> dict | None:
     """Exact aggregation over every row (chunked, usecols)."""
     n = cross = 0
     by_country = None
+    hours, wdays = np.zeros(24), np.zeros(7)
     for df in _chunks(dir, usecols=_SAML_FIT_COLS):
         n += len(df)
+        hours += np.bincount(df["Time"].astype(str).str[:2].astype(int), minlength=24)
+        wdays += np.bincount(pd.to_datetime(df["Date"]).dt.day_of_week, minlength=7)
         cross += int((df["Sender_bank_location"] != df["Receiver_bank_location"]).sum())
         g = df.groupby("Receiver_bank_location")["Is_laundering"].agg(["sum", "size"])
         by_country = g if by_country is None else by_country.add(g, fill_value=0)
@@ -150,7 +162,8 @@ def fit_saml_d(dir: Path, min_group: int = 100) -> dict | None:
         return None
     by_country["rate"] = by_country["sum"] / by_country["size"]
     g = by_country[(by_country["size"] >= min_group) & (by_country["rate"] > 0)].sort_values("rate", ascending=False)
-    return {"cross_border_share": cross / n, "high_risk_countries": g.index[:10].tolist()}
+    return {"cross_border_share": cross / n, "high_risk_countries": g.index[:10].tolist(),
+            "hourly_weights": _norm(hours), "weekday_weights": _norm(wdays)}
 
 
 def _components(g: pd.DataFrame) -> list[list[int]]:
@@ -221,7 +234,10 @@ def build_profiles(data_dir: Path) -> Profiles:
     if saml:
         cross = (cross + saml["cross_border_share"]) / 2
     return Profiles(
-        amount_log_quantiles=q, hourly_weights=ibm["hourly_weights"], weekday_weights=ibm["weekday_weights"],
+        amount_log_quantiles=q, hourly_weights=saml["hourly_weights"] if saml else DEFAULT_HOURLY_WEIGHTS,
+        weekday_weights=saml["weekday_weights"] if saml else DEFAULT_WEEKDAY_WEIGHTS,
+        ibm_hourly_weights=ibm["hourly_weights"], ibm_weekday_weights=ibm["weekday_weights"],
+        rhythm_source="saml_d" if saml else "default",
         channel_mix=mix, out_degree_quantiles=ibm["out_degree_quantiles"], inr_log_shift=shift,
         tx_per_account_day=ibm["tx_per_account_day"], cross_border_share=cross,
         high_risk_countries=saml["high_risk_countries"] if saml else [],

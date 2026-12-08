@@ -41,6 +41,9 @@ def test_amounts_rescaled_to_target_median(tmp_path):
 def test_optional_datasets_absent_is_fine(tmp_path):
     p = build_profiles(ibm_dir(tmp_path))
     assert p.sources == ["ibm"]
+    assert p.rhythm_source == "default"
+    assert min(p.hourly_weights[1:6]) < max(p.hourly_weights) / 3
+    assert p.hourly_weights != p.ibm_hourly_weights
     assert p.mobile_money_mix is None
     out = tmp_path / "p.json"
     save_profiles(p, out)
@@ -81,6 +84,11 @@ def test_saml_and_paysim_fitters_and_examples(tmp_path):
         "14:00:00,2023-01-01,8,9,50,UK pounds,Dirham,UK,UAE,Cross-border,1,Structuring\n"
     )
     f = fit_saml_d(s, min_group=1)
+    assert f["hourly_weights"][10] == pytest.approx(0.2) and sum(f["weekday_weights"]) == pytest.approx(1)
+    d = ibm_dir(tmp_path)
+    (d / "saml_d").mkdir()
+    (d / "saml_d" / "x.csv").write_text((s / "x.csv").read_text())
+    assert build_profiles(d).rhythm_source == "saml_d"
     assert f["high_risk_countries"] == ["UAE"] and 0 < f["cross_border_share"] <= 1
     (ex,) = saml_d_examples(s)
     assert ex.typology == "Structuring" and len(ex.steps) == 3 and ex.steps[0]["from_idx"] == 0
