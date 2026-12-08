@@ -1,11 +1,14 @@
 """Live-bank API routes."""
 from __future__ import annotations
 
+import hmac
+import logging
+import os
 from datetime import datetime, timezone
 from functools import lru_cache
 from typing import Any
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body, Depends, Header, HTTPException
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
@@ -17,6 +20,7 @@ from live.ingest import _parse_ts, validate_rows
 from live.writer import Batch, write_batch
 
 router = APIRouter()
+log = logging.getLogger(__name__)
 MAX_INGEST_ROWS = 5000
 _TX_COLS = DATASET_SCHEMA["transactions"]
 
@@ -33,12 +37,21 @@ def bank_now() -> datetime:
             t = c.execute(text("SELECT bank_time FROM live.bank_control")).scalar()
         if t:
             return t
-    except Exception:  # noqa: BLE001 - no DB / no table / no row: fall back
-        pass
+    except Exception as exc:  # noqa: BLE001 - no DB / no table / no row: fall back
+        log.warning("bank_time unavailable (%s); using real UTC now", type(exc).__name__)
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
-@router.post("/api/ingest/transactions", dependencies=STATE_CHANGING)
+def require_ingest_key(x_ingest_key: str | None = Header(default=None)) -> None:
+    """Fail closed: no configured key -> 503; missing/wrong key -> 401. The key is never logged."""
+    expected = os.getenv("AML_INGEST_KEY", "")
+    if not expected:
+        raise HTTPException(status_code=503, detail="ingest disabled: AML_INGEST_KEY not set")
+    if not hmac.compare_digest((x_ingest_key or "").encode(), expected.encode()):
+        raise HTTPException(status_code=401, detail="invalid or missing X-Ingest-Key")
+
+
+@router.post("/api/ingest/transactions", dependencies=[*STATE_CHANGING, Depends(require_ingest_key)])
 def ingest_transactions(body: dict[str, Any] = Body(...)):
     rows = body.get("transactions")
     if not isinstance(rows, list):

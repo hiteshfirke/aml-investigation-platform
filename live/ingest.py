@@ -5,6 +5,10 @@ import math
 from datetime import datetime, timedelta
 from typing import Any
 
+from aml_simulator.schema import DATASET_SCHEMA
+
+MAX_AMOUNT = 1e12
+MAX_STR = 128
 REQUIRED = ["transaction_id", "timestamp", "sender_account_id", "receiver_account_id", "amount", "currency", "channel"]
 
 
@@ -18,16 +22,26 @@ def _check(row: dict, now_bank: datetime, currencies: frozenset[str]) -> tuple[s
     for f in REQUIRED:
         if row.get(f) in (None, ""):
             return f, "required"
+    for f in DATASET_SCHEMA["transactions"]:  # every column write_batch will read
+        v = row.get(f)
+        if f in ("amount", "timestamp") or v is None:
+            continue
+        if not isinstance(v, str):
+            return f, "must be a string"
+        if "\x00" in v or len(v) > MAX_STR:
+            return f, f"must be <= {MAX_STR} chars with no NUL bytes"
+    if "\x00" in str(row["timestamp"]):
+        return "timestamp", "must be an ISO-8601 string"
     a = row["amount"]
     if isinstance(a, bool) or not isinstance(a, (int, float)):
         return "amount", "must be a number"
-    if not math.isfinite(a) or a <= 0:
-        return "amount", "must be finite and > 0"
+    if not math.isfinite(a) or not 0 < a <= MAX_AMOUNT:
+        return "amount", f"must be finite and in (0, {MAX_AMOUNT:g}]"
     if row["currency"] not in currencies:
         return "currency", f"must be one of {sorted(currencies)}"
     try:
         ts = _parse_ts(row["timestamp"])
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, OverflowError):
         return "timestamp", "must be an ISO-8601 string"
     if ts > now_bank + timedelta(days=1):
         return "timestamp", "more than 1 day ahead of bank time"

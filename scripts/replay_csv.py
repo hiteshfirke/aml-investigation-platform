@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import os
 import sys
 import time
 from datetime import datetime
@@ -49,12 +50,15 @@ def main() -> None:
     ap.add_argument("--rate", type=float, default=500, help="rows per second")
     ap.add_argument("--url", default="http://127.0.0.1:8000")
     a = ap.parse_args()
+    key = os.getenv("AML_INGEST_KEY")  # env only: keeps the key out of shell history
+    if not key:
+        sys.exit("set AML_INGEST_KEY in the environment")
     chunk, sent = [], 0
 
     def post():
         nonlocal chunk, sent
         t0 = time.monotonic()
-        r = httpx.post(f"{a.url}/api/ingest/transactions", json={"transactions": chunk}, timeout=60)
+        r = httpx.post(f"{a.url}/api/ingest/transactions", json={"transactions": chunk}, headers={"X-Ingest-Key": key}, timeout=60)
         print(r.status_code, r.text[:300])
         r.raise_for_status()
         sent += len(chunk)
