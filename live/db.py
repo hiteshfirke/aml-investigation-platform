@@ -49,6 +49,9 @@ DDL = [
     """CREATE TABLE IF NOT EXISTS live.account_payees (
         account_id TEXT NOT NULL, payee_account_id TEXT NOT NULL, kind TEXT, weight DOUBLE PRECISION,
         PRIMARY KEY (account_id, payee_account_id))""",
+    # Real-name counterparties (OpenSanctions/ICIJ) carry their provenance; NULL for synthetic rows.
+    "ALTER TABLE live.companies ADD COLUMN IF NOT EXISTS real_source TEXT",
+    "ALTER TABLE live.beneficiaries ADD COLUMN IF NOT EXISTS real_source TEXT",
     f"CREATE TABLE IF NOT EXISTS live.transactions ({_TX_COLS}) PARTITION BY RANGE (timestamp)",
     "CREATE INDEX IF NOT EXISTS ix_live_tx_ts ON live.transactions (timestamp)",
     "CREATE INDEX IF NOT EXISTS ix_live_tx_sender ON live.transactions (sender_account_id)",

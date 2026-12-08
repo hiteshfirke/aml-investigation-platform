@@ -10,6 +10,7 @@ min_free_disk_gb: 5.0
 worker_interval_s: 3.0
 window_bank_hours: 72
 scheme_horizon_bank_hours: 4.0
+tx_per_account_day: 3.0    # 200k accounts x 3 x 10 compression / 86400 ~ 70 tx/s
 sanction_share: 0.002
 offshore_share: 0.005
 levels:

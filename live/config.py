@@ -36,6 +36,7 @@ class LiveConfig:
     worker_interval_s: float = 3.0
     window_bank_hours: int = 72
     scheme_horizon_bank_hours: float = 4.0
+    tx_per_account_day: float = 3.0  # mean activity per account (realistic 2-5); sets steady-state tx/s
     sanction_share: float = 0.002
     offshore_share: float = 0.005
     levels: dict[str, LevelSpec] = field(default_factory=_default_levels)

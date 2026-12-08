@@ -9,6 +9,7 @@ def test_defaults_match_spec(tmp_path):
     assert cfg.retention_bank_days == 14 and cfg.min_free_disk_gb == 5.0
     assert cfg.worker_interval_s == 3.0 and cfg.window_bank_hours == 72
     assert set(cfg.levels) == {"off", "low", "normal", "high", "crime_wave"}
+    assert cfg.tx_per_account_day == 3.0
     assert cfg.levels["off"].plan_interval_s is None
 
 
