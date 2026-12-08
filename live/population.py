@@ -185,12 +185,18 @@ def bootstrap_population(cfg: LiveConfig, profiles: Profiles, sanctions: list[di
     nco = n_syn + len(real)
     syn_names: set[str] = set()
     while len(syn_names) < n_syn:  # unique, like real company names
-        syn_names.add(f"{fake.first_name()} {fake.last_name()} {fake.company_suffix()}")
+        shape = rng.integers(0, 4)
+        syn_names.add([f"{fake.first_name()} {fake.last_name()}",
+                       f"{fake.first_name()} {fake.last_name()} {fake.company_suffix()}",
+                       f"{fake.last_name()} {fake.last_name()} Holdings {fake.company_suffix()}",
+                       f"{fake.last_name()} {fake.last_name()} {fake.company_suffix()}"][shape])
     names = np.concatenate([list(syn_names), [r[0] for r in real]])
     country = np.concatenate([_pick(rng, ["IN", *_OTHER_COUNTRIES], n_syn, fb), [r[1] for r in real]])
+    perm = rng.permutation(nco)  # shuffle before ids exist so id order carries no provenance
+    names, country = names[perm], country[perm]
     ids = np.array([f"COM_{i:06d}" for i in range(nco)])
     bids = np.array([f"BEN_{i:06d}" for i in range(nco)])
-    src = np.concatenate([[None] * n_syn, [r[2] for r in real]]).astype(object)
+    src = np.concatenate([[None] * n_syn, [r[2] for r in real]]).astype(object)[perm]
     is_real = src != None  # noqa: E711
     real_entities = pd.DataFrame({
         "entity_id": np.concatenate([ids[is_real], bids[is_real]]),

@@ -59,6 +59,15 @@ def test_real_entities_share_and_label_table():
                    for k in ("sanction", "real_source"))
 
 
+def test_real_ids_are_interleaved_with_synthetic():
+    pop = _pop()
+    n_syn = len(pop["companies"]) - len(pop["real_entities"]) // 2
+    real_ids = pop["real_entities"].query("entity_table == 'companies'")["entity_id"]
+    idx = real_ids.str[4:].astype(int)
+    assert idx.min() < n_syn and idx.max() >= n_syn
+    assert set(real_ids) <= set(pop["companies"]["company_id"])
+
+
 def test_real_and_synthetic_share_formats():
     comp = _pop()["companies"]
     assert comp["country"].str.match(r"^[A-Z]{2}$").all()
