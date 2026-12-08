@@ -231,11 +231,18 @@ def load(path: Path = DEFAULT_MODEL_PATH) -> dict[str, Any] | None:
     return {**meta, "model": model}
 
 
-def score(bundle: dict[str, Any], transactions: list[dict[str, Any]], accounts: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Probability per transfer and the features that pushed it up (XGBoost feature contributions)."""
+def score(bundle: dict[str, Any], transactions: list[dict[str, Any]], accounts: list[dict[str, Any]],
+          only: set[str] | None = None) -> list[dict[str, Any]]:
+    """Probability per transfer and the features that pushed it up (XGBoost feature contributions).
+
+    `only`: score just these transaction ids; the other transactions still provide history for features.
+    """
     from xgboost import DMatrix
 
     ids, features = build_features(transactions, accounts)
+    if only is not None:
+        keep = [i for i, tx in enumerate(ids) if tx in only]
+        ids, features = [ids[i] for i in keep], [features[i] for i in keep]
     if not ids:
         return []
     probabilities = bundle["model"].predict_proba(features)[:, 1]

@@ -138,7 +138,7 @@ class Case:
             "case_id": self.case_id,
             "typology": self.typology,
             "signals": self.signals,
-            "risk_score": min(100, BASE_SCORE[self.typology] + min(25, 3 * len(self.transfers))),
+            "risk_score": min(100, BASE_SCORE.get(self.typology, 50) + min(25, 3 * len(self.transfers))),
             "amount_entered": round(self.trace.total_entered, 2),
             "amount_at_risk": self.amount_at_risk,
             "roles": self.roles,

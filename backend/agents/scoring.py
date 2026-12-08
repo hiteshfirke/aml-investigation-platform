@@ -62,8 +62,11 @@ def ml_transaction_agent(
     transactions: list[dict[str, Any]],
     accounts: list[dict[str, Any]],
     bundle: dict[str, Any],
+    score_ids: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Transfers the trained XGBoost model scores at or above its alert threshold.
+
+    `score_ids` limits scoring to those transfers; the rest are history for the features.
 
     Each finding lists the features that pushed the score up most, from the
     model's own per-transfer feature contributions.
@@ -71,7 +74,7 @@ def ml_transaction_agent(
     from backend.agents import transaction_model
 
     results = []
-    for scored in transaction_model.score(bundle, transactions, accounts):
+    for scored in transaction_model.score(bundle, transactions, accounts, only=score_ids):
         if scored["probability"] < bundle["threshold"]:
             continue
         results.append(_result(
@@ -91,16 +94,24 @@ def ml_transaction_agent(
     return results
 
 
-def anomaly_agent(transactions: list[dict[str, Any]], accounts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def anomaly_agent(
+    transactions: list[dict[str, Any]],
+    accounts: list[dict[str, Any]],
+    state: Any = None,
+    touched: set[str] | None = None,
+) -> list[dict[str, Any]]:
     """Accounts whose peak behaviour is furthest from the population (unsupervised, no labels).
 
     Flags the top ALERT_BUDGET share by the Isolation Forest + One-Class SVM ensemble and
     lists the features that deviate most (z-scores); the autoencoder score is reported too.
+    With `state` (anomaly.RollingDetector) only the `touched` accounts are scored, against its last fit.
     """
     from backend.agents import anomaly
 
+    items = (anomaly.flagged(anomaly.detect(transactions, accounts)) if state is None
+             else state.flagged(transactions, accounts, touched or set()))
     results = []
-    for item in anomaly.flagged(anomaly.detect(transactions, accounts)):
+    for item in items:
         results.append(_result(
             "anomaly",
             "ACCOUNT",
@@ -189,12 +200,29 @@ def similarity_agent(transactions: list[dict[str, Any]]) -> list[dict[str, Any]]
     return results
 
 
+# Score added for a name match against a real-world list: sanctions are a reportable hit,
+# an offshore-leaks match alone is only a lead.
+NAME_MATCH_SCORE = {"opensanctions": 80, "icij": 40}
+
+
+def _name_matches(name_index: Any, name: Any) -> tuple[int, list[dict[str, str]]]:
+    hits = name_index.match(name) if name_index is not None and name else []
+    score = max((NAME_MATCH_SCORE.get(h.source, 0) for h in hits), default=0)
+    return score, [{"source": h.source, "entity_id": h.entity_id, "matched_name": h.matched_name} for h in hits]
+
+
 def osint_agent(
     companies: list[dict[str, Any]],
     beneficiaries: list[dict[str, Any]],
+    name_index: Any = None,
 ) -> list[dict[str, Any]]:
-    """Score simulated external-risk indicators without using hidden ground truth."""
+    """Score simulated external-risk indicators without using hidden ground truth.
+
+    With a `name_index` (live.entities.NameIndex), company names (and a beneficiary's company's
+    name) are also checked against OpenSanctions / ICIJ names.
+    """
     results = []
+    company_names = {row.get("company_id"): row.get("company_name") for row in companies}
     high_risk_profiles = {"high", "critical", "elevated"}
     high_risk_industries = {"cash_intensive", "money_services", "crypto", "import_export"}
 
@@ -204,6 +232,8 @@ def osint_agent(
         score = (55 if profile in high_risk_profiles else 0) + (25 if industry in high_risk_industries else 0)
         if str(row.get("status", "")).lower() in {"inactive", "dormant", "suspended"}:
             score += 15
+        match_score, matches = _name_matches(name_index, row.get("company_name"))
+        score += match_score
         if score < 30 or not row.get("company_id"):
             continue
         results.append(_result(
@@ -223,7 +253,8 @@ def osint_agent(
                         ("high_risk_industry", industry in high_risk_industries),
                         ("inactive_or_suspended_status", str(row.get("status", "")).lower() in {"inactive", "dormant", "suspended"}),
                     ) if enabled
-                ],
+                ] + sorted({f"name_match_{m['source']}" for m in matches}),
+                **({"name_matches": matches} if name_index is not None else {}),
             },
         ))
 
@@ -232,6 +263,8 @@ def osint_agent(
         beneficiary_type = str(row.get("beneficiary_type", "")).strip().lower()
         score = 60 if profile in high_risk_profiles else 0
         score += 20 if beneficiary_type in {"shell_company", "crypto", "money_service"} else 0
+        match_score, matches = _name_matches(name_index, company_names.get(row.get("company_id")))
+        score += match_score
         if score < 30 or not row.get("beneficiary_id"):
             continue
         results.append(_result(
@@ -250,7 +283,8 @@ def osint_agent(
                         ("elevated_beneficiary_risk_profile", profile in high_risk_profiles),
                         ("high_risk_beneficiary_type", beneficiary_type in {"shell_company", "crypto", "money_service"}),
                     ) if enabled
-                ],
+                ] + sorted({f"name_match_{m['source']}" for m in matches}),
+                **({"name_matches": matches} if name_index is not None else {}),
             },
         ))
     return results

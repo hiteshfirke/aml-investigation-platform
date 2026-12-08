@@ -182,6 +182,84 @@ def flagged(results: list[dict[str, Any]], budget: float = ALERT_BUDGET) -> list
     return sorted(results, key=lambda r: -r["ensemble"])[:k]
 
 
+class RollingDetector:
+    """Incremental state for the live worker, where refitting every detector each cycle costs ~1 s.
+
+    Keeps the latest feature vector per account (only accounts whose whole window was seen, i.e. touched
+    ones) and refits the detectors on that population every `refit_every` calls; in between, touched
+    accounts are scored against the last fit and ranked against the fit population's scores.
+    """
+
+    def __init__(self, refit_every: int = 100, max_fit: int = 5_000, budget: float = ALERT_BUDGET, seed: int = 42):
+        self.refit_every, self.max_fit, self.budget, self.seed = refit_every, max_fit, budget, seed
+        self.features: dict[str, list[float]] = {}  # ponytail: never pruned; ~100 B/account, fine at 200k
+        self.fits = 0
+        self._calls = 0
+        self._model: dict[str, Any] | None = None
+
+    def _refit(self) -> None:
+        import numpy as np
+        from sklearn.ensemble import IsolationForest
+        from sklearn.neural_network import MLPRegressor
+        from sklearn.preprocessing import StandardScaler
+        from sklearn.svm import OneClassSVM
+
+        rows = np.array(list(self.features.values()))
+        if len(rows) > self.max_fit:  # one-class SVM is quadratic in the fit size
+            rows = rows[np.random.default_rng(self.seed).choice(len(rows), self.max_fit, replace=False)]
+        scaler = StandardScaler().fit(rows)
+        X = scaler.transform(rows)
+        detectors = {
+            "isolation_forest": IsolationForest(n_estimators=300, random_state=self.seed).fit(X),
+            "one_class_svm": OneClassSVM(nu=ALERT_BUDGET, gamma="scale").fit(X),
+            "autoencoder": MLPRegressor(hidden_layer_sizes=(8, 3, 8), max_iter=3000, random_state=self.seed).fit(X, X),
+        }
+        self._model = {"scaler": scaler, "detectors": detectors}
+        self._model["reference"] = {name: np.sort(raw) for name, raw in self._raw(X).items()}
+        self.fits += 1
+
+    def _raw(self, X) -> dict[str, Any]:
+        d = self._model["detectors"]
+        return {  # higher = more anomalous, as in detect()
+            "isolation_forest": -d["isolation_forest"].score_samples(X),
+            "one_class_svm": -d["one_class_svm"].score_samples(X),
+            "autoencoder": ((d["autoencoder"].predict(X) - X) ** 2).mean(axis=1),
+        }
+
+    def flagged(self, transactions: Iterable[dict[str, Any]], accounts: Iterable[dict[str, Any]],
+                touched: set[str]) -> list[dict[str, Any]]:
+        """Touched accounts in the top `budget` of the fit population, in detect()'s result shape."""
+        import numpy as np
+
+        ids, matrix = account_features(transactions, accounts)
+        scored = [(a, row) for a, row in zip(ids, matrix) if a in touched]
+        self.features.update(scored)
+        if len(self.features) >= 20 and (self._model is None or self._calls >= self.refit_every):
+            self._refit()
+            self._calls = 0
+        self._calls += 1
+        if self._model is None or not scored:
+            return []
+        X = self._model["scaler"].transform(np.array([row for _, row in scored]))
+        ref = self._model["reference"]
+        ranks = {name: np.searchsorted(ref[name], raw, side="right") / len(ref[name])
+                 for name, raw in self._raw(X).items()}
+        results = []
+        for i, (account, row) in enumerate(scored):
+            ensemble = sum(float(ranks[name][i]) for name in ENSEMBLE) / len(ENSEMBLE)
+            if ensemble < 1 - self.budget:
+                continue
+            drivers = sorted(range(len(FEATURES)), key=lambda j: -abs(X[i][j]))[:3]
+            results.append({
+                "account_id": account,
+                "ensemble": ensemble,
+                "detectors": {name: round(float(ranks[name][i]), 4) for name in DETECTORS},
+                "drivers": [{"feature": FEATURES[j], "value": round(row[j], 3), "z_score": round(float(X[i][j]), 2)}
+                            for j in drivers],
+            })
+        return results
+
+
 def _rows(path: Path) -> list[dict[str, str]]:
     with path.open(newline="", encoding="utf-8") as handle:
         return list(csv.DictReader(handle))
