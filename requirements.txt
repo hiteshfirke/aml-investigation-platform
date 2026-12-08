@@ -16,3 +16,4 @@ xgboost>=2.0
 scikit-learn>=1.4
 # LLM Investigator (Claude API; falls back to a template without credentials)
 anthropic>=2.0          # verified with 2.16 (beta messages: output_config, fallbacks)
+pyarrow>=15.0          # Parquet archive of expired live partitions (falls back to CSV.gz)

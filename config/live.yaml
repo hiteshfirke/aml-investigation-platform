@@ -1,0 +1,20 @@
+# Live bank settings. Every key is optional; defaults live in live/config.py.
+postgres_uri: postgresql+psycopg://aml_user:aml_pass@localhost:5432/aml_live  # AML_POSTGRES_URI overrides
+customers: 150000
+accounts: 200000
+compression: 10.0          # 1 real minute = 10 bank minutes
+max_tps: 1000
+retention_bank_days: 14
+archive_dir: data/archive  # null disables archiving
+min_free_disk_gb: 5.0
+worker_interval_s: 3.0
+window_bank_hours: 72
+scheme_horizon_bank_hours: 4.0
+sanction_share: 0.002
+offshore_share: 0.005
+levels:
+  off:        {plan_interval_s: null, controlled_share: 0.0}
+  low:        {plan_interval_s: 300,  controlled_share: 0.002}
+  normal:     {plan_interval_s: 120,  controlled_share: 0.005}
+  high:       {plan_interval_s: 45,   controlled_share: 0.01}
+  crime_wave: {plan_interval_s: 15,   controlled_share: 0.02}
