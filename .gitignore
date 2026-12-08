@@ -17,3 +17,7 @@ tmp_*.py
 *.bak
 # Other teams' material kept for local comparison only
 same_problem/
+
+# External datasets (IBM AML, CDLA-Sharing-1.0): large, downloaded locally
+data/
+ibm_aml_*.csv
