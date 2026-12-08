@@ -18,7 +18,7 @@ USD_RATES = {  # currency name (lower-case) -> USD per unit
     "shekel": 0.27, "swiss franc": 1.10, "uk pound": 1.27, "us dollar": 1.0, "yen": 0.0067, "yuan": 0.14,
     # SAML-D spellings
     "uk pounds": 1.27, "dirham": 0.272, "naira": 0.00065, "turkish lira": 0.03,
-    "pakistani rupee": 0.0036, "moroccan dirham": 0.10, "indian rupee": 0.012,
+    "pakistani rupee": 0.0036, "moroccan dirham": 0.10, "indian rupee": 0.012,  # full public SAML-D set
 }
 IBM_CHANNELS = {"ACH": "NEFT", "Wire": "RTGS", "Credit Card": "CARD", "Cheque": "CHEQUE",
                 "Cash": "CASH", "Reinvestment": "INTERNAL", "Bitcoin": "CRYPTO"}
@@ -41,6 +41,7 @@ class Profiles:
     weekday_weights: list[float]
     channel_mix: dict[str, float]
     out_degree_quantiles: list[float]
+    inr_log_shift: float
     tx_per_account_day: float
     cross_border_share: float
     high_risk_countries: list[str]
@@ -65,81 +66,147 @@ def _norm(counts: np.ndarray) -> list[float]:
     return (counts / counts.sum()).tolist()
 
 
-def fit_ibm(trans_csv: Path, max_rows: int = 2_000_000) -> dict:
-    df = pd.read_csv(
-        trans_csv, header=0, nrows=max_rows, dtype=str, na_filter=False,
-        names=["ts", "from_bank", "from_acc", "to_bank", "to_acc", "amt_recv", "cur_recv",
-               "amt_paid", "cur_paid", "fmt", "laundering"],
-    )
-    df = df[df["laundering"] == "0"]
-    ts = pd.to_datetime(df["ts"], format="%Y/%m/%d %H:%M")
-    inr = _inr_series(df["amt_paid"], df["cur_paid"])
-    channel = df["fmt"].map(IBM_CHANNELS)
-    if channel.isna().any():
-        raise ValueError(f"unknown payment format: {df['fmt'][channel.isna()].iloc[0]!r}")
-    amounts = {c: np.log(np.maximum(inr[(channel == c).to_numpy()], 1e-6)) for c in channel.unique()}
-    sender = df["from_bank"] + "|" + df["from_acc"]
-    receiver = df["to_bank"] + "|" + df["to_acc"]
-    days = max((ts.max() - ts.min()).total_seconds() / 86400, 1.0)
-    degree = pd.DataFrame({"s": sender, "r": receiver}).drop_duplicates().groupby("s").size()
-    mix = channel.value_counts(normalize=True)
+def _count_rows(path: Path) -> int:
+    with open(path, "rb") as f:
+        return sum(buf.count(b"\n") for buf in iter(lambda: f.read(1 << 24), b"")) - 1
+
+
+def _h(s: pd.Series) -> np.ndarray:
+    return pd.util.hash_pandas_object(s, index=False).to_numpy()
+
+
+def fit_ibm(trans_csv: Path, max_rows: int = 2_000_000, seed: int = 0) -> dict:
+    """Counts/degree/rate are exact over the whole file; amount quantiles use a uniform
+    seeded sample of ~max_rows rows drawn across all chunks."""
+    trans_csv = Path(trans_csv)
+    frac = min(1.0, max_rows / max(_count_rows(trans_csv), 1))
+    rng = np.random.default_rng(seed)
+    cols = ["ts", "from_bank", "from_acc", "to_bank", "to_acc", "amt_recv", "cur_recv",
+            "amt_paid", "cur_paid", "fmt", "laundering"]
+    hours, wdays = np.zeros(24), np.zeros(7)
+    chan_n: dict[str, int] = {}
+    samples: dict[str, list[np.ndarray]] = {}
+    senders, pairs = [], []
+    n = cross = 0
+    tmin = tmax = None
+    for df in pd.read_csv(trans_csv, header=0, names=cols, dtype=str, na_filter=False, chunksize=1_000_000):
+        df = df[df["laundering"] == "0"]
+        if df.empty:
+            continue
+        ts = pd.to_datetime(df["ts"], format="%Y/%m/%d %H:%M")
+        channel = df["fmt"].map(IBM_CHANNELS)
+        if channel.isna().any():
+            raise ValueError(f"unknown payment format: {df['fmt'][channel.isna()].iloc[0]!r}")
+        hours += np.bincount(ts.dt.hour, minlength=24)
+        wdays += np.bincount(ts.dt.day_of_week, minlength=7)
+        for c, k in channel.value_counts().items():
+            chan_n[c] = chan_n.get(c, 0) + int(k)
+        n += len(df)
+        cross += int((df["cur_recv"] != df["cur_paid"]).sum())
+        tmin = ts.min() if tmin is None else min(tmin, ts.min())
+        tmax = ts.max() if tmax is None else max(tmax, ts.max())
+        sh = _h(df["from_bank"] + "|" + df["from_acc"])
+        rh = _h(df["to_bank"] + "|" + df["to_acc"])
+        senders.append(np.unique(sh))
+        pairs.append(pd.DataFrame({"s": sh, "r": rh}).drop_duplicates())
+        pick = rng.random(len(df)) < frac
+        inr = _inr_series(df["amt_paid"][pick], df["cur_paid"][pick])
+        for c in channel[pick].unique():
+            samples.setdefault(c, []).append(np.log(np.maximum(inr[(channel[pick] == c).to_numpy()], 1e-6)))
+    n_senders = len(np.unique(np.concatenate(senders)))
+    degree = pd.concat(pairs).drop_duplicates().groupby("s").size()
+    days = max((tmax - tmin).total_seconds() / 86400, 1.0)
     return {
-        "amount_log_quantiles": {c: np.quantile(a, _QS).tolist() for c, a in amounts.items()},
-        "hourly_weights": _norm(np.bincount(ts.dt.hour, minlength=24).astype(float)),
-        "weekday_weights": _norm(np.bincount(ts.dt.day_of_week, minlength=7).astype(float)),
-        "channel_mix": mix.to_dict(),
+        "amount_log_quantiles": {c: np.quantile(np.concatenate(a), _QS).tolist() for c, a in samples.items()},
+        "hourly_weights": _norm(hours),
+        "weekday_weights": _norm(wdays),
+        "channel_mix": {c: k / n for c, k in chan_n.items()},
         "out_degree_quantiles": np.quantile(degree.to_numpy(), _QS).tolist(),
-        "tx_per_account_day": len(df) / sender.nunique() / days,
-        "cross_border_share": float((df["cur_recv"] != df["cur_paid"]).mean()),
+        "tx_per_account_day": n / n_senders / days,
+        "cross_border_share": cross / n,
     }
 
 
-def _read_csvs(d: Path, **kw) -> pd.DataFrame | None:
-    files = sorted(Path(d).glob("*.csv")) if Path(d).is_dir() else []
-    return pd.concat([pd.read_csv(f, **kw) for f in files]) if files else None
+def _chunks(d: Path, **kw):
+    for f in sorted(Path(d).glob("*.csv")) if Path(d).is_dir() else []:
+        yield from pd.read_csv(f, chunksize=1_000_000, **kw)
 
 
-def fit_saml_d(dir: Path) -> dict | None:
-    df = _read_csvs(dir)
-    if df is None:
+_SAML_FIT_COLS = ["Sender_bank_location", "Receiver_bank_location", "Is_laundering"]
+_SAML_EX_COLS = ["Time", "Date", "Sender_account", "Receiver_account", "Amount", "Payment_currency",
+                 "Payment_type", "Is_laundering", "Laundering_type"]
+
+
+def fit_saml_d(dir: Path, min_group: int = 100) -> dict | None:
+    """Exact aggregation over every row (chunked, usecols)."""
+    n = cross = 0
+    by_country = None
+    for df in _chunks(dir, usecols=_SAML_FIT_COLS):
+        n += len(df)
+        cross += int((df["Sender_bank_location"] != df["Receiver_bank_location"]).sum())
+        g = df.groupby("Receiver_bank_location")["Is_laundering"].agg(["sum", "size"])
+        by_country = g if by_country is None else by_country.add(g, fill_value=0)
+    if by_country is None:
         return None
-    cross = df["Sender_bank_location"] != df["Receiver_bank_location"]
-    # countries with the highest laundering rate on the receiving side (min 2 rows, rate > 0)
-    g = df.groupby("Receiver_bank_location")["Is_laundering"].agg(["mean", "size"])
-    g = g[(g["size"] >= 2) & (g["mean"] > 0)].sort_values("mean", ascending=False)
-    return {"cross_border_share": float(cross.mean()), "high_risk_countries": g.index[:10].tolist()}
+    by_country["rate"] = by_country["sum"] / by_country["size"]
+    g = by_country[(by_country["size"] >= min_group) & (by_country["rate"] > 0)].sort_values("rate", ascending=False)
+    return {"cross_border_share": cross / n, "high_risk_countries": g.index[:10].tolist()}
 
 
-def saml_d_examples(dir: Path, max_steps: int = 30) -> list[PatternExample]:
-    df = _read_csvs(dir)
-    if df is None:
+def _components(g: pd.DataFrame) -> list[list[int]]:
+    parent: dict = {}
+
+    def find(x):
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for a, b in zip(g["Sender_account"], g["Receiver_account"]):
+        parent[find(a)] = find(b)
+    comp: dict = {}
+    for i, a in enumerate(g["Sender_account"]):
+        comp.setdefault(find(a), []).append(i)
+    return list(comp.values())
+
+
+def saml_d_examples(dir: Path, max_steps: int = 60, min_steps: int = 3, per_type: int = 3,
+                    log_shift: float = 0.0) -> list[PatternExample]:
+    parts = [df[df["Is_laundering"] == 1] for df in _chunks(dir, usecols=_SAML_EX_COLS)]
+    if not parts:
         return []
-    df = df[df["Is_laundering"] == 1].copy()
+    df = pd.concat(parts)
     df["ts"] = pd.to_datetime(df["Date"].astype(str) + " " + df["Time"].astype(str))
     out = []
     for typ, g in df.sort_values("ts").groupby("Laundering_type", sort=True):
-        g = g.head(max_steps)
-        idx: dict = {}
-        steps = []
-        for r in g.itertuples():
-            fi = idx.setdefault(r.Sender_account, len(idx))
-            ti = idx.setdefault(r.Receiver_account, len(idx))
-            cur = str(r.Payment_currency)
-            steps.append({
-                "offset_minutes": int((r.ts - g["ts"].iloc[0]).total_seconds() // 60),
-                "from_idx": fi, "to_idx": ti,
-                "amount_inr": to_inr(r.Amount, cur if cur.lower() in USD_RATES else "UK Pound"),
-                "channel": SAML_CHANNELS.get(r.Payment_type, "RTGS"),
-            })
-        out.append(PatternExample(str(typ), steps))
+        g = g.reset_index(drop=True)
+        comps = [c for c in _components(g) if len(c) >= min_steps]
+        for c in sorted(comps, key=len, reverse=True)[:per_type]:
+            sub = g.iloc[c[:max_steps]]
+            idx: dict = {}
+            steps = []
+            for r in sub.itertuples():
+                if r.Payment_type not in SAML_CHANNELS:
+                    raise ValueError(f"unknown SAML-D payment type: {r.Payment_type!r}")
+                steps.append({
+                    "offset_minutes": int((r.ts - sub["ts"].iloc[0]).total_seconds() // 60),
+                    "from_idx": idx.setdefault(r.Sender_account, len(idx)),
+                    "to_idx": idx.setdefault(r.Receiver_account, len(idx)),
+                    "amount_inr": to_inr(r.Amount, str(r.Payment_currency)) * math.exp(log_shift),
+                    "channel": SAML_CHANNELS[r.Payment_type],
+                })
+            out.append(PatternExample(str(typ), steps))
     return out
 
 
 def fit_paysim(dir: Path) -> dict | None:
-    df = _read_csvs(dir, usecols=["type"])
-    if df is None:
+    counts = None
+    for df in _chunks(dir, usecols=["type"]):
+        c = df["type"].value_counts()
+        counts = c if counts is None else counts.add(c, fill_value=0)
+    if counts is None:
         return None
-    return {"mobile_money_mix": df["type"].value_counts(normalize=True).to_dict()}
+    return {"mobile_money_mix": (counts / counts.sum()).to_dict()}
 
 
 def build_profiles(data_dir: Path) -> Profiles:
@@ -155,7 +222,7 @@ def build_profiles(data_dir: Path) -> Profiles:
         cross = (cross + saml["cross_border_share"]) / 2
     return Profiles(
         amount_log_quantiles=q, hourly_weights=ibm["hourly_weights"], weekday_weights=ibm["weekday_weights"],
-        channel_mix=mix, out_degree_quantiles=ibm["out_degree_quantiles"],
+        channel_mix=mix, out_degree_quantiles=ibm["out_degree_quantiles"], inr_log_shift=shift,
         tx_per_account_day=ibm["tx_per_account_day"], cross_border_share=cross,
         high_risk_countries=saml["high_risk_countries"] if saml else [],
         mobile_money_mix=pay["mobile_money_mix"] if pay else None,
@@ -166,14 +233,20 @@ def build_profiles(data_dir: Path) -> Profiles:
 def save_profiles(p: Profiles, path: Path = Path("models/live_profiles.json")) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(asdict(p)))
+    path.write_text(json.dumps(asdict(p)) + "\n")
 
 
 def load_profiles(path: Path = Path("models/live_profiles.json")) -> Profiles:
     return Profiles(**json.loads(Path(path).read_text()))
 
 
-def parse_ibm_patterns(path: Path) -> list[PatternExample]:
+def _ibm_channel(fmt: str) -> str:
+    if fmt not in IBM_CHANNELS:
+        raise ValueError(f"unknown payment format: {fmt!r}")
+    return IBM_CHANNELS[fmt]
+
+
+def parse_ibm_patterns(path: Path, log_shift: float = 0.0) -> list[PatternExample]:
     out: list[PatternExample] = []
     typology, rows = None, []
 
@@ -186,8 +259,8 @@ def parse_ibm_patterns(path: Path) -> list[PatternExample]:
                 "offset_minutes": int((pd.to_datetime(ts, format="%Y/%m/%d %H:%M") - t0).total_seconds() // 60),
                 "from_idx": idx.setdefault((fb, fa), len(idx)),
                 "to_idx": idx.setdefault((tb, ta), len(idx)),
-                "amount_inr": to_inr(float(paid), cur),
-                "channel": IBM_CHANNELS[fmt],
+                "amount_inr": to_inr(float(paid), cur) * math.exp(log_shift),
+                "channel": _ibm_channel(fmt),
             })
         out.append(PatternExample(typology, steps))
 

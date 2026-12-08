@@ -77,11 +77,13 @@ def test_saml_and_paysim_fitters_and_examples(tmp_path):
         "10:00:00,2023-01-01,1,2,100,UK pounds,UK pounds,UK,UK,ACH,0,Normal_Small_Fan_Out\n"
         "11:00:00,2023-01-01,3,4,900,UK pounds,Dirham,UK,UAE,Cross-border,1,Structuring\n"
         "12:00:00,2023-01-01,3,5,900,UK pounds,Dirham,UK,UAE,Cross-border,1,Structuring\n"
+        "13:00:00,2023-01-01,5,6,900,UK pounds,Dirham,UK,UAE,Cross-border,1,Structuring\n"
+        "14:00:00,2023-01-01,8,9,50,UK pounds,Dirham,UK,UAE,Cross-border,1,Structuring\n"
     )
-    f = fit_saml_d(s)
+    f = fit_saml_d(s, min_group=1)
     assert f["high_risk_countries"] == ["UAE"] and 0 < f["cross_border_share"] <= 1
     (ex,) = saml_d_examples(s)
-    assert ex.typology == "Structuring" and len(ex.steps) == 2 and ex.steps[0]["from_idx"] == 0
+    assert ex.typology == "Structuring" and len(ex.steps) == 3 and ex.steps[0]["from_idx"] == 0
     assert saml_d_examples(tmp_path / "none") == [] and fit_saml_d(tmp_path / "none") is None
     pdir = tmp_path / "paysim"
     pdir.mkdir()
@@ -91,3 +93,30 @@ def test_saml_and_paysim_fitters_and_examples(tmp_path):
     )
     assert fit_paysim(pdir)["mobile_money_mix"]["PAYMENT"] == pytest.approx(2 / 3)
     assert fit_paysim(tmp_path / "none") is None
+
+
+def test_pattern_amounts_land_on_profile_scale(tmp_path):
+    p = build_profiles(ibm_dir(tmp_path))
+    f = tmp_path / "pat.txt"
+    f.write_text(
+        "BEGIN LAUNDERING ATTEMPT - CYCLE:  x\n"
+        "2022/09/01 00:06,021,A,012,B,10.0,Euro,10.0,Euro,ACH,1\n"
+        "END LAUNDERING ATTEMPT - CYCLE\n"
+    )
+    raw = parse_ibm_patterns(f)[0].steps[0]["amount_inr"]
+    scaled = parse_ibm_patterns(f, log_shift=p.inr_log_shift)[0].steps[0]["amount_inr"]
+    assert scaled == pytest.approx(raw * math.exp(p.inr_log_shift))
+    f.write_text(f.read_text().replace("ACH", "Barter"))
+    with pytest.raises(ValueError):
+        parse_ibm_patterns(f)
+
+
+def test_saml_unknown_currency_raises(tmp_path):
+    s = tmp_path / "saml_d"
+    s.mkdir()
+    row = "10:00:00,2023-01-01,{a},{b},9,Zorkmid,Euro,UK,UK,ACH,1,T\n"
+    (s / "x.csv").write_text(
+        "Time,Date,Sender_account,Receiver_account,Amount,Payment_currency,Received_currency,Sender_bank_location,Receiver_bank_location,Payment_type,Is_laundering,Laundering_type\n"
+        + row.format(a=1, b=2) + row.format(a=2, b=3) + row.format(a=3, b=4))
+    with pytest.raises(ValueError):
+        saml_d_examples(s)
