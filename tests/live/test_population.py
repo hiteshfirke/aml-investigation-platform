@@ -108,3 +108,8 @@ def test_bootstrap_150k_under_60s():
     elapsed = time.perf_counter() - t
     print(f"bootstrap 150k: {elapsed:.1f}s")
     assert len(pop["accounts"]) == 200_000 and elapsed < 60
+
+
+def test_iso2_tolerates_missing_jurisdiction():
+    from live.population import _iso2
+    assert _iso2(float("nan"), np.random.default_rng(0), [0.8, *[0.04] * 5]) in {"IN", "AE", "SG", "GB", "US", "DE"}

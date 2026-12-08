@@ -91,7 +91,7 @@ def _payees(rng, acc_ids: np.ndarray, quantiles: list[float], active, has_salary
 
 
 def _iso2(country: str | None, rng, fallback_p) -> str:
-    c = (country or "").strip()
+    c = (country if isinstance(country, str) else "").strip()  # ICIJ jurisdiction can be NaN
     if _ISO2_RE.match(c):
         return c.upper()
     return _ISO2.get(c.lower()) or str(rng.choice(["IN", *_OTHER_COUNTRIES], p=fallback_p))

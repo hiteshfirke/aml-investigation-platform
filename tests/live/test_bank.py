@@ -1,0 +1,147 @@
+import os
+import time
+from dataclasses import replace
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import numpy as np
+import pytest
+from sqlalchemy import text
+
+from live import bank as bank_mod
+from live.bank import Bank
+from live.config import LiveConfig
+from live.criminal import Scheme, Step
+from live.db import migrate
+from live.population import ensure_population
+from live.profiles import load_profiles
+
+pytestmark = pytest.mark.skipif(not os.getenv("AML_TEST_POSTGRES_URI"), reason="AML_TEST_POSTGRES_URI not set")
+PROFILES = load_profiles(Path("models/live_profiles.json"))
+CFG = LiveConfig(customers=1_000, accounts=1_300, seed=3, archive_dir=None)
+BT = datetime(2026, 2, 10, 8)
+SANCTIONS = [{"name": f"Sanctioned Person {i}", "countries": ["in"], "source": "opensanctions", "sanctioned": True}
+             for i in range(5)]
+
+
+def _planner(*a):
+    raise AssertionError("planner not expected")
+
+
+@pytest.fixture
+def db(engine):
+    migrate(engine)
+    ensure_population(engine, CFG, PROFILES, SANCTIONS, [], np.random.default_rng(3))
+    set_control(engine)
+    return engine
+
+
+def set_control(engine, running=True, bank_time=BT, level="normal"):
+    with engine.begin() as c:
+        c.execute(text("UPDATE live.bank_control SET running = :r, bank_time = :t, level = :l, compression = 10"),
+                  {"r": running, "t": bank_time, "l": level})
+
+
+def make_bank(engine, planner=_planner):
+    return Bank(CFG, engine, None, planner, np.random.default_rng(5), PROFILES)
+
+
+def scheme(engine, n=3, offsets=None, accounts=None):
+    with engine.connect() as c:
+        ids = accounts or [r[0] for r in c.execute(text("SELECT account_id FROM live.accounts ORDER BY 1 LIMIT 4"))]
+    offsets = offsets or [i * 5 for i in range(n)]
+    steps = [Step(o, ids[i % 4], ids[(i + 1) % 4], 1000.0 * (i + 1), "NEFT") for i, o in enumerate(offsets)]
+    return Scheme("SCH_test0000001", "CYCLE", steps, "t", "template")
+
+
+def q(engine, sql):
+    with engine.connect() as c:
+        return c.execute(text(sql)).all()
+
+
+def test_tick_writes_batch_and_labels_scheme_steps(db):
+    b = make_bank(db)
+    b.scheduler.add(scheme(db), BT - timedelta(hours=1))
+    stats = b.tick()
+    assert stats.scheme_steps == 3 and stats.count >= 3
+    assert q(db, "SELECT count(*) FROM live.transactions WHERE transaction_id LIKE 'STX_%'")[0][0] == 3
+    assert q(db, "SELECT count(*) FROM labels.transaction_labels WHERE scheme_id = 'SCH_test0000001'")[0][0] == 3
+    assert q(db, "SELECT count(*) FROM labels.account_labels WHERE reason = 'scheme_account'")[0][0] == 4
+    assert q(db, "SELECT count(*) FROM labels.scheme_steps WHERE emitted")[0][0] == 3
+    assert q(db, "SELECT status FROM labels.schemes")[0][0] == "complete"
+    ctl = q(db, "SELECT bank_time, status->>'state' FROM live.bank_control")[0]
+    assert ctl[0] > BT and ctl[1] == "running"
+
+
+def test_paused_bank_writes_nothing(db):
+    set_control(db, running=False)
+    stats = make_bank(db).tick()
+    assert stats.paused_reason == "stopped" and q(db, "SELECT count(*) FROM live.transactions")[0][0] == 0
+    assert q(db, "SELECT status->>'state' FROM live.bank_control")[0][0] == "paused"
+
+
+def test_low_disk_pauses_with_reason(db, monkeypatch):
+    monkeypatch.setattr(bank_mod, "_free_disk_gb", lambda *_: 1.0)
+    stats = make_bank(db).tick()
+    assert stats.paused_reason == "low_disk" and q(db, "SELECT count(*) FROM live.transactions")[0][0] == 0
+    assert q(db, "SELECT status->>'paused_reason' FROM live.bank_control")[0][0] == "low_disk"
+
+
+def test_tick_never_waits_for_planner(db):
+    def slow(*a):
+        time.sleep(10)
+    b = make_bank(db, slow)
+    b.start_planner()
+    time.sleep(0.2)  # the planner thread is now inside the 10 s call
+    t0 = time.monotonic()
+    b.tick()
+    b.close()
+    assert time.monotonic() - t0 < 1.5
+
+
+def test_planner_scheme_is_scheduled_by_tick(db):
+    s = scheme(db)
+    b = make_bank(db, lambda pool, shell, horizon: s)
+    b.start_planner()
+    deadline = time.monotonic() + 5
+    while b._ready.empty() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    b.close()
+    b.tick()
+    assert q(db, "SELECT count(*) FROM labels.schemes")[0][0] == 1 and b.planner_status == "offline"
+
+
+def test_restart_resumes_pending_scheme_steps_once(db):
+    first = make_bank(db)
+    first.scheduler.add(scheme(db, n=4, offsets=[-60, -30, 120, 180]), BT)
+    assert first.tick().scheme_steps == 2
+    set_control(db, bank_time=BT + timedelta(hours=5))  # time passes while the bank is down
+    second = make_bank(db)
+    assert len(second.scheduler.due(datetime(2030, 1, 1))) == 2
+    assert second.tick().scheme_steps == 2
+    assert second.tick().scheme_steps == 0
+    rows = q(db, "SELECT transaction_id FROM live.transactions WHERE transaction_id LIKE 'STX_%'")
+    assert len(rows) == 4 and len({r[0] for r in rows}) == 4
+    assert q(db, "SELECT count(*) FROM labels.scheme_steps WHERE emitted")[0][0] == 4
+
+
+def test_sanctioned_beneficiary_payment_labels_account(db, monkeypatch):
+    monkeypatch.setattr(bank_mod, "BENEFICIARY_SHARE", 1.0)
+    monkeypatch.setattr(bank_mod, "burst_count", lambda *a: 300)
+    b = make_bank(db)
+    assert len(b._sanctioned) >= 1
+    b.tick()
+    rows = q(db, "SELECT t.sender_account_id, l.account_id FROM live.transactions t "
+                 "JOIN labels.real_entities r ON r.entity_id = t.beneficiary_id AND r.real_source = 'opensanctions' "
+                 "JOIN labels.account_labels l ON l.account_id = t.sender_account_id "
+                 "AND l.reason = 'sanctions_exposure'")
+    assert rows
+
+
+def test_back_pressure_caps_and_counts_dropped(db, monkeypatch):
+    monkeypatch.setattr(bank_mod, "burst_count", lambda e, rng, cap: 5_000 if cap > 10**6 else cap)
+    cfg = replace(CFG, max_tps=100)
+    b = Bank(cfg, db, None, _planner, np.random.default_rng(5), PROFILES)
+    b._slow, b._last_tick = True, time.monotonic() - 3
+    stats = b.tick()
+    assert stats.count == 100 and stats.dropped == 4_900
