@@ -91,3 +91,75 @@ def test_prompt_contains_examples_pool_and_horizon():
     p = build_prompt([example()], POOL, {"name": "Shellco Ltd"}, HORIZON)
     assert "ACC3" in p and "240" in p and "CYCLE" in p and "Shellco Ltd" in p
     assert all(t in p for t in TYPOLOGIES)
+
+
+def test_unhashable_account_and_self_payment_are_plan_errors():
+    for bad in (["x"], {"a": 1}):
+        with pytest.raises(PlanError):
+            validate_plan(_mut(lambda p: p["steps"][0].update({"from": bad})), set(POOL), HORIZON, CHANNELS)
+    with pytest.raises(PlanError):
+        validate_plan(_mut(lambda p: p["steps"][0].update({"to": "ACC0"})), set(POOL), HORIZON, CHANNELS)
+    s = plan_scheme(lambda prompt: _mut(lambda p: p["steps"][0].update({"from": ["x"]})), [example()], POOL, None, HORIZON, random.Random(1))
+    assert s.source == "template"
+
+
+def test_empty_pool_or_examples_fail_loud():
+    with pytest.raises(ValueError):
+        plan_scheme(lambda p: {}, [], POOL, None, HORIZON, random.Random(1))
+    with pytest.raises(ValueError):
+        plan_scheme(lambda p: {}, [example()], [], None, HORIZON, random.Random(1))
+    with pytest.raises(ValueError):
+        template_scheme(example(), [], HORIZON, random.Random(1))
+
+
+def test_template_no_self_loops_prefers_3_steps_and_clamps_amount():
+    ex = PatternExample("X", [{"offset_minutes": 0, "from_idx": 0, "to_idx": 4, "amount_inr": 4.9e7, "channel": "NEFT"}] * 3)
+    s = template_scheme(ex, POOL[:4], HORIZON, random.Random(1))  # 0 and 4 collide modulo 4
+    assert all(x.from_account != x.to_account and x.amount_inr <= 5e7 for x in s.steps)
+    two = PatternExample("TWO", example().steps[:2])
+    for seed in range(10):
+        assert plan_scheme(lambda p: {}, [two, example()], POOL, None, HORIZON, random.Random(seed)).typology == "CYCLE"
+    assert plan_scheme(lambda p: {}, [two], POOL, None, HORIZON, random.Random(1)).typology == "TWO"
+
+
+@pytest.fixture
+def trickle_server(monkeypatch):
+    import http.server
+    import threading
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            try:
+                while True:
+                    self.wfile.write(b" ")
+                    self.wfile.flush()
+                    time.sleep(0.2)
+            except OSError:
+                pass
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    monkeypatch.setenv("AML_OLLAMA_URL", f"http://127.0.0.1:{srv.server_address[1]}")
+    yield
+    srv.shutdown()
+
+
+def test_ollama_json_total_deadline_on_trickling_server(trickle_server):
+    from live.criminal import PlannerUnavailable
+    t = time.monotonic()
+    with pytest.raises(PlannerUnavailable):
+        ollama_json("x", timeout_s=1)
+    assert time.monotonic() - t < 1.5
+
+
+def test_plan_scheme_budget_bounds_total_time(trickle_server):
+    t = time.monotonic()
+    s = plan_scheme(ollama_json, [example()], POOL, None, HORIZON, random.Random(1), budget_s=1)
+    assert s.source == "template" and time.monotonic() - t < 2

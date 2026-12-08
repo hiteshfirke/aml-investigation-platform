@@ -7,13 +7,14 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import uuid
 from dataclasses import dataclass
 from typing import Callable, Literal
 
 import httpx
 
-from live.profiles import PatternExample
+from live.profiles import IBM_CHANNELS, PatternExample
 
 TYPOLOGIES = ("FAN-OUT", "FAN-IN", "CYCLE", "SCATTER-GATHER", "GATHER-SCATTER", "STACK", "RANDOM", "BIPARTITE",
               "MULE-RING", "LAYERING")
@@ -96,8 +97,12 @@ def validate_plan(raw: dict, pool: set[str], horizon_minutes: float, channels: s
         try:
             a, b, ch = s["from"], s["to"], s["channel"]
             off, amt = float(s["offset_minutes"]), float(s["amount_inr"])
+            if not (isinstance(a, str) and isinstance(b, str) and isinstance(ch, str)):
+                raise TypeError("from/to/channel must be strings")
         except (KeyError, TypeError, ValueError) as exc:
             raise PlanError(f"step {i} malformed: {exc!r}") from exc
+        if a == b:
+            raise PlanError(f"step {i} pays an account to itself")
         if a not in pool or b not in pool:
             raise PlanError(f"step {i} uses an account outside the pool")
         if not 0 < amt <= MAX_AMOUNT_INR:
@@ -114,34 +119,66 @@ def ollama_json(prompt: str, timeout_s: float = 120) -> dict:
     base = os.getenv("AML_OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
     body = {"model": os.getenv("AML_OLLAMA_MODEL", "qwen2.5:14b"), "stream": False, "format": PLAN_SCHEMA,
             "options": {"temperature": 0.8}, "messages": [{"role": "user", "content": prompt}]}
+    deadline = time.monotonic() + timeout_s
     try:
-        r = httpx.post(f"{base}/api/chat", json=body, timeout=httpx.Timeout(timeout_s, connect=3))
-        r.raise_for_status()
-        return json.loads(r.json()["message"]["content"])
+        with httpx.stream("POST", f"{base}/api/chat", json=body,
+                          timeout=httpx.Timeout(timeout_s, connect=3)) as r:
+            r.raise_for_status()
+            chunks = []
+            for chunk in r.iter_bytes():
+                if time.monotonic() > deadline:  # total wall-clock bound, not per-read
+                    raise PlannerUnavailable(f"Ollama response exceeded {timeout_s:g}s")
+                chunks.append(chunk)
+        return json.loads(json.loads(b"".join(chunks))["message"]["content"])
     except (httpx.HTTPError, ValueError, KeyError) as exc:  # connect/timeout/HTTP error/bad JSON envelope
         raise PlannerUnavailable(str(exc)) from exc
 
 
 def template_scheme(example: PatternExample, pool: list[str], horizon_minutes: float, rng) -> Scheme:
-    # ponytail: pool reuse is plain modulo; self-loops possible when example has more accounts than pool
+    if not pool or not example.steps:
+        raise ValueError("template_scheme needs a non-empty pool and example")
+    # ponytail: pool reuse is plain modulo; a self-loop after mapping is shifted to the next pool account
     max_off = max(s["offset_minutes"] for s in example.steps)
     scale = min(1.0, 0.9 * horizon_minutes / max_off) if max_off > 0 else 1.0
-    steps = [Step(s["offset_minutes"] * scale, pool[s["from_idx"] % len(pool)], pool[s["to_idx"] % len(pool)],
-                  s["amount_inr"] * rng.uniform(0.85, 1.15), s["channel"]) for s in example.steps]
+    steps = []
+    for s in example.steps:
+        a, b = s["from_idx"] % len(pool), s["to_idx"] % len(pool)
+        if a == b and len(pool) > 1:
+            b = (b + 1) % len(pool)
+        steps.append(Step(s["offset_minutes"] * scale, pool[a], pool[b],
+                          min(s["amount_inr"] * rng.uniform(0.85, 1.15), MAX_AMOUNT_INR), s["channel"]))
     return Scheme(_new_id(), example.typology, steps, f"Template {example.typology} scheme from real laundering pattern", "template")
 
 
+def _accounts(e: PatternExample) -> int:
+    return len({s[k] for s in e.steps for k in ("from_idx", "to_idx")})
+
+
 def plan_scheme(llm: Callable[[str], dict], examples: list[PatternExample], pool: list[str], shell: dict | None,
-                horizon_minutes: float, rng) -> Scheme:
-    from live.profiles import IBM_CHANNELS  # channel set = project channels
-    channels = set(IBM_CHANNELS.values())
+                horizon_minutes: float, rng, budget_s: float = 180) -> Scheme:
+    """Ask the LLM (two attempts sharing `budget_s` wall-clock seconds; `llm` is called with the prompt, and
+    with `timeout_s=remaining` when it accepts it); otherwise fall back to a template.
+    Template choice prefers examples with >= MIN_STEPS steps and <= len(pool) accounts."""
+    if not pool or not examples:
+        raise ValueError("plan_scheme needs a non-empty pool and examples")
+    channels = set(IBM_CHANNELS.values())  # the project channels
     prompt = build_prompt(rng.sample(examples, min(PROMPT_EXAMPLES, len(examples))), pool, shell, horizon_minutes)
+    end = time.monotonic() + budget_s
     for _ in range(2):
+        remaining = end - time.monotonic()
+        if remaining <= 0:
+            break
         try:
-            return validate_plan(llm(prompt), set(pool), horizon_minutes, channels)
+            raw = llm(prompt, timeout_s=remaining) if llm is ollama_json else llm(prompt)
+            return validate_plan(raw, set(pool), horizon_minutes, channels)
         except PlanError:
             continue
         except PlannerUnavailable:
             break
-    fits = [e for e in examples if e.steps and len({s[k] for s in e.steps for k in ("from_idx", "to_idx")}) <= len(pool)]
-    return template_scheme(rng.choice(fits or [e for e in examples if e.steps]), pool, horizon_minutes, rng)
+    usable = [e for e in examples if e.steps]
+    for ok in (lambda e: len(e.steps) >= MIN_STEPS and _accounts(e) <= len(pool),
+               lambda e: len(e.steps) >= MIN_STEPS, lambda e: True):
+        cands = [e for e in usable if ok(e)]
+        if cands:
+            return template_scheme(rng.choice(cands), pool, horizon_minutes, rng)
+    raise ValueError("no usable example steps")
