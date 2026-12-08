@@ -41,6 +41,7 @@ class LiveConfig:
     offshore_share: float = 0.005
     levels: dict[str, LevelSpec] = field(default_factory=_default_levels)
     data_dir: Path = Path("data")
+    extra_currencies: tuple[str, ...] = ()  # accepted by the ingest API besides INR
     seed: int | None = None
 
 
