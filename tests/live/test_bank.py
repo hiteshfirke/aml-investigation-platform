@@ -228,3 +228,46 @@ def test_null_id_step_from_old_db_row_is_emitted(db):
     assert resumed.tick().scheme_steps == 3
     assert q(db, "SELECT count(*) FROM labels.scheme_steps WHERE emitted AND transaction_id IS NOT NULL "
                  "AND emit_time IS NOT NULL")[0][0] == 3
+
+
+def test_scheme_login_ids_are_not_a_trailing_block(db, monkeypatch):
+    monkeypatch.setattr(bank_mod, "burst_count", lambda *a: 90)
+    b = make_bank(db)
+    s = scheme(db, n=60, offsets=[0] * 60)
+    b.scheduler.add(s, BT - timedelta(hours=1))
+    b.tick()
+    senders = {st.from_account for st in s.steps}
+    rows = q(db, "SELECT event_id, account_id FROM live.login_events")
+    ranked = sorted(rows, key=lambda r: int(r[0].split("_")[2]))
+    mine = [i for i, r in enumerate(ranked) if r[1] in senders]
+    assert len(mine) >= 8 and set(mine) != set(range(len(ranked) - len(mine), len(ranked)))
+
+
+def _stale_step(db, stored_id, ts):
+    b = make_bank(db)
+    b.scheduler.add(scheme(db), BT - timedelta(hours=1))
+    with db.begin() as c:
+        c.execute(text("UPDATE labels.scheme_steps SET transaction_id = :t, emit_time = :ts WHERE step_no = 0"),
+                  {"t": stored_id, "ts": ts})
+    return make_bank(db)  # new session: new prefix, pending steps reloaded
+
+
+def test_stale_prefix_step_without_row_gets_current_prefix(db):
+    b = _stale_step(db, "LTX_aaaaaa_000000000001", BT)
+    b.tick()
+    assert q(db, "SELECT count(*) FROM live.transactions WHERE transaction_id LIKE 'LTX_aaaaaa_%'")[0][0] == 0
+    ids = {r[0].split("_")[1] for r in q(db, "SELECT t.transaction_id FROM live.transactions t "
+                                              "JOIN labels.transaction_labels l USING (transaction_id)")}
+    assert ids == {b.traffic.prefix}
+
+
+def test_stale_prefix_step_with_existing_row_keeps_id_exactly_once(db):
+    from live.db import ensure_partitions
+    ensure_partitions(db, BT.date(), 3)
+    with db.begin() as c:
+        c.execute(text("INSERT INTO live.transactions (transaction_id, timestamp, sender_account_id, "
+                       "receiver_account_id, amount) VALUES ('LTX_aaaaaa_000000000001', :ts, 'x', 'y', 1)"), {"ts": BT})
+    b = _stale_step(db, "LTX_aaaaaa_000000000001", BT)
+    b.tick()
+    assert q(db, "SELECT count(*) FROM live.transactions WHERE transaction_id = 'LTX_aaaaaa_000000000001'")[0][0] == 1
+    assert q(db, "SELECT count(*) FROM labels.scheme_steps WHERE emitted")[0][0] == 3

@@ -240,9 +240,10 @@ class Bank:
         try:
             steps = self.scheduler.due(bank_to)
             n_normal = len(batch.transactions)  # batch.transactions is txs; _add_step appends to it
+            self._prepare_steps(steps, batch, n_normal, bank_from, bank_to)
             for s in steps:
-                self._prepare_step(s, batch, n_normal, bank_from, bank_to)
                 self._add_step(s, batch, bank_from, bank_to)
+            self._permute(batch.logins, "event_id")  # scheme logins must not form a trailing id block
             wrote = write_batch(self.engine, batch).seconds
             self.scheduler.mark_emitted(steps)
         except Exception:  # noqa: BLE001 - retry next tick; steps stay pending, bank time does not advance
@@ -276,19 +277,37 @@ class Bank:
             batch.account_labels.append({"account_id": acc, "reason": "sanctions_exposure", "scheme_id": None,
                                          "from_bank": tx["timestamp"], "to_bank": None})
 
-    def _prepare_step(self, s: dict, batch: Batch, n_normal: int, bank_from: datetime, bank_to: datetime) -> None:
-        """Give the step its id and time once. The id is swapped with a random normal row's so scheme ids sit
-        at random positions of the shared counter; the time is a uniform microsecond inside the tick window."""
-        if s["transaction_id"] is not None and s["emit_time"] is not None:
-            return
-        tid = s["transaction_id"]
-        if tid is None:
-            tid = self.traffic.next_id()
-            if n_normal:
-                row = batch.transactions[int(self.rng.integers(n_normal))]
-                tid, row["transaction_id"] = row["transaction_id"], tid
+    def _permute(self, rows: list[dict], key: str) -> None:
+        ids = [r[key] for r in rows]
+        for r, i in zip(rows, self.rng.permutation(len(ids))):
+            r[key] = ids[i]
+
+    def _is_stale(self, tid: str) -> bool:
+        """Id from a previous session's prefix whose row never reached live.transactions."""
+        if tid.split("_")[1] == self.traffic.prefix:
+            return False
+        with self.engine.connect() as c:
+            return c.execute(text("SELECT 1 FROM live.transactions WHERE transaction_id = :t"), {"t": tid}).first() is None
+
+    def _prepare_steps(self, steps: list[dict], batch: Batch, n_normal: int, bank_from: datetime,
+                       bank_to: datetime) -> None:
+        """Give each step its id and time once (persisted before the write). Fresh scheme ids are shuffled in with
+        the normal rows' ids so they sit at random positions of the shared counter; times are uniform microseconds
+        inside the tick window."""
+        fresh = {id(s) for s in steps if s["transaction_id"] is None or self._is_stale(s["transaction_id"])}
+        new = [s for s in steps if id(s) in fresh]
+        rows = batch.transactions[:n_normal]
+        pool = [r["transaction_id"] for r in rows] + [self.traffic.next_id() for _ in new]
+        pool = [pool[i] for i in self.rng.permutation(len(pool))]
+        for r, tid in zip(rows, pool):
+            r["transaction_id"] = tid
+        for s, tid in zip(new, pool[n_normal:]):
+            s["transaction_id"], s["emit_time"] = tid, None
         span = max(int((bank_to - bank_from) / timedelta(microseconds=1)), 1)
-        self.scheduler.assign(s, tid, bank_from + timedelta(microseconds=int(self.rng.integers(span))))
+        for s in steps:
+            if s["emit_time"] is None:
+                self.scheduler.assign(s, s["transaction_id"],
+                                      bank_from + timedelta(microseconds=int(self.rng.integers(span))))
 
     def _add_step(self, s: dict, batch: Batch, bank_from: datetime, bank_to: datetime) -> None:
         tid = s["transaction_id"]

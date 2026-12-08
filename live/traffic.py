@@ -76,6 +76,10 @@ class TrafficModel:
         self._lseq = 0
         self.index = {a: i for i, a in enumerate(self._ids)}  # account_id -> row position
 
+    @property
+    def prefix(self) -> str:
+        return self._prefix
+
     def next_id(self) -> str:
         self._seq += 1
         return f"LTX_{self._prefix}_{self._seq - 1:012d}"
