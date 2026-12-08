@@ -1,7 +1,6 @@
 """Row validation for the ingest API (pure; no DB)."""
 from __future__ import annotations
 
-import math
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -35,7 +34,7 @@ def _check(row: dict, now_bank: datetime, currencies: frozenset[str]) -> tuple[s
     a = row["amount"]
     if isinstance(a, bool) or not isinstance(a, (int, float)):
         return "amount", "must be a number"
-    if not math.isfinite(a) or not 0 < a <= MAX_AMOUNT:
+    if not 0 < a <= MAX_AMOUNT:  # exact int/float compare: no float() conversion; NaN fails
         return "amount", f"must be finite and in (0, {MAX_AMOUNT:g}]"
     if row["currency"] not in currencies:
         return "currency", f"must be one of {sorted(currencies)}"

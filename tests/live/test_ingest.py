@@ -92,13 +92,13 @@ def test_ibm_row_conversion():
 
 def test_validate_trust_boundary_cases():
     rows = [row(currency=["INR"]), row(transaction_id=5), row(channel={"a": 1}),
-            row(timestamp="9999-12-31T23:59:59-23:59"), row(amount=1e13), row(sender_account_id="a\x00b"),
+            row(timestamp="9999-12-31T23:59:59-23:59"), row(amount=1e13), row(amount=10**400), row(amount=-10**400), row(sender_account_id="a\x00b"),
             row(receiver_account_id="x" * 129), row(timestamp="2026-12-09T11:00:00\x00"), row(beneficiary_id=[1])]
     valid, errs = validate_rows(rows, NOW)
     assert valid == []
     assert [(e["index"], e["field"]) for e in errs] == [
-        (0, "currency"), (1, "transaction_id"), (2, "channel"), (3, "timestamp"), (4, "amount"),
-        (5, "sender_account_id"), (6, "receiver_account_id"), (7, "timestamp"), (8, "beneficiary_id")]
+        (0, "currency"), (1, "transaction_id"), (2, "channel"), (3, "timestamp"), (4, "amount"), (5, "amount"), (6, "amount"),
+        (7, "sender_account_id"), (8, "receiver_account_id"), (9, "timestamp"), (10, "beneficiary_id")]
 
 
 def test_ingest_key_auth(client, monkeypatch):
