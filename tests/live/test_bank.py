@@ -186,3 +186,45 @@ def test_step_before_ensured_partitions_does_not_wedge_and_unknown_sender_gets_r
     rows = q(db, "SELECT t.device_id, t.ip_id FROM live.transactions t JOIN labels.transaction_labels l "
                  "USING (transaction_id) WHERE t.sender_account_id = 'ACC_SHELL'")
     assert rows and all(d in {r[0] for r in q(db, "SELECT device_id FROM live.devices")} for d, _ in rows)
+
+
+def test_scheme_ids_share_prefix_and_interleave_with_normal_ids(db, monkeypatch):
+    monkeypatch.setattr(bank_mod, "burst_count", lambda *a: 60)
+    b = make_bank(db)
+    b.scheduler.add(scheme(db, n=12, offsets=list(range(12))), BT - timedelta(hours=1))
+    b.tick()
+    ids = {r[0]: r[1] for r in q(db, "SELECT t.transaction_id, l.scheme_id FROM live.transactions t "
+                                      "LEFT JOIN labels.transaction_labels l USING (transaction_id)")}
+    assert len({i.split("_")[1] for i in ids}) == 1  # one prefix for everything
+    seq = sorted((int(i.split("_")[2]), s is not None) for i, s in ids.items())
+    assert sum(1 for _, s in seq if s) == 12
+    flags = [s for _, s in seq]
+    assert flags != sorted(flags) and flags != sorted(flags, reverse=True)  # scheme ids are not a trailing block
+    assert len(seq) == 72 and [x for x, _ in seq] == sorted({x for x, _ in seq})
+
+
+def test_scheme_step_time_is_jittered_inside_tick_window_and_sender_logs_in(db):
+    b = make_bank(db)
+    b.rng = np.random.default_rng(1)
+    b.scheduler.add(scheme(db, n=30, offsets=[0] * 30), BT - timedelta(hours=1))
+    frm = b._bank_time
+    b.tick()
+    ts = [r[0] for r in q(db, "SELECT t.timestamp FROM live.transactions t JOIN labels.transaction_labels l "
+                              "USING (transaction_id)")]
+    assert len(ts) == 30 and all(frm <= t <= b._bank_time for t in ts)
+    assert len({t.microsecond for t in ts}) > 10 and all(t != frm for t in ts)
+    senders = {r[0] for r in q(db, "SELECT sender_account_id FROM live.transactions t JOIN labels.transaction_labels l "
+                                   "USING (transaction_id)")}
+    assert q(db, "SELECT count(*) FROM live.login_events WHERE account_id = ANY(:a)".replace(":a", "ARRAY['"
+             + "','".join(senders) + "']"))[0][0] >= 1
+
+
+def test_null_id_step_from_old_db_row_is_emitted(db):
+    b = make_bank(db)
+    b.scheduler.add(scheme(db), BT - timedelta(hours=1))
+    with db.begin() as c:
+        c.execute(text("UPDATE labels.scheme_steps SET transaction_id = NULL, emit_time = NULL"))
+    resumed = make_bank(db)
+    assert resumed.tick().scheme_steps == 3
+    assert q(db, "SELECT count(*) FROM labels.scheme_steps WHERE emitted AND transaction_id IS NOT NULL "
+                 "AND emit_time IS NOT NULL")[0][0] == 3

@@ -5,7 +5,6 @@ import json
 import logging
 import queue
 import random
-import secrets
 import shutil
 import signal
 import threading
@@ -33,7 +32,7 @@ from live.writer import Batch, write_batch
 log = logging.getLogger(__name__)
 BENEFICIARY_SHARE = 0.002  # normal payments that name a (real or synthetic) beneficiary
 POOL_MIN, POOL_MAX = 5, 30
-_STEP_COLS = "scheme_id, step_no, due_bank, from_account, to_account, amount, channel, transaction_id"
+_STEP_COLS = "scheme_id, step_no, due_bank, from_account, to_account, amount, channel, transaction_id, emit_time"
 
 
 def _free_disk_gb(path: str = ".") -> float:
@@ -54,7 +53,6 @@ class SchemeScheduler:
 
     def __init__(self, engine: Engine):
         self.engine = engine
-        self._prefix, self._seq = secrets.token_hex(3), 0  # ids shaped exactly like TrafficModel's LTX_<hex>_<seq>
         self._pending: list[dict] = []
         with engine.connect() as c:
             rows = c.execute(text(
@@ -65,7 +63,7 @@ class SchemeScheduler:
     def add(self, scheme: Scheme, start_bank: datetime) -> None:
         steps = [{"scheme_id": scheme.scheme_id, "step_no": i, "due_bank": start_bank + timedelta(minutes=s.offset_minutes),
                   "from_account": s.from_account, "to_account": s.to_account, "amount": round(s.amount_inr, 2),
-                  "channel": s.channel, "transaction_id": self._next_id(), "start_bank": start_bank, "typology": scheme.typology}
+                  "channel": s.channel, "transaction_id": None, "emit_time": None, "start_bank": start_bank, "typology": scheme.typology}
                  for i, s in enumerate(scheme.steps)]
         with self.engine.begin() as c:
             c.execute(text(
@@ -76,13 +74,17 @@ class SchemeScheduler:
                  "start": start_bank, "end": max(s["due_bank"] for s in steps)})
             c.execute(text(
                 f"INSERT INTO labels.scheme_steps ({_STEP_COLS}) VALUES "
-                "(:scheme_id, :step_no, :due_bank, :from_account, :to_account, :amount, :channel, :transaction_id)"),
-                [{k: s[k] for k in s if k not in ("start_bank", "typology")} for s in steps])
+                "(:scheme_id, :step_no, :due_bank, :from_account, :to_account, :amount, :channel, NULL, NULL)"),
+                [{k: s[k] for k in s if k not in ("start_bank", "typology", "transaction_id", "emit_time")} for s in steps])
         self._pending = sorted(self._pending + steps, key=lambda s: (s["due_bank"], s["step_no"]))
 
-    def _next_id(self) -> str:
-        self._seq += 1
-        return f"LTX_{self._prefix}_{self._seq:012d}"
+    def assign(self, step: dict, tid: str, ts: datetime) -> None:
+        """Persist (id, time) before the batch write so a retry or restart re-emits the identical row."""
+        with self.engine.begin() as c:
+            c.execute(text("UPDATE labels.scheme_steps SET transaction_id = :t, emit_time = :ts "
+                           "WHERE scheme_id = :s AND step_no = :n"),
+                      {"t": tid, "ts": ts, "s": step["scheme_id"], "n": step["step_no"]})
+        step["transaction_id"], step["emit_time"] = tid, ts
 
     def due(self, until_bank: datetime) -> list[dict]:
         return [s for s in self._pending if s["due_bank"] < until_bank]
@@ -235,11 +237,12 @@ class Bank:
         txs, logins = self.traffic.generate(n, bank_from, bank_to) if n else ([], [])
         batch = Batch(transactions=txs, logins=logins)
         self._add_beneficiaries(txs, batch)
-        steps = self.scheduler.due(bank_to)
-        for s in steps:
-            self._add_step(s, batch, bank_from)
-
         try:
+            steps = self.scheduler.due(bank_to)
+            n_normal = len(batch.transactions)  # batch.transactions is txs; _add_step appends to it
+            for s in steps:
+                self._prepare_step(s, batch, n_normal, bank_from, bank_to)
+                self._add_step(s, batch, bank_from, bank_to)
             wrote = write_batch(self.engine, batch).seconds
             self.scheduler.mark_emitted(steps)
         except Exception:  # noqa: BLE001 - retry next tick; steps stay pending, bank time does not advance
@@ -273,15 +276,32 @@ class Bank:
             batch.account_labels.append({"account_id": acc, "reason": "sanctions_exposure", "scheme_id": None,
                                          "from_bank": tx["timestamp"], "to_bank": None})
 
-    def _add_step(self, s: dict, batch: Batch, bank_from: datetime) -> None:
-        tid = s["transaction_id"]  # fixed at scheduling time, so a restart re-emits the same id
+    def _prepare_step(self, s: dict, batch: Batch, n_normal: int, bank_from: datetime, bank_to: datetime) -> None:
+        """Give the step its id and time once. The id is swapped with a random normal row's so scheme ids sit
+        at random positions of the shared counter; the time is a uniform microsecond inside the tick window."""
+        if s["transaction_id"] is not None and s["emit_time"] is not None:
+            return
+        tid = s["transaction_id"]
+        if tid is None:
+            tid = self.traffic.next_id()
+            if n_normal:
+                row = batch.transactions[int(self.rng.integers(n_normal))]
+                tid, row["transaction_id"] = row["transaction_id"], tid
+        span = max(int((bank_to - bank_from) / timedelta(microseconds=1)), 1)
+        self.scheduler.assign(s, tid, bank_from + timedelta(microseconds=int(self.rng.integers(span))))
+
+    def _add_step(self, s: dict, batch: Batch, bank_from: datetime, bank_to: datetime) -> None:
+        tid = s["transaction_id"]
         a, b = s["from_account"], s["to_account"]
         pos = self._cpos.get(a)
-        if pos is None or pos != pos:  # sender outside the customer base: borrow a random real customer's device
+        known = pos is not None and pos == pos
+        if not known:  # sender outside the customer base: borrow a random real customer's device
             pos = int(self.rng.integers(len(self._devices)))
         pos = int(pos)
+        if known and self.rng.random() < 1 / 3:  # same login rate as normal traffic (~1 per 3 tx)
+            batch.logins += self.traffic.make_logins(np.array([self.traffic.index[a]]), bank_from, bank_to)
         batch.transactions.append({
-            "transaction_id": tid, "timestamp": max(s["due_bank"], bank_from),  # late steps land in the live window
+            "transaction_id": tid, "timestamp": s["emit_time"],
             "sender_account_id": a, "receiver_account_id": b,
             "beneficiary_id": None, "company_id": None, "merchant_id": None, "amount": s["amount"],
             "currency": "INR", "transaction_type": _TX_TYPE.get(s["channel"], "TRANSFER"), "channel": s["channel"],

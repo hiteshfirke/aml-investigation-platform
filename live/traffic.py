@@ -73,6 +73,25 @@ class TrafficModel:
         self._chan_p = np.array(list(mix.values())) / sum(mix.values())
         self._q = {c: np.exp(np.asarray(profiles.amount_log_quantiles[c])) for c in self._channels}
         self._seq = 0
+        self._lseq = 0
+        self.index = {a: i for i, a in enumerate(self._ids)}  # account_id -> row position
+
+    def next_id(self) -> str:
+        self._seq += 1
+        return f"LTX_{self._prefix}_{self._seq - 1:012d}"
+
+    def make_logins(self, s: np.ndarray, bank_from: datetime, bank_to: datetime) -> list[dict]:
+        """One LOGIN event per account position in `s`, at a random time in the window, from the account's own device."""
+        rng, k = self.rng, len(s)
+        span = max(int((np.datetime64(bank_to, "us") - np.datetime64(bank_from, "us")).astype(np.int64)), 1)
+        lts = np.datetime64(bank_from, "us") + rng.integers(0, span, k).astype("timedelta64[us]")
+        ids = [f"LLG_{self._prefix}_{self._lseq + i:012d}" for i in range(k)]
+        self._lseq += k
+        return pd.DataFrame({
+            "event_id": ids, "account_id": self._ids[s],
+            "timestamp": lts.astype(object), "device_id": self._device[s],
+            "ip_id": [f"IP_{c}" for c in self._cust_of[s]], "country": self._country[s], "city": self._city[s],
+            "event_type": "LOGIN", "success": rng.random(k) < 0.98})[DATASET_SCHEMA["login_events"]].to_dict("records")
 
     def generate(self, n: int, bank_from: datetime, bank_to: datetime) -> tuple[list[dict], list[dict]]:
         rng = self.rng
@@ -116,11 +135,5 @@ class TrafficModel:
             "reference_transaction_id": None})[DATASET_SCHEMA["transactions"]]
 
         k = n // 3  # ~1 login per 3 transactions, from the account's own device
-        ls = s[rng.integers(0, n, k)]
-        lts = (np.datetime64(bank_from, "us") + rng.integers(0, span, k).astype("timedelta64[us]"))
-        logins = pd.DataFrame({
-            "event_id": [f"LLG_{self._prefix}_{self._seq - n + i:012d}" for i in range(k)], "account_id": self._ids[ls],
-            "timestamp": lts.astype(object), "device_id": self._device[ls],
-            "ip_id": [f"IP_{c}" for c in self._cust_of[ls]], "country": self._country[ls], "city": self._city[ls],
-            "event_type": "LOGIN", "success": rng.random(k) < 0.98})[DATASET_SCHEMA["login_events"]]
-        return txs.to_dict("records"), logins.to_dict("records")
+        logins = self.make_logins(s[rng.integers(0, n, k)], bank_from, bank_to)
+        return txs.to_dict("records"), logins

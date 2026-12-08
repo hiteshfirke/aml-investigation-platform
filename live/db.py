@@ -92,6 +92,7 @@ DDL = [
         scheme_id TEXT NOT NULL, step_no INT NOT NULL, due_bank TIMESTAMP, from_account TEXT, to_account TEXT,
         amount DOUBLE PRECISION, channel TEXT, emitted BOOLEAN NOT NULL DEFAULT false, transaction_id TEXT,
         PRIMARY KEY (scheme_id, step_no))""",
+    "ALTER TABLE labels.scheme_steps ADD COLUMN IF NOT EXISTS emit_time TIMESTAMP",
     """CREATE TABLE IF NOT EXISTS labels.real_entities (
         entity_id TEXT NOT NULL, entity_table TEXT NOT NULL, real_source TEXT NOT NULL,
         PRIMARY KEY (entity_id, entity_table))""",
