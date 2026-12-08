@@ -49,9 +49,9 @@ DDL = [
     """CREATE TABLE IF NOT EXISTS live.account_payees (
         account_id TEXT NOT NULL, payee_account_id TEXT NOT NULL, kind TEXT, weight DOUBLE PRECISION,
         PRIMARY KEY (account_id, payee_account_id))""",
-    # Real-name counterparties (OpenSanctions/ICIJ) carry their provenance; NULL for synthetic rows.
-    "ALTER TABLE live.companies ADD COLUMN IF NOT EXISTS real_source TEXT",
-    "ALTER TABLE live.beneficiaries ADD COLUMN IF NOT EXISTS real_source TEXT",
+    # real_source moved to labels.real_entities (agents must not see which counterparties are real).
+    "ALTER TABLE live.companies DROP COLUMN IF EXISTS real_source",
+    "ALTER TABLE live.beneficiaries DROP COLUMN IF EXISTS real_source",
     f"CREATE TABLE IF NOT EXISTS live.transactions ({_TX_COLS}) PARTITION BY RANGE (timestamp)",
     "CREATE INDEX IF NOT EXISTS ix_live_tx_ts ON live.transactions (timestamp)",
     "CREATE INDEX IF NOT EXISTS ix_live_tx_sender ON live.transactions (sender_account_id)",
@@ -92,6 +92,9 @@ DDL = [
         scheme_id TEXT NOT NULL, step_no INT NOT NULL, due_bank TIMESTAMP, from_account TEXT, to_account TEXT,
         amount DOUBLE PRECISION, channel TEXT, emitted BOOLEAN NOT NULL DEFAULT false, transaction_id TEXT,
         PRIMARY KEY (scheme_id, step_no))""",
+    """CREATE TABLE IF NOT EXISTS labels.real_entities (
+        entity_id TEXT NOT NULL, entity_table TEXT NOT NULL, real_source TEXT NOT NULL,
+        PRIMARY KEY (entity_id, entity_table))""",
     "CREATE TABLE IF NOT EXISTS labels.transaction_labels (transaction_id TEXT PRIMARY KEY, scheme_id TEXT, reason TEXT)",
     """CREATE TABLE IF NOT EXISTS labels.account_labels (
         account_id TEXT NOT NULL, reason TEXT, scheme_id TEXT, from_bank TIMESTAMP, to_bank TIMESTAMP)""",

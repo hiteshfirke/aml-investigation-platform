@@ -32,8 +32,9 @@ def test_counts_and_mean_activity():
     assert len(pop["customers"]) == 2_000 and len(pop["accounts"]) == 2_600
     assert set(pop["accounts"]["customer_id"]) == set(pop["customers"]["customer_id"])
     prof = pd.DataFrame([json.loads(p) for p in pop["accounts"]["profile"]])
-    assert abs(prof["activity_per_day"].mean() - SMALL.tx_per_account_day) / SMALL.tx_per_account_day < 0.10
-    assert prof["activity_per_day"].between(0.2, 20).all() and not prof["controlled"].any()
+    on = prof[pop["accounts"]["status"].to_numpy() == "ACTIVE"]
+    assert abs(on["activity_per_day"].mean() - SMALL.tx_per_account_day) / SMALL.tx_per_account_day < 0.10
+    assert on["activity_per_day"].between(0.2, 20).all() and not prof["controlled"].any()
 
 
 def test_payee_weights_sum_to_one_per_account():
@@ -44,16 +45,38 @@ def test_payee_weights_sum_to_one_per_account():
     assert p.groupby("account_id").size().max() <= 25
     assert set(p["payee_account_id"]) <= set(pop["accounts"]["account_id"])
     assert (p["account_id"] != p["payee_account_id"]).all()
-    assert p["account_id"].nunique() == 2_600 and not p.duplicated(["account_id", "payee_account_id"]).any()
+    assert p["account_id"].nunique() == (pop["accounts"]["status"] == "ACTIVE").sum() and not p.duplicated(["account_id", "payee_account_id"]).any()
 
 
-def test_real_entities_share():
+def test_real_entities_share_and_label_table():
     pop = _pop()
-    src = pop["companies"]["real_source"].value_counts()
-    assert abs(src["opensanctions"] - round(0.002 * 2_600)) <= 1
-    assert abs(src["icij"] - round(0.005 * 2_600)) <= 1
-    assert set(pop["beneficiaries"]["real_source"].dropna()) == {"opensanctions", "icij"}
-    assert not any("sanction" in c.lower() for t in ("beneficiaries", "companies") for c in pop[t].columns)
+    re_ = pop["real_entities"]
+    c = re_[re_["entity_table"] == "companies"]["real_source"].value_counts()
+    assert abs(c["opensanctions"] - round(0.002 * 2_600)) <= 1
+    assert abs(c["icij"] - round(0.005 * 2_600)) <= 1
+    assert set(re_[re_["entity_table"] == "beneficiaries"]["entity_id"]) <= set(pop["beneficiaries"]["beneficiary_id"])
+    assert not any(k in c_.lower() for t in ("beneficiaries", "companies") for c_ in pop[t].columns
+                   for k in ("sanction", "real_source"))
+
+
+def test_real_and_synthetic_share_formats():
+    comp = _pop()["companies"]
+    assert comp["country"].str.match(r"^[A-Z]{2}$").all()
+    assert comp["company_name"].is_unique
+
+
+def test_non_active_accounts_are_silent_closed_and_not_payees():
+    pop = _pop()
+    acc = pop["accounts"]
+    act = pd.Series([json.loads(p)["activity_per_day"] for p in acc["profile"]], index=acc.index)
+    on = acc["status"] == "ACTIVE"
+    assert (act[~on] == 0).all() and abs(act[on].mean() - SMALL.tx_per_account_day) < 0.3
+    closed = acc[acc["status"] == "CLOSED"]
+    assert len(closed) and closed["closed_at"].notna().all() and (closed["closed_at"] > closed["opened_at"]).all()
+    assert acc[acc["status"] != "CLOSED"]["closed_at"].isna().all()
+    off = set(acc.loc[~on, "account_id"])
+    p = pop["account_payees"]
+    assert not (set(p["account_id"]) | set(p["payee_account_id"])) & off
 
 
 @needs_db
@@ -65,7 +88,7 @@ def test_ensure_population_runs_once(engine):
     assert ensure_population(engine, cfg, PROFILES, SANCTIONS, OFFSHORE, rng) == 300
     with engine.connect() as c:
         assert c.execute(text("SELECT count(*) FROM live.accounts")).scalar() == 400
-        assert c.execute(text("SELECT count(*) FROM live.companies WHERE real_source IS NOT NULL")).scalar() > 0
+        assert c.execute(text("SELECT count(*) FROM labels.real_entities")).scalar() > 0
         assert c.execute(text("SELECT (profile->>'activity_per_day')::float FROM live.accounts LIMIT 1")).scalar() > 0
 
 
