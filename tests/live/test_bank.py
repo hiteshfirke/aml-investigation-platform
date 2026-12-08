@@ -64,7 +64,7 @@ def test_tick_writes_batch_and_labels_scheme_steps(db):
     b.scheduler.add(scheme(db), BT - timedelta(hours=1))
     stats = b.tick()
     assert stats.scheme_steps == 3 and stats.count >= 3
-    assert q(db, "SELECT count(*) FROM live.transactions WHERE transaction_id LIKE 'STX_%'")[0][0] == 3
+    assert q(db, "SELECT count(*) FROM live.transactions t JOIN labels.transaction_labels l USING (transaction_id)")[0][0] == 3
     assert q(db, "SELECT count(*) FROM labels.transaction_labels WHERE scheme_id = 'SCH_test0000001'")[0][0] == 3
     assert q(db, "SELECT count(*) FROM labels.account_labels WHERE reason = 'scheme_account'")[0][0] == 4
     assert q(db, "SELECT count(*) FROM labels.scheme_steps WHERE emitted")[0][0] == 3
@@ -120,7 +120,7 @@ def test_restart_resumes_pending_scheme_steps_once(db):
     assert len(second.scheduler.due(datetime(2030, 1, 1))) == 2
     assert second.tick().scheme_steps == 2
     assert second.tick().scheme_steps == 0
-    rows = q(db, "SELECT transaction_id FROM live.transactions WHERE transaction_id LIKE 'STX_%'")
+    rows = q(db, "SELECT t.transaction_id FROM live.transactions t JOIN labels.transaction_labels l USING (transaction_id)")
     assert len(rows) == 4 and len({r[0] for r in rows}) == 4
     assert q(db, "SELECT count(*) FROM labels.scheme_steps WHERE emitted")[0][0] == 4
 
@@ -145,3 +145,44 @@ def test_back_pressure_caps_and_counts_dropped(db, monkeypatch):
     b._slow, b._last_tick = True, time.monotonic() - 3
     stats = b.tick()
     assert stats.count == 100 and stats.dropped == 4_900
+
+
+def test_scheme_ids_match_normal_traffic_shape_and_status_hides_schemes(db):
+    import re
+    b = make_bank(db)
+    b.scheduler.add(scheme(db), BT - timedelta(hours=1))
+    b.tick()
+    ids = [r[0] for r in q(db, "SELECT transaction_id FROM live.transactions")]
+    assert len(ids) >= 3 and all(re.fullmatch(r"LTX_[0-9a-f]{6}_\d{12}", i) for i in ids)
+    assert q(db, "SELECT count(*) FROM labels.scheme_steps WHERE transaction_id IS NOT NULL")[0][0] == 3
+    status = q(db, "SELECT status::text FROM live.bank_control")[0][0]
+    assert "SCH_" not in status and "scheme" not in status
+
+
+def test_write_failure_is_retried_and_steps_emitted_once(db, monkeypatch):
+    real, calls = bank_mod.write_batch, []
+
+    def flaky(*a, **k):
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError("boom")
+        return real(*a, **k)
+    monkeypatch.setattr(bank_mod, "write_batch", flaky)
+    b = make_bank(db)
+    b.scheduler.add(scheme(db), BT - timedelta(hours=1))
+    assert b.tick().count == 0
+    assert q(db, "SELECT status->>'last_error' FROM live.bank_control")[0][0] == "write failed"
+    assert b.tick().scheme_steps == 3 and b.tick().scheme_steps == 0
+    assert q(db, "SELECT count(*) FROM labels.scheme_steps WHERE emitted")[0][0] == 3
+    assert q(db, "SELECT count(*) FROM live.transactions t JOIN labels.transaction_labels l USING (transaction_id)")[0][0] == 3
+
+
+def test_step_before_ensured_partitions_does_not_wedge_and_unknown_sender_gets_real_device(db):
+    b = make_bank(db)
+    ids = [r[0] for r in q(db, "SELECT account_id FROM live.accounts ORDER BY 1 LIMIT 3")]
+    s = scheme(db, accounts=["ACC_SHELL", ids[0], ids[1], ids[2]])
+    b.scheduler.add(s, BT - timedelta(days=30))  # long before any partition exists
+    assert b.tick().scheme_steps == 3
+    rows = q(db, "SELECT t.device_id, t.ip_id FROM live.transactions t JOIN labels.transaction_labels l "
+                 "USING (transaction_id) WHERE t.sender_account_id = 'ACC_SHELL'")
+    assert rows and all(d in {r[0] for r in q(db, "SELECT device_id FROM live.devices")} for d, _ in rows)

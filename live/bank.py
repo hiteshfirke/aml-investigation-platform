@@ -5,6 +5,7 @@ import json
 import logging
 import queue
 import random
+import secrets
 import shutil
 import signal
 import threading
@@ -32,7 +33,7 @@ from live.writer import Batch, write_batch
 log = logging.getLogger(__name__)
 BENEFICIARY_SHARE = 0.002  # normal payments that name a (real or synthetic) beneficiary
 POOL_MIN, POOL_MAX = 5, 30
-_STEP_COLS = "scheme_id, step_no, due_bank, from_account, to_account, amount, channel"
+_STEP_COLS = "scheme_id, step_no, due_bank, from_account, to_account, amount, channel, transaction_id"
 
 
 def _free_disk_gb(path: str = ".") -> float:
@@ -53,6 +54,7 @@ class SchemeScheduler:
 
     def __init__(self, engine: Engine):
         self.engine = engine
+        self._prefix, self._seq = secrets.token_hex(3), 0  # ids shaped exactly like TrafficModel's LTX_<hex>_<seq>
         self._pending: list[dict] = []
         with engine.connect() as c:
             rows = c.execute(text(
@@ -62,8 +64,8 @@ class SchemeScheduler:
 
     def add(self, scheme: Scheme, start_bank: datetime) -> None:
         steps = [{"scheme_id": scheme.scheme_id, "step_no": i, "due_bank": start_bank + timedelta(minutes=s.offset_minutes),
-                  "from_account": s.from_account, "to_account": s.to_account, "amount": s.amount_inr,
-                  "channel": s.channel, "start_bank": start_bank, "typology": scheme.typology}
+                  "from_account": s.from_account, "to_account": s.to_account, "amount": round(s.amount_inr, 2),
+                  "channel": s.channel, "transaction_id": self._next_id(), "start_bank": start_bank, "typology": scheme.typology}
                  for i, s in enumerate(scheme.steps)]
         with self.engine.begin() as c:
             c.execute(text(
@@ -74,9 +76,13 @@ class SchemeScheduler:
                  "start": start_bank, "end": max(s["due_bank"] for s in steps)})
             c.execute(text(
                 f"INSERT INTO labels.scheme_steps ({_STEP_COLS}) VALUES "
-                "(:scheme_id, :step_no, :due_bank, :from_account, :to_account, :amount, :channel)"),
+                "(:scheme_id, :step_no, :due_bank, :from_account, :to_account, :amount, :channel, :transaction_id)"),
                 [{k: s[k] for k in s if k not in ("start_bank", "typology")} for s in steps])
         self._pending = sorted(self._pending + steps, key=lambda s: (s["due_bank"], s["step_no"]))
+
+    def _next_id(self) -> str:
+        self._seq += 1
+        return f"LTX_{self._prefix}_{self._seq:012d}"
 
     def due(self, until_bank: datetime) -> list[dict]:
         return [s for s in self._pending if s["due_bank"] < until_bank]
@@ -113,7 +119,9 @@ class Bank:
         prof = [json.loads(p) for p in acc["profile"]]
         self._total_activity = sum(p["activity_per_day"] for p in prof)
         self._country = dict(zip(acc["account_id"], acc["country"]))
-        self._cust = dict(zip(acc["account_id"], acc["customer_id"]))
+        cpos = pd.Series(np.arange(len(pop["customers"])), index=pop["customers"]["customer_id"])
+        self._cpos = dict(zip(acc["account_id"], cpos.reindex(acc["customer_id"]).to_numpy()))  # as TrafficModel
+        self._devices = pop["devices"]["device_id"].to_numpy()
         act = np.array([p["activity_per_day"] > 0 for p in prof])
         ctl = np.array([p.get("controlled", False) for p in prof]) & act
         self._pool_ids = acc["account_id"].to_numpy()[ctl if ctl.sum() >= POOL_MIN else act]
@@ -134,7 +142,6 @@ class Bank:
         self._last_tick = time.monotonic()
         self._slow = False
         self._dropped_total = 0
-        self._last_scheme_id: str | None = None
         self._maint_hour: datetime | None = None
         self._ready: queue.Queue[Scheme] = queue.Queue()
         self._stop = threading.Event()
@@ -171,8 +178,7 @@ class Bank:
 
     # --- tick -----------------------------------------------------------------------------------------------
     def _status(self, **extra) -> dict:
-        return {"planner": self.planner_status, "last_scheme_id": self._last_scheme_id,
-                "dropped": self._dropped_total, "bank_time": self._bank_time.isoformat(), **extra}
+        return {"planner": self.planner_status, "dropped": self._dropped_total, "bank_time": self._bank_time.isoformat(), **extra}
 
     def _save(self, status: dict, bank_time: datetime | None = None) -> None:
         with self.engine.begin() as c:
@@ -219,7 +225,6 @@ class Bank:
             except queue.Empty:
                 break
             self.scheduler.add(scheme, bank_from)
-            self._last_scheme_id = scheme.scheme_id
 
         elapsed = max(1.0, started - self._last_tick) if self._slow else 1.0
         expected = expected_per_second(self.profiles, self._total_activity, bank_from, compression) * elapsed
@@ -232,10 +237,16 @@ class Bank:
         self._add_beneficiaries(txs, batch)
         steps = self.scheduler.due(bank_to)
         for s in steps:
-            self._add_step(s, batch)
+            self._add_step(s, batch, bank_from)
 
-        wrote = write_batch(self.engine, batch).seconds
-        self.scheduler.mark_emitted(steps)
+        try:
+            wrote = write_batch(self.engine, batch).seconds
+            self.scheduler.mark_emitted(steps)
+        except Exception:  # noqa: BLE001 - retry next tick; steps stay pending, bank time does not advance
+            log.exception("batch write failed")
+            self._last_tick = started
+            self._save(self._status(state="running", paused_reason=None, tps=0, last_error="write failed"))
+            return TickStats()
         self._slow = wrote > 1.0
         self._last_tick = started
         self._bank_time = bank_to
@@ -262,16 +273,20 @@ class Bank:
             batch.account_labels.append({"account_id": acc, "reason": "sanctions_exposure", "scheme_id": None,
                                          "from_bank": tx["timestamp"], "to_bank": None})
 
-    def _add_step(self, s: dict, batch: Batch) -> None:
-        tid = f"STX_{s['scheme_id']}_{s['step_no']:03d}"  # deterministic: re-emission is a no-op via ON CONFLICT
+    def _add_step(self, s: dict, batch: Batch, bank_from: datetime) -> None:
+        tid = s["transaction_id"]  # fixed at scheduling time, so a restart re-emits the same id
         a, b = s["from_account"], s["to_account"]
-        cust = self._cust.get(a, "CUS_0")
+        pos = self._cpos.get(a)
+        if pos is None or pos != pos:  # sender outside the customer base: borrow a random real customer's device
+            pos = int(self.rng.integers(len(self._devices)))
+        pos = int(pos)
         batch.transactions.append({
-            "transaction_id": tid, "timestamp": s["due_bank"], "sender_account_id": a, "receiver_account_id": b,
+            "transaction_id": tid, "timestamp": max(s["due_bank"], bank_from),  # late steps land in the live window
+            "sender_account_id": a, "receiver_account_id": b,
             "beneficiary_id": None, "company_id": None, "merchant_id": None, "amount": s["amount"],
             "currency": "INR", "transaction_type": _TX_TYPE.get(s["channel"], "TRANSFER"), "channel": s["channel"],
-            "sender_country": self._country.get(a), "receiver_country": self._country.get(b),
-            "device_id": "DEV_" + cust[4:], "ip_id": f"IP_{int(cust[4:] or 0)}", "status": "COMPLETED",
+            "sender_country": self._country.get(a, "IN"), "receiver_country": self._country.get(b, "IN"),
+            "device_id": self._devices[pos], "ip_id": f"IP_{pos}", "status": "COMPLETED",
             "reference_transaction_id": None})
         batch.transaction_labels.append({"transaction_id": tid, "scheme_id": s["scheme_id"], "reason": s["typology"]})
         for acc in (a, b):
@@ -314,7 +329,12 @@ def main() -> None:
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     nxt = time.monotonic()
     while not stop.is_set():
-        s = bank.tick()
+        try:
+            s = bank.tick()
+        except Exception:  # noqa: BLE001 - one bad tick must not kill the bank
+            log.exception("tick failed")
+            stop.wait(1.0)
+            continue
         log.info("tick tx=%d steps=%d write=%.3fs dropped=%d planner=%s%s", s.count, s.scheme_steps, s.wrote_seconds,
                  s.dropped, bank.planner_status, f" paused={s.paused_reason}" if s.paused_reason else "")
         nxt += 1.0
