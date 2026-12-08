@@ -3,27 +3,12 @@ from datetime import date
 
 import pandas as pd
 import pytest
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
 from live import db
 
 URI = os.getenv("AML_TEST_POSTGRES_URI")
 pytestmark = pytest.mark.skipif(not URI, reason="AML_TEST_POSTGRES_URI not set")
-
-
-def _reset(engine):
-    with engine.begin() as c:
-        c.execute(text("DROP SCHEMA IF EXISTS live CASCADE"))
-        c.execute(text("DROP SCHEMA IF EXISTS labels CASCADE"))
-
-
-@pytest.fixture
-def engine():
-    eng = create_engine(URI)
-    _reset(eng)
-    yield eng
-    _reset(eng)
-    eng.dispose()
 
 
 def test_migrate_is_idempotent(engine):
