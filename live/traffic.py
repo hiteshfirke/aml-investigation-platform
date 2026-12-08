@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import calendar
 import json
+import secrets
 from datetime import datetime
 
 import numpy as np
@@ -38,8 +39,10 @@ def burst_count(expected: float, rng: np.random.Generator, max_tps: int) -> int:
 
 
 class TrafficModel:
-    def __init__(self, population: dict[str, pd.DataFrame], profiles: Profiles, rng: np.random.Generator):
+    def __init__(self, population: dict[str, pd.DataFrame], profiles: Profiles, rng: np.random.Generator,
+                 id_prefix: str | None = None):
         self.rng, self.profiles = rng, profiles
+        self._prefix = id_prefix or secrets.token_hex(3)  # restart-unique ids without a DB read
         acc = population["accounts"].reset_index(drop=True)
         prof = pd.json_normalize([json.loads(p) for p in acc["profile"]])  # parsed once
         self._ids = acc["account_id"].to_numpy()
@@ -101,7 +104,7 @@ class TrafficModel:
         amount[rent] = self._income[s][rent] * _RENT_SHARE
         amount = np.round(np.maximum(amount, 0.01), 2)
 
-        ids = [f"LTX_{self._seq + i:012d}" for i in range(n)]
+        ids = [f"LTX_{self._prefix}_{self._seq + i:012d}" for i in range(n)]
         self._seq += n
         pydt = ts.astype("datetime64[us]").astype(object)
         txs = pd.DataFrame({
@@ -116,7 +119,7 @@ class TrafficModel:
         ls = s[rng.integers(0, n, k)]
         lts = (np.datetime64(bank_from, "us") + rng.integers(0, span, k).astype("timedelta64[us]"))
         logins = pd.DataFrame({
-            "event_id": [f"LLG_{self._seq - n + i:012d}" for i in range(k)], "account_id": self._ids[ls],
+            "event_id": [f"LLG_{self._prefix}_{self._seq - n + i:012d}" for i in range(k)], "account_id": self._ids[ls],
             "timestamp": lts.astype(object), "device_id": self._device[ls],
             "ip_id": [f"IP_{c}" for c in self._cust_of[ls]], "country": self._country[ls], "city": self._city[ls],
             "event_type": "LOGIN", "success": rng.random(k) < 0.98})[DATASET_SCHEMA["login_events"]]

@@ -62,3 +62,12 @@ def test_generated_rows_follow_payees_and_schema():
     assert hit >= 0.85
     silent = set(pop["accounts"].loc[pop["accounts"]["status"] != "ACTIVE", "account_id"])
     assert not silent & {t["sender_account_id"] for t in txs}
+
+
+def test_ids_unique_across_model_instances():
+    pop = bootstrap_population(CFG, PROFILES, [], [], np.random.default_rng(1))
+    a, b = datetime(2026, 2, 10, 12), datetime(2026, 2, 10, 12, 5)
+    out = [TrafficModel(pop, PROFILES, np.random.default_rng(i)).generate(300, a, b) for i in (1, 2)]
+    for k, col in ((0, "transaction_id"), (1, "event_id")):
+        ids = [{r[col] for r in o[k]} for o in out]
+        assert not ids[0] & ids[1]
