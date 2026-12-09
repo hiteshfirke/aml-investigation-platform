@@ -115,10 +115,27 @@ def test_alert_detail_and_validation(client, engine):
 
 @needs_db
 def test_endpoints_on_empty_live_schema(client):
+    migrated = [
+        "/api/overview/summary", "/api/population/customer-types", "/api/population/income-distribution",
+        "/api/population/age-distribution", "/api/population/geography", "/api/customers", "/api/transactions",
+        "/api/transactions/list", "/api/transactions/summary", "/api/transactions/activity", "/api/transactions/types",
+        "/api/transactions/channels", "/api/transactions/domestic-vs-international", "/api/transactions/filters",
+        "/api/behavior/hourly", "/api/behavior/device-distribution", "/api/behavior/beneficiary-growth",
+        "/api/behavior/customer-comparison", "/api/drift/periods", "/api/drift/amounts", "/api/drift/channels",
+        "/api/drift/international", "/api/drift/device-sharing", "/api/scenarios?reveal=true",
+        "/api/scenarios/prevalence?reveal=true", "/api/scenarios/multi-stage?id=S1&reveal=true",
+        "/api/networks/graph", "/api/networks/metrics", "/api/networks/suspicious-structures",
+        "/api/investigation-cases", "/api/agents/results", "/api/agents/runs", "/api/cases",
+    ]
     for url in ("/api/live/control", "/api/live/alerts", "/api/live/scorecard?window=24h",
-                "/api/live/scorecard?window=all", "/api/live/realism?window=24h", "/api/live/schemes?reveal=true"):
+                "/api/live/scorecard?window=all", "/api/live/realism?window=24h", "/api/live/schemes?reveal=true",
+                *migrated, *(u + ("&" if "?" in u else "?") + "window=all" for u in migrated)):
         r = client.get(url)
         assert r.status_code == 200, (url, r.text)
+    assert client.get("/api/overview/summary").json()["transactions"] == 0
+    assert client.get("/api/transactions/list").json()["rows"] == []
+    assert client.get("/api/networks/graph").json() == {"center_account": None, "nodes": [], "edges": []}
+    assert client.get("/api/investigation-cases").json()["cases"] == []
     assert client.get("/api/live/scorecard?window=3d").status_code == 422
     assert client.get("/api/live/realism?window=3d").status_code == 422
     assert client.get("/api/live/scorecard?window=24h").json()["accounts"] == 0

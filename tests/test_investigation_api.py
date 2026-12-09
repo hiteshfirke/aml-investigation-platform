@@ -1,74 +1,109 @@
-import csv
-from datetime import datetime, timedelta
-
+"""Investigation cases, narratives, STR drafts, analyst cases and agent findings over the live schema."""
 import pytest
-from fastapi.testclient import TestClient
 
-from backend.services import _utils, investigation_service
-from backend.app import app
+from backend.agents import llm_investigator as li
+from backend.services import investigation_service
+from conftest import needs_db, seed_live
 
-START = datetime(2026, 7, 1, 9)
-COLUMNS = ["transaction_id", "timestamp", "sender_account_id", "receiver_account_id", "amount",
-           "sender_country", "receiver_country", "company_id", "device_id"]
-
-
-def _tx(tx_id, sender, receiver, hours, amount):
-    return [tx_id, (START + timedelta(hours=hours)).isoformat(), sender, receiver, amount, "IN", "IN", "", ""]
+pytestmark = needs_db
 
 
 @pytest.fixture
-def client(tmp_path, monkeypatch):
-    sim = tmp_path / "SIM_test"
-    sim.mkdir()
-    rows = [_tx(f"BG{i}", f"BG_S{i}", f"BG_R{i}", i * 10, 1000 + i) for i in range(400)]
-    rows += [_tx(f"F{i}", f"SRC{i}", "HUB", i * 4, 90000) for i in range(5)]
-    rows += [_tx(f"S{i}", "A", "B", i * 3, 20000) for i in range(5)]
-    with (sim / "transactions.csv").open("w", newline="") as f:
-        csv.writer(f).writerows([COLUMNS] + rows)
-    with (sim / "accounts.csv").open("w", newline="") as f:
-        csv.writer(f).writerows([["account_id", "status"], ["HUB", "ACTIVE"]])
-    monkeypatch.setattr(_utils, "OUTPUTS_DIR", tmp_path)
-    investigation_service._cases.cache_clear()
-    yield TestClient(app)
-    investigation_service._cases.cache_clear()
+def client(live_client, engine):
+    seed_live(engine)
+    return live_client
 
 
-def test_case_list_is_ordered_by_money_at_risk(client):
-    body = client.get("/api/simulations/SIM_test/investigation-cases").json()
-    assert [c["typology"] for c in body["cases"]] == ["funnel_account", "structuring"]
-    assert body["cases"][0]["amount_at_risk"] == pytest.approx(450000)
-    assert body["total_amount_at_risk"] == pytest.approx(550000)
+def test_cases_come_from_alerts(client):
+    body = client.get("/api/investigation-cases").json()
+    assert [c["case_id"] for c in body["cases"]] == ["ALT_1"]
+    case = body["cases"][0]
+    assert case["typology"] == "funnel_account" and case["typology_label"] == "Funnel account"
+    assert case["amount_entered"] == pytest.approx(450000) and case["transfer_count"] == 5
+    assert body["total_amount_at_risk"] == pytest.approx(450000)
 
 
 def test_case_detail_has_trail_roles_and_amounts(client):
-    case = client.get("/api/simulations/SIM_test/investigation-cases/CASE_0001").json()
-    assert case["typology_label"] == "Funnel account"
+    case = client.get("/api/investigation-cases/ALT_1").json()
     accounts = {a["account_id"]: a for a in case["accounts"]}
     assert accounts["HUB"]["role"] == "COLLECTOR"
     assert accounts["HUB"]["amount_in"] == pytest.approx(450000)
-    assert accounts["HUB"]["amount_held"] == pytest.approx(450000)
-    assert len(case["trail"]) == 5
+    assert len(case["trail"]) == 5 and case["risk_score"] == 95
+    assert client.get("/api/investigation-cases/ALT_404").status_code == 404
+    assert client.get("/api/investigation-cases/bad id!").status_code == 422
 
 
 def test_str_draft_download(client):
-    response = client.get("/api/simulations/SIM_test/investigation-cases/CASE_0001/str")
+    response = client.get("/api/investigation-cases/ALT_1/str")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/markdown")
-    assert 'filename="STR_draft_SIM_test_CASE_0001.md"' in response.headers["content-disposition"]
-    text = response.text
+    assert 'filename="STR_draft_ALT_1.md"' in response.headers["content-disposition"]
     for section in ["Grounds of suspicion", "Accounts involved", "Transactions", "Linked entities", "Action taken"]:
-        assert section in text
-    assert "INR 450,000.00" in text
-    assert "| HUB | Collector" in text
+        assert section in response.text
+    assert "INR 450,000.00" in response.text and "| HUB | Collector" in response.text
 
 
-def test_unknown_case_and_simulation_return_404(client):
-    assert client.get("/api/simulations/SIM_test/investigation-cases/CASE_9999").status_code == 404
-    assert client.get("/api/simulations/SIM_missing/investigation-cases").status_code == 404
+def test_narrative_lives_in_live_investigations(client, engine, monkeypatch):
+    base = "/api/investigation-cases/ALT_1"
+    assert client.get(f"{base}/narrative").status_code == 404
+    created = client.post(f"{base}/narrative", json={}).json()
+    assert created["source"] == "template"  # no model reachable in tests
+    assert client.get(f"{base}/narrative").json()["case_id"] == "ALT_1"
+    assert "Drafted by the LLM Investigator" not in client.get(f"{base}/str").text
+
+    good = {"summary": "Five accounts paid HUB.", "narrative": "SRC0 to SRC4 paid HUB.",
+            "key_findings": [{"statement": "HUB collected the funds.", "evidence": ["HUB"]}],
+            "recommended_action": "Escalate.", "confidence": "high", "gaps": []}
+    monkeypatch.setattr(li, "generate", lambda c: {**good, "source": "llm", "model": li.MODEL,
+                                                   "verification": li.verify(good, c), "generated_at": "x"})
+    client.post(f"{base}/narrative", json={})
+    text = client.get(f"{base}/str").text
+    assert "Drafted by the LLM Investigator" in text and "Five accounts paid HUB." in text
+    from sqlalchemy import text as sql
+    with engine.connect() as c:
+        assert c.execute(sql("SELECT count(*) FROM live.investigations WHERE alert_id = 'ALT_1'")).scalar() == 1
 
 
-def test_simulation_id_cannot_escape_outputs_dir(client):
-    assert client.get("/api/simulations/../investigation-cases").status_code == 404
-    assert client.get("/api/simulations/%2E%2E/investigation-cases").status_code == 404
-    with pytest.raises(FileNotFoundError):
-        _utils.get_simulation_dir("..")
+def test_analyst_cases_are_keyed_by_alert(client):
+    assert client.post("/api/cases", content="{}", headers={"Content-Type": "text/plain"}).status_code == 415
+    assert client.post("/api/cases", json={}).status_code == 400
+    assert client.post("/api/cases", json={"alert_id": "ALT_404"}).status_code == 400
+    created = client.post("/api/cases", json={"alert_id": "ALT_1", "priority": "HIGH"})
+    assert created.status_code == 201 and created.json()["status"] == "OPEN"
+    again = client.post("/api/cases", json={"alert_id": "ALT_1"}).json()
+    assert again["case_id"] == created.json()["case_id"]  # one case per alert
+    case_id = again["case_id"]
+    updated = client.patch(f"/api/cases/{case_id}", json={"status": "ESCALATED", "notes": "check KYC"}).json()
+    assert (updated["status"], updated["notes"]) == ("ESCALATED", "check KYC")
+    assert client.patch(f"/api/cases/{case_id}", json={"status": "NOPE"}).status_code == 400
+    assert client.patch("/api/cases/CASE_missing", json={"status": "OPEN"}).status_code == 404
+    assert [c["case_id"] for c in client.get("/api/cases?status=ESCALATED").json()["cases"]] == [case_id]
+    assert client.get("/api/cases?status=BOGUS").status_code == 400
+    assert client.get("/api/live/alerts/ALT_1").json()["case_id"] == case_id
+
+
+def test_agent_findings_read_live_scores(client):
+    results = client.get("/api/agents/results").json()
+    assert results["count"] == 2
+    assert {r["result_id"] for r in results["results"]} == {"decision:HUB", "transaction:F0"}
+    assert client.get("/api/agents/results?agent=transaction").json()["count"] == 1
+    assert client.get("/api/agents/results?window=1h").json()["count"] == 2  # scored 1h before bank now
+    runs = client.get("/api/agents/runs").json()["runs"]
+    assert len(runs) == 1 and runs[0]["finding_count"] == 2
+    inv = client.get("/api/agents/investigations/decision:HUB").json()
+    assert inv["finding"]["entity_id"] == "HUB" and len(inv["evidence"]["transactions"]) == 5
+    assert inv["evidence"]["logins"][0]["event_id"] == "L1"
+    tx = client.get("/api/agents/investigations/transaction:F0").json()
+    assert [t["transaction_id"] for t in tx["evidence"]["transactions"]] == ["F0"]
+    assert client.get("/api/agents/investigations/decision:NOPE").status_code == 404
+    assert client.get("/api/agents/investigations/garbage").status_code == 404
+
+
+def test_only_one_generation_per_case_at_a_time(client):
+    lock = investigation_service._generation_locks["ALT_1"]
+    lock.acquire()
+    try:
+        assert client.post("/api/investigation-cases/ALT_1/narrative", json={}).status_code == 409
+    finally:
+        lock.release()
+    assert client.post("/api/investigation-cases/ALT_1/narrative", json={}).status_code == 200

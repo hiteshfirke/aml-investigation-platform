@@ -1,160 +1,130 @@
+"""Concept drift: each bank day in the window is a period, compared on the same metrics the simulator's
+drift periods used (volume, amounts, timing, channels, borders, device sharing)."""
 from __future__ import annotations
 
-from collections import Counter, defaultdict
-from datetime import date, datetime
+from datetime import date, timedelta
 from typing import Any
 
-from backend.services._utils import PROJECT_ROOT, parse_float, read_csv_rows, read_report
+from sqlalchemy import Connection, Engine
+
+from backend.services._live import rows, window_start
+from backend.services.transaction_service import CROSS_BORDER
+
+_DAILY = f"""
+    WITH tx AS (SELECT amount, timestamp, coalesce(channel, 'unknown') AS channel, {CROSS_BORDER} AS cross_border,
+                       timestamp::date AS day FROM live.transactions WHERE timestamp >= :since),
+         base AS (SELECT day, count(*) AS n, avg(amount) AS mean,
+                         percentile_disc(0.5) WITHIN GROUP (ORDER BY amount) AS median,
+                         percentile_disc(0.95) WITHIN GROUP (ORDER BY amount) AS p95,
+                         count(*) FILTER (WHERE extract(hour FROM timestamp) < 6 OR extract(hour FROM timestamp) >= 22) AS night,
+                         count(*) FILTER (WHERE cross_border) AS cross_n,
+                         mode() WITHIN GROUP (ORDER BY channel) AS top_channel
+                  FROM tx GROUP BY day),
+         top AS (SELECT b.day, count(*) AS n FROM tx JOIN base b ON b.day = tx.day AND tx.channel = b.top_channel
+                 GROUP BY b.day)
+    SELECT base.*, top.n AS top_n FROM base JOIN top USING (day) ORDER BY day"""
+
+# Share of devices that sent for more than one customer (one customer's accounts sharing a phone is normal).
+_DEVICE_CUSTOMERS = """
+    SELECT t.timestamp::date AS day, t.device_id,
+           count(DISTINCT coalesce(a.customer_id, t.sender_account_id)) AS customers
+    FROM live.transactions t LEFT JOIN live.accounts a ON a.account_id = t.sender_account_id
+    WHERE t.timestamp >= :since AND t.device_id IS NOT NULL AND t.sender_account_id IS NOT NULL"""
+_SHARING_PER_DAY = f"""
+    SELECT day, count(*) AS devices, count(*) FILTER (WHERE customers > 1) AS shared
+    FROM ({_DEVICE_CUSTOMERS} GROUP BY 1, 2) d GROUP BY day"""
+_SHARING_OVERALL = f"""
+    SELECT count(*) AS devices, count(*) FILTER (WHERE customers > 1) AS shared FROM (
+        SELECT t.device_id, count(DISTINCT coalesce(a.customer_id, t.sender_account_id)) AS customers
+        FROM live.transactions t LEFT JOIN live.accounts a ON a.account_id = t.sender_account_id
+        WHERE t.timestamp >= :since AND (CAST(:day AS date) IS NULL OR t.timestamp::date = CAST(:day AS date))
+          AND t.device_id IS NOT NULL AND t.sender_account_id IS NOT NULL GROUP BY 1) d"""
 
 
-def _period_definitions(sim_id: str) -> tuple[list[dict[str, Any]], date | None]:
-    """Drift periods recorded with the simulation (older runs: the current config)."""
-    report = read_report(sim_id)
-    periods = report.get("drift_periods")
-    if periods is None:
-        try:
-            import yaml
-
-            config = yaml.safe_load((PROJECT_ROOT / "config" / "simulation.yaml").read_text(encoding="utf-8"))
-            drift = config.get("concept_drift", {}) or {}
-            periods = drift.get("periods", []) if drift.get("enabled") else []
-        except (OSError, ImportError):
-            periods = []
-    start = report.get("simulation_start")
-    return periods, date.fromisoformat(start) if start else None
+def _days(conn: Connection, since) -> list[dict[str, Any]]:
+    return rows(conn, _DAILY, since=since)
 
 
-def _rows_by_period(sim_id: str) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, str]]]]:
-    rows = read_csv_rows(sim_id, "transactions.csv")
-    periods, start = _period_definitions(sim_id)
-    if start is None and rows:
-        start = min(datetime.fromisoformat(r["timestamp"]).date() for r in rows if r.get("timestamp"))
-    by_period: dict[str, list[dict[str, str]]] = defaultdict(list)
-    for row in rows:
-        if not row.get("timestamp") or start is None:
-            continue
-        day = (datetime.fromisoformat(row["timestamp"]).date() - start).days + 1
-        for period in periods:
-            if period["start_day"] <= day <= period["end_day"]:
-                by_period[period["name"]].append(row)
-                break
-        else:
-            by_period["outside_periods"].append(row)
-    if not periods:
-        by_period = {"all": rows}
-        periods = [{"name": "all", "start_day": 1, "end_day": None, "profile": None}]
-    return periods, by_period
+def _selected(days: list[dict[str, Any]], period: str | None) -> list[dict[str, Any]]:
+    if period is None:
+        return days
+    chosen = [d for d in days if str(d["day"]) == period]
+    if not chosen:
+        raise FileNotFoundError(f"unknown drift period: {period}")
+    return chosen
 
 
-def _selected(periods, by_period, period: str | None):
-    names = [p["name"] for p in periods]
-    if period:
-        if period not in by_period and period not in names:
-            raise FileNotFoundError(f"unknown drift period: {period}")
-        names = [period]
-    return [(name, by_period.get(name, [])) for name in names]
+def _ratio(part: int, whole: int) -> float:
+    return round(part / whole, 4) if whole else 0.0
 
 
-def _period_metrics(rows: list[dict[str, str]], days: int | None, owners: dict[str, str]) -> dict[str, Any]:
-    """What a drift period changes: volume, amounts, timing, channels, borders, device sharing."""
-    if not rows:
-        return {}
-    amounts = sorted(parse_float(r.get("amount")) for r in rows)
-    hours = [datetime.fromisoformat(r["timestamp"]).hour for r in rows if r.get("timestamp")]
-    channels = Counter(r.get("channel") or "unknown" for r in rows)
-    channel, channel_count = channels.most_common(1)[0]
+def _sharing_per_day(conn: Connection, since) -> dict[date, float]:
+    return {r["day"]: _ratio(r["shared"], r["devices"]) for r in rows(conn, _SHARING_PER_DAY, since=since)}
+
+
+def get_periods(engine: Engine, window: timedelta | None) -> dict[str, Any]:
+    with engine.connect() as c:
+        since = window_start(c, window)
+        days = _days(c, since)
+        sharing = _sharing_per_day(c, since)
+    return {"periods": [{
+        "id": str(d["day"]),
+        "label": str(d["day"]),
+        "start_day": i,
+        "end_day": i,
+        "profile": None,
+        "transactions": d["n"],
+        "transactions_per_day": float(d["n"]),
+        "mean_amount": round(float(d["mean"]), 2),
+        "median_amount": round(float(d["median"]), 2),
+        "night_share": _ratio(d["night"], d["n"]),
+        "top_channel": d["top_channel"],
+        "top_channel_share": _ratio(d["top_n"], d["n"]),
+        "cross_border_share": _ratio(d["cross_n"], d["n"]),
+        "device_sharing_fraction": sharing.get(d["day"], 0.0),
+    } for i, d in enumerate(days, start=1)]}
+
+
+def get_amounts(engine: Engine, window: timedelta | None, period: str | None = None) -> dict[str, Any]:
+    with engine.connect() as c:
+        days = _selected(_days(c, window_start(c, window)), period)
+    return {"amounts": [{"period": str(d["day"]), "count": d["n"], "mean": round(float(d["mean"]), 2),
+                         "median": round(float(d["median"]), 2), "p95": round(float(d["p95"]), 2)} for d in days]}
+
+
+def get_channels(engine: Engine, window: timedelta | None, period: str | None = None) -> dict[str, Any]:
+    with engine.connect() as c:
+        since = window_start(c, window)
+        wanted = {str(d["day"]) for d in _selected(_days(c, since), period)}
+        counts = rows(c, "SELECT timestamp::date::text AS day, coalesce(channel, 'unknown') AS channel, count(*) AS n "
+                         "FROM live.transactions WHERE timestamp >= :since GROUP BY 1, 2 ORDER BY 1, 3 DESC, 2", since=since)
+    result: dict[str, dict[str, Any]] = {}
+    totals: dict[str, int] = {}
+    for r in counts:
+        if r["day"] in wanted:
+            totals[r["day"]] = totals.get(r["day"], 0) + r["n"]
+    for r in counts:
+        if r["day"] in wanted:
+            result.setdefault(r["day"], {"period": r["day"]})[r["channel"]] = _ratio(r["n"], totals[r["day"]])
+    return {"channels": list(result.values())}
+
+
+def get_international(engine: Engine, window: timedelta | None, period: str | None = None) -> dict[str, Any]:
+    with engine.connect() as c:
+        days = _selected(_days(c, window_start(c, window)), period)
     return {
-        "transactions_per_day": round(len(rows) / days, 1) if days else None,
-        "mean_amount": round(sum(amounts) / len(amounts), 2),
-        "median_amount": round(amounts[len(amounts) // 2], 2),
-        "night_share": round(sum(1 for h in hours if h < 6 or h >= 22) / len(hours), 4) if hours else 0.0,
-        "top_channel": channel,
-        "top_channel_share": round(channel_count / len(rows), 4),
-        "cross_border_share": _international_ratio(rows),
-        "device_sharing_fraction": _device_sharing(rows, owners),
+        "international": [{"period": str(d["day"]), "international_ratio": _ratio(d["cross_n"], d["n"])} for d in days],
+        "international_ratio": _ratio(sum(d["cross_n"] for d in days), sum(d["n"] for d in days)),
     }
 
 
-def get_periods(sim_id: str) -> dict[str, Any]:
-    periods, by_period = _rows_by_period(sim_id)
-    owners = _account_owners(sim_id)
-    result = []
-    for p in periods:
-        rows = by_period.get(p["name"], [])
-        days = p["end_day"] - p["start_day"] + 1 if p.get("end_day") else None
-        result.append({
-            "id": p["name"],
-            "label": p["name"].replace("_", " ").title(),
-            "start_day": p["start_day"],
-            "end_day": p["end_day"],
-            "profile": p.get("profile"),
-            "transactions": len(rows),
-            **_period_metrics(rows, days, owners),
-        })
-    return {"periods": result}
-
-
-def get_amounts(sim_id: str, period: str | None = None) -> dict[str, Any]:
-    periods, by_period = _rows_by_period(sim_id)
-    result = []
-    for name, rows in _selected(periods, by_period, period):
-        amounts = sorted(parse_float(r.get("amount")) for r in rows)
-        result.append({
-            "period": name,
-            "count": len(amounts),
-            "mean": round(sum(amounts) / len(amounts), 2) if amounts else 0.0,
-            "median": round(amounts[len(amounts) // 2], 2) if amounts else 0.0,
-            "p95": round(amounts[min(len(amounts) - 1, int(len(amounts) * 0.95))], 2) if amounts else 0.0,
-        })
-    return {"amounts": result}
-
-
-def get_channels(sim_id: str, period: str | None = None) -> dict[str, Any]:
-    periods, by_period = _rows_by_period(sim_id)
-    result = []
-    for name, rows in _selected(periods, by_period, period):
-        counts = Counter(r.get("channel") or "unknown" for r in rows)
-        total = sum(counts.values()) or 1
-        result.append({"period": name, **{c: round(n / total, 4) for c, n in counts.most_common()}})
-    return {"channels": result}
-
-
-def _international_ratio(rows) -> float:
-    cross = sum(1 for r in rows if r.get("sender_country") and r.get("receiver_country") and r["sender_country"] != r["receiver_country"])
-    return round(cross / len(rows), 4) if rows else 0.0
-
-
-def get_international(sim_id: str, period: str | None = None) -> dict[str, Any]:
-    periods, by_period = _rows_by_period(sim_id)
-    selected = _selected(periods, by_period, period)
+def get_device_sharing(engine: Engine, window: timedelta | None, period: str | None = None) -> dict[str, Any]:
+    with engine.connect() as c:
+        since = window_start(c, window)
+        days = _selected(_days(c, since), period)
+        per_day = _sharing_per_day(c, since)
+        overall = rows(c, _SHARING_OVERALL, since=since, day=days[0]["day"] if period else None)[0]
     return {
-        "international": [{"period": name, "international_ratio": _international_ratio(rows)} for name, rows in selected],
-        "international_ratio": _international_ratio([r for _, rows in selected for r in rows]),
-    }
-
-
-def _account_owners(sim_id: str) -> dict[str, str]:
-    return {a["account_id"]: a.get("customer_id") or a["account_id"] for a in read_csv_rows(sim_id, "accounts.csv")}
-
-
-def _device_sharing(rows, owners: dict[str, str]) -> float:
-    """Share of devices that sent transactions for more than one customer.
-
-    One customer's accounts sharing their own phone is normal, so accounts are mapped to customers.
-    """
-    customers_per_device: dict[str, set[str]] = defaultdict(set)
-    for r in rows:
-        if r.get("device_id") and r.get("sender_account_id"):
-            customers_per_device[r["device_id"]].add(owners.get(r["sender_account_id"], r["sender_account_id"]))
-    shared = sum(1 for customers in customers_per_device.values() if len(customers) > 1)
-    return round(shared / len(customers_per_device), 4) if customers_per_device else 0.0
-
-
-def get_device_sharing(sim_id: str, period: str | None = None) -> dict[str, Any]:
-    periods, by_period = _rows_by_period(sim_id)
-    selected = _selected(periods, by_period, period)
-    owners = _account_owners(sim_id)
-    return {
-        "device_sharing": [{"period": name, "device_sharing_fraction": _device_sharing(rows, owners)} for name, rows in selected],
-        "device_sharing_fraction": _device_sharing([r for _, rows in selected for r in rows], owners),
+        "device_sharing": [{"period": str(d["day"]), "device_sharing_fraction": per_day.get(d["day"], 0.0)} for d in days],
+        "device_sharing_fraction": _ratio(overall["shared"], overall["devices"]),
     }

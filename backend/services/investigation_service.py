@@ -1,16 +1,19 @@
-"""Investigation cases for the dashboard, built from a simulation's observable CSVs."""
+"""Investigation cases for the dashboard: one per live alert, rebuilt from live.* the way the investigator sees it."""
 from __future__ import annotations
 
-import hashlib
 import json
 import threading
 from collections import defaultdict
-from datetime import datetime, timezone
-from functools import lru_cache
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from backend.agents.investigation import build_cases
-from backend.services._utils import get_simulation_dir, read_csv_rows
+from sqlalchemy import Engine, text
+
+from backend.services._live import MAX_ROWS, rows, window_start
+from live.config import load_live_config
+from live.worker import alert_case
+
+MAX_CASES = MAX_ROWS
 
 TYPOLOGY_LABELS = {
     "money_mule": "Money mule ring",
@@ -33,109 +36,108 @@ ROLE_LABELS = {
 }
 
 
-@lru_cache(maxsize=8)
-def _cases(sim_id: str) -> tuple[dict[str, Any], ...]:
-    # Simulation outputs are written once and never modified, so caching by id is safe.
-    get_simulation_dir(sim_id)
-    cases = build_cases(read_csv_rows(sim_id, "transactions.csv"), read_csv_rows(sim_id, "accounts.csv"))
-    return tuple(case.to_dict() for case in cases)
+LIVE = "live"  # value of the legacy `simulation_id` key: every case now comes from the live bank
 
 
-def _flows(case: dict[str, Any]) -> dict[str, dict[str, float]]:
-    flows: dict[str, dict[str, float]] = defaultdict(lambda: {"in": 0.0, "out": 0.0})
-    for step in case["trail"]:
-        flows[step["sender"]]["out"] += step["amount"]
-        flows[step["receiver"]]["in"] += step["amount"]
-    return flows
+def list_cases(engine: Engine, window: timedelta | None) -> dict[str, Any]:
+    """One case per alert seen in the window (case_id = alert_id), ordered by money at risk.
 
-
-def list_cases(sim_id: str) -> dict[str, Any]:
-    cases = _cases(sim_id)
+    Amounts are the account's own flows in the window (entered = received, at risk = received minus sent);
+    the full trail with roles is built per case by get_case."""
+    with engine.connect() as c:
+        cases = rows(c, """
+            SELECT a.alert_id AS case_id, a.probability, a.first_seen_bank, a.last_seen_bank,
+                   coalesce(s.result_data -> 'typologies' ->> 0, 'unclassified') AS typology,
+                   coalesce(f.amount_in, 0) AS amount_entered,
+                   greatest(coalesce(f.amount_in, 0) - coalesce(f.amount_out, 0), 0) AS amount_at_risk,
+                   coalesce(f.counterparties, 0) + 1 AS account_count, coalesce(f.transfers, 0) AS transfer_count
+            FROM live.alerts a
+            LEFT JOIN live.agent_scores s ON s.entity_id = a.account_id AND s.agent_name = 'decision'
+            LEFT JOIN LATERAL (
+                SELECT sum(amount) FILTER (WHERE receiver_account_id = a.account_id) AS amount_in,
+                       sum(amount) FILTER (WHERE sender_account_id = a.account_id) AS amount_out,
+                       count(DISTINCT CASE WHEN sender_account_id = a.account_id THEN receiver_account_id
+                                           ELSE sender_account_id END) AS counterparties,
+                       count(*) AS transfers
+                FROM live.transactions
+                WHERE timestamp >= :since AND (sender_account_id = a.account_id OR receiver_account_id = a.account_id)
+            ) f ON true
+            WHERE a.last_seen_bank >= :since
+            ORDER BY amount_at_risk DESC, a.probability DESC, a.alert_id LIMIT :n""",
+                     since=window_start(c, window), n=MAX_CASES)
     return {
-        "simulation_id": sim_id,
-        "total_amount_at_risk": round(sum(c["amount_at_risk"] for c in cases), 2),
+        "simulation_id": LIVE,
+        "total_amount_at_risk": round(sum(float(x["amount_at_risk"]) for x in cases), 2),
         "cases": [
             {
-                "case_id": c["case_id"],
-                "typology": c["typology"],
-                "typology_label": TYPOLOGY_LABELS.get(c["typology"], c["typology"]),
-                "risk_score": c["risk_score"],
-                "amount_entered": c["amount_entered"],
-                "amount_at_risk": c["amount_at_risk"],
-                "account_count": len(c["roles"]),
-                "transfer_count": len(c["trail"]),
-                "start_time": c["start_time"],
-                "end_time": c["end_time"],
+                "case_id": x["case_id"],
+                "typology": x["typology"],
+                "typology_label": TYPOLOGY_LABELS.get(x["typology"], x["typology"].replace("_", " ").capitalize()),
+                "risk_score": round(100 * float(x["probability"] or 0)),
+                "amount_entered": round(float(x["amount_entered"]), 2),
+                "amount_at_risk": round(float(x["amount_at_risk"]), 2),
+                "account_count": x["account_count"],
+                "transfer_count": x["transfer_count"],
+                "start_time": x["first_seen_bank"].isoformat() if x["first_seen_bank"] else None,
+                "end_time": x["last_seen_bank"].isoformat() if x["last_seen_bank"] else None,
             }
-            for c in cases
+            for x in cases
         ],
     }
 
 
-def get_case(sim_id: str, case_id: str) -> dict[str, Any]:
-    for case in _cases(sim_id):
-        if case["case_id"] == case_id:
-            flows = _flows(case)
-            return {
-                **case,
-                "simulation_id": sim_id,
-                "typology_label": TYPOLOGY_LABELS.get(case["typology"], case["typology"]),
-                "accounts": [
-                    {
-                        "account_id": account,
-                        "role": role,
-                        "amount_in": round(flows[account]["in"], 2),
-                        "amount_out": round(flows[account]["out"], 2),
-                        "amount_held": case["holdings"].get(account, 0.0),
-                    }
-                    for account, role in case["roles"].items()
-                ],
-            }
-    raise FileNotFoundError("case not found")
+def get_case(engine: Engine, case_id: str) -> dict[str, Any]:
+    """The alert's case as the investigator sees it (worker.alert_case), with every key the detail view reads."""
+    with engine.connect() as c:
+        alerts = rows(c, "SELECT * FROM live.alerts WHERE alert_id = :a", a=case_id)
+        if not alerts:
+            raise FileNotFoundError("case not found")
+        alert = alerts[0]
+        case = alert_case(c, alert, load_live_config().window_bank_hours)
+    defaults = {
+        "signals": list(alert["agents"] or []), "amount_entered": 0.0, "amount_at_risk": 0.0, "origins": {},
+        "holders": [], "companies": [], "shared_devices": {},
+        "start_time": alert["first_seen_bank"].isoformat(), "end_time": alert["last_seen_bank"].isoformat(),
+    }
+    return {**defaults, **case, "simulation_id": LIVE,
+            "typology_label": TYPOLOGY_LABELS.get(case["typology"], case["typology_label"])}
 
 
-def _fingerprint(case: dict[str, Any]) -> str:
-    """Identifies a case by its transactions, so a saved narrative is never shown for a different case."""
-    return hashlib.sha256(",".join(sorted(s["transaction_id"] for s in case["trail"])).encode()).hexdigest()[:16]
-
-
-def _narrative_path(sim_id: str, case_id: str):
-    # case_id has already been matched against this simulation's cases by get_case().
-    return get_simulation_dir(sim_id) / "investigations" / f"{case_id}.narrative.json"
-
-
-def get_narrative(sim_id: str, case_id: str) -> dict[str, Any]:
-    case = get_case(sim_id, case_id)
-    path = _narrative_path(sim_id, case_id)
-    if path.exists():
-        saved = json.loads(path.read_text(encoding="utf-8"))
-        if saved.get("case_fingerprint") == _fingerprint(case):
-            return saved
-    raise FileNotFoundError("narrative not generated for this case yet")
+def get_narrative(engine: Engine, case_id: str) -> dict[str, Any]:
+    """The latest narrative in live.investigations (written by the investigator or generate_narrative)."""
+    with engine.connect() as c:
+        found = rows(c, "SELECT narrative FROM live.investigations WHERE alert_id = :a AND narrative IS NOT NULL "
+                        "ORDER BY updated_at DESC LIMIT 1", a=case_id)
+    if not found:
+        raise FileNotFoundError("narrative not generated for this case yet")
+    return {**found[0]["narrative"], "case_id": case_id}
 
 
 class GenerationInProgress(RuntimeError):
     """A narrative for this case is already being generated."""
 
 
-_generation_locks: dict[tuple[str, str], threading.Lock] = defaultdict(threading.Lock)
+_generation_locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
 _locks_guard = threading.Lock()
 
 
-def generate_narrative(sim_id: str, case_id: str) -> dict[str, Any]:
-    """Generate and save a narrative; one generation per case at a time (each one runs a model)."""
+def generate_narrative(engine: Engine, case_id: str) -> dict[str, Any]:
+    """Generate and store a narrative; one generation per case at a time (each one runs a model)."""
     from backend.agents import llm_investigator
 
-    case = get_case(sim_id, case_id)
+    case = get_case(engine, case_id)
     with _locks_guard:
-        lock = _generation_locks[(sim_id, case_id)]
+        lock = _generation_locks[case_id]
     if not lock.acquire(blocking=False):
         raise GenerationInProgress("a narrative for this case is already being generated")
     try:
-        narrative = {**llm_investigator.generate(case), "case_id": case_id, "case_fingerprint": _fingerprint(case)}
-        path = _narrative_path(sim_id, case_id)
-        path.parent.mkdir(exist_ok=True)
-        path.write_text(json.dumps(narrative, indent=2), encoding="utf-8")
+        narrative = {**llm_investigator.generate(case), "case_id": case_id}
+        with engine.begin() as c:  # same row the live investigator writes
+            c.execute(text(
+                "INSERT INTO live.investigations (investigation_id, alert_id, status, narrative) "
+                "VALUES (:i, :a, 'done', CAST(:n AS JSONB)) ON CONFLICT (investigation_id) DO UPDATE SET "
+                "status = EXCLUDED.status, narrative = EXCLUDED.narrative, updated_at = now()"),
+                {"i": f"INV_{case_id}", "a": case_id, "n": json.dumps(narrative, default=str)})
         return narrative
     finally:
         lock.release()
@@ -159,17 +161,17 @@ def _grounds(case: dict[str, Any]) -> str:
     )
 
 
-def str_draft(sim_id: str, case_id: str) -> str:
+def str_draft(engine: Engine, case_id: str) -> str:
     """Markdown draft of a suspicious transaction report for one case.
 
     The sections follow the content an STR to FIU-IND asks for (grounds of
     suspicion, accounts, transactions, linked entities, action taken). It is a
     working draft for a reviewer, not the official FINnet filing format.
     """
-    case = get_case(sim_id, case_id)
+    case = get_case(engine, case_id)
     generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     try:
-        narrative = get_narrative(sim_id, case_id)
+        narrative = get_narrative(engine, case_id)
     except FileNotFoundError:
         narrative = None
     if narrative and narrative.get("source") == "llm" and narrative.get("verification", {}).get("grounded"):
@@ -189,15 +191,14 @@ def str_draft(sim_id: str, case_id: str) -> str:
     lines = [
         f"# Suspicious Transaction Report: DRAFT for review ({case['case_id']})",
         "",
-        "> Generated automatically from synthetic simulation data. Sections follow the content "
+        "> Generated automatically from the live bank's data. Sections follow the content "
         "an STR to FIU-IND requires; verify against the current FINnet reporting format before filing. "
         "Must be reviewed and approved by the Principal Officer.",
         "",
         "## 1. Report details",
         "",
         f"- Draft generated: {generated}",
-        f"- Simulation: {sim_id}",
-        f"- Case reference: {case['case_id']}",
+        f"- Case reference: {case['case_id']} (alert)",
         f"- Suspected typology: {case['typology_label']}",
         f"- Risk score: {case['risk_score']} / 100",
         f"- Period of activity: {case['start_time'].replace('T', ' ')} to {case['end_time'].replace('T', ' ')}",

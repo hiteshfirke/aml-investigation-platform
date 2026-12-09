@@ -1,54 +1,43 @@
+"""Planted schemes: the live bank's answer key (labels.*). Served only behind reveal=true; agents never read it."""
 from __future__ import annotations
 
-from collections import Counter
+from datetime import timedelta
 from typing import Any
 
-from backend.services._utils import read_csv_rows
+from sqlalchemy import Engine
+
+from backend.services._live import MAX_ROWS, rows, window_start
 
 
-def list_scenarios(sim_id: str) -> dict[str, Any]:
-    """Injected scenarios with their size. This is the simulator's answer key, shown
-    on the simulator's Scenarios page; detection code never reads it."""
-    participants = Counter(
-        r["scenario_id"] for r in read_csv_rows(sim_id, "scenario_entities.csv") if r.get("entity_type") == "ACCOUNT"
-    )
-    transactions = Counter(
-        r["scenario_id"] for r in read_csv_rows(sim_id, "ground_truth.csv") if r.get("entity_type") == "TRANSACTION"
-    )
+def list_scenarios(engine: Engine, window: timedelta | None) -> dict[str, Any]:
+    with engine.connect() as c:
+        schemes = rows(c, """
+            SELECT s.scheme_id AS id, s.typology, s.source, s.start_bank AS start_time,
+                   (SELECT count(DISTINCT x) FROM labels.scheme_steps st,
+                           LATERAL (VALUES (st.from_account), (st.to_account)) v(x)
+                    WHERE st.scheme_id = s.scheme_id AND x IS NOT NULL) AS participants,
+                   (SELECT count(*) FROM labels.scheme_steps st WHERE st.scheme_id = s.scheme_id AND st.emitted) AS transactions
+            FROM labels.schemes s WHERE coalesce(s.start_bank, s.end_bank) >= :since OR s.start_bank IS NULL
+            ORDER BY s.start_bank DESC NULLS LAST, s.scheme_id LIMIT :n""", since=window_start(c, window), n=MAX_ROWS)
     return {"scenarios": [
-        {
-            "id": row["scenario_id"],
-            "type": row.get("scenario_type", "unknown").replace("_", " ").title(),
-            "participants": participants.get(row["scenario_id"], 0),
-            "transactions": transactions.get(row["scenario_id"], 0),
-            "difficulty": row.get("difficulty_level") or "unknown",
-            "start_time": row.get("start_time"),
-        }
-        for row in read_csv_rows(sim_id, "criminal_scenarios.csv")
+        {"id": s["id"], "type": (s["typology"] or "unknown").replace("_", " ").title(), "participants": s["participants"],
+         "transactions": s["transactions"], "difficulty": None, "source": s["source"], "start_time": s["start_time"]}
+        for s in schemes
     ]}
 
 
-def prevalence(sim_id: str) -> dict[str, Any]:
-    rows = read_csv_rows(sim_id, "criminal_scenarios.csv")
-    if not rows:
-        return {"prevalence": []}
-    counts = Counter(row.get("scenario_type", "unknown") for row in rows)
-    return {"prevalence": [{"scenario": name, "count": count} for name, count in counts.items()]}
+def prevalence(engine: Engine, window: timedelta | None) -> dict[str, Any]:
+    with engine.connect() as c:
+        counts = rows(c, "SELECT coalesce(typology, 'unknown') AS scenario, count(*) AS count FROM labels.schemes "
+                         "WHERE coalesce(start_bank, end_bank) >= :since OR start_bank IS NULL GROUP BY 1 ORDER BY 2 DESC, 1",
+                      since=window_start(c, window))
+    return {"prevalence": counts}
 
 
-def multi_stage(sim_id: str, scenario_id: str | None = None) -> dict[str, Any]:
-    rows = read_csv_rows(sim_id, "scenario_entities.csv")
-    if not rows:
-        return {"stages": []}
-    if scenario_id:
-        rows = [row for row in rows if row.get("scenario_id") == scenario_id]
-    by_scenario = {}
-    for row in rows:
-        scenario = row.get("scenario_id")
-        by_scenario.setdefault(scenario, []).append(row)
-    if not by_scenario:
-        return {"stages": []}
-    stages = []
-    for idx, (scenario, items) in enumerate(by_scenario.items(), start=1):
-        stages.append({"stage": idx, "id": scenario, "entities": len(items), "roles": sorted({item.get("role", "unknown") for item in items})})
-    return {"stages": stages}
+def multi_stage(engine: Engine, window: timedelta | None, scenario_id: str) -> dict[str, Any]:
+    """The scheme's steps in order: who paid whom, how much, and the transaction it produced."""
+    with engine.connect() as c:
+        steps = rows(c, "SELECT step_no AS stage, scheme_id AS id, due_bank, from_account, to_account, amount, channel, "
+                        "emitted, transaction_id FROM labels.scheme_steps WHERE scheme_id = :s ORDER BY step_no LIMIT :n",
+                     s=scenario_id, n=MAX_ROWS)
+    return {"stages": steps}

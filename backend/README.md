@@ -12,14 +12,9 @@ Quickstart (development):
 3. Run the app (from project root):
    uvicorn backend.app:app --reload --port 8000
 
-Endpoints:
-- GET /api/health
-- GET /api/simulations
-- GET /api/simulations/{sim_id}/report
-- GET /api/simulations/{sim_id}/transactions?limit=100&offset=0
-- GET /api/simulations/{sim_id}/transactions/stream?rows=200
-- GET /api/simulations/{sim_id}/customers?limit=200
+Endpoints: see backend/API_CONTRACT.md. Every read route serves a rolling bank-time window
+(`?window=1h|24h|7d|all`, default 24h) over the live bank's PostgreSQL schema (`live.*`).
 
 Notes:
-- The backend expects the outputs/ folder to contain SIM_<id>/ subfolders produced by the simulator.
+- Start the bank (`python -m live.bank`) and the worker (`python -m live.worker`) to fill the live schema.
 - CORS is enabled for localhost:4173 so the React dev server can call the API during development.

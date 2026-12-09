@@ -1,247 +1,110 @@
+"""Transactions in a rolling bank-time window over live.transactions, aggregated in SQL."""
 from __future__ import annotations
 
-import os
-from collections import Counter
-from datetime import datetime, timedelta
-from decimal import Decimal
-from pathlib import Path
+from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import create_engine, text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy import Engine
 
-from backend.services._utils import get_simulation_dir, parse_float, read_csv_rows, read_report
+from backend.services._live import MAX_ROWS, one, rows, window_start
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-
-
-def _postgres_uri() -> str:
-    uri = os.getenv("SBS_POSTGRES_URI") or os.getenv("AML_POSTGRES_URI")
-    if uri:
-        return uri
-    try:
-        import yaml
-
-        config = yaml.safe_load(
-            (PROJECT_ROOT / "config" / "simulation.yaml").read_text(encoding="utf-8")
-        )
-        uri = config["storage"]["postgres"]["uri"]
-    except (OSError, KeyError, TypeError) as exc:
-        raise RuntimeError("PostgreSQL URI is not configured") from exc
-    if not uri:
-        raise RuntimeError("PostgreSQL URI is not configured")
-    return uri
+_COLUMNS = ("transaction_id, timestamp, sender_account_id, receiver_account_id, beneficiary_id, company_id, "
+            "merchant_id, amount, currency, transaction_type, channel, sender_country, receiver_country, device_id, "
+            "ip_id, status, reference_transaction_id")
+_SEARCHED = ("transaction_id", "sender_account_id", "receiver_account_id", "beneficiary_id", "company_id",
+             "merchant_id", "device_id", "ip_id")
+CROSS_BORDER = "(sender_country IS NOT NULL AND receiver_country IS NOT NULL AND sender_country <> receiver_country)"
 
 
 def get_transactions(
-    sim_id: str,
+    engine: Engine,
+    window: timedelta | None,
     limit: int = 100,
     offset: int = 0,
     search: str | None = None,
-    date_range: str | None = None,
     country: str | None = None,
     transaction_type: str | None = None,
 ) -> dict[str, Any]:
-    conditions = ["t.simulation_id = :simulation_id"]
-    params: dict[str, Any] = {"simulation_id": sim_id}
+    limit = max(1, min(limit, MAX_ROWS))
+    conditions = ["timestamp >= :since"]
+    params: dict[str, Any] = {}
     if search:
-        conditions.append(
-            "(t.transaction_id ILIKE :search OR t.sender_account_id ILIKE :search "
-            "OR t.receiver_account_id ILIKE :search OR t.beneficiary_id ILIKE :search "
-            "OR t.company_id ILIKE :search OR t.merchant_id ILIKE :search "
-            "OR t.device_id ILIKE :search OR t.ip_id ILIKE :search "
-            "OR ip.ip_address ILIKE :search)"
-        )
+        conditions.append("(" + " OR ".join(f"{col} ILIKE :search" for col in _SEARCHED) + ")")
         params["search"] = f"%{search}%"
-    if date_range in {"7", "30"}:
-        conditions.append(
-            't.timestamp >= (SELECT MAX(timestamp) FROM public."transactions" '
-            "WHERE simulation_id = :simulation_id) - make_interval(days => :days)"
-        )
-        params["days"] = int(date_range)
     if country:
-        conditions.append("(t.sender_country ILIKE :country OR t.receiver_country ILIKE :country)")
+        conditions.append("(sender_country ILIKE :country OR receiver_country ILIKE :country)")
         params["country"] = country
     if transaction_type:
-        conditions.append("t.transaction_type ILIKE :transaction_type")
+        conditions.append("transaction_type ILIKE :transaction_type")
         params["transaction_type"] = transaction_type
-
-    where_clause = " AND ".join(conditions)
-    try:
-        engine = create_engine(_postgres_uri())
-        with engine.connect():
-            pass
-    except (RuntimeError, ImportError, SQLAlchemyError):
-        # No reachable database: serve the same query from the simulation's CSV output.
-        return _transactions_from_csv(sim_id, limit, offset, search, date_range, country, transaction_type)
-    try:
-        with engine.connect() as connection:
-            total = connection.execute(
-                text(
-                    f'SELECT COUNT(*) FROM public."transactions" AS t '
-                    f'LEFT JOIN public."ip_addresses" AS ip '
-                    f'ON ip.ip_id = t.ip_id AND ip.simulation_id = t.simulation_id '
-                    f'WHERE {where_clause}'
-                ),
-                params,
-            ).scalar_one()
-            rows = connection.execute(
-                text(
-                    f'SELECT t.*, ip.ip_address '
-                    f'FROM public."transactions" AS t '
-                    f'LEFT JOIN public."ip_addresses" AS ip '
-                    f'ON ip.ip_id = t.ip_id AND ip.simulation_id = t.simulation_id '
-                    f'WHERE {where_clause} '
-                    "ORDER BY t.timestamp, t.transaction_id LIMIT :limit OFFSET :offset"
-                ),
-                {**params, "limit": limit, "offset": offset},
-            ).mappings().all()
-        page = [_json_safe_row(dict(row)) for row in rows]
-        return {
-            "count": len(page),
-            "total": int(total),
-            "offset": offset,
-            "limit": limit,
-            "has_more": offset + len(page) < int(total),
-            "rows": page,
-        }
-    finally:
-        engine.dispose()
+    where = " AND ".join(conditions)
+    with engine.connect() as c:
+        params["since"] = window_start(c, window)
+        total = one(c, f"SELECT count(*) AS n FROM live.transactions WHERE {where}", **params)["n"]
+        page = rows(c, f"SELECT {_COLUMNS} FROM live.transactions WHERE {where} "
+                       "ORDER BY timestamp DESC, transaction_id LIMIT :limit OFFSET :offset",
+                    **params, limit=limit, offset=offset)
+    return {"count": len(page), "total": total, "offset": offset, "limit": limit,
+            "has_more": offset + len(page) < total, "rows": page}
 
 
-def _transactions_from_csv(
-    sim_id: str,
-    limit: int,
-    offset: int,
-    search: str | None,
-    date_range: str | None,
-    country: str | None,
-    transaction_type: str | None,
-) -> dict[str, Any]:
-    rows = read_csv_rows(sim_id, "transactions.csv")
-    get_simulation_dir(sim_id)
-    ip_address = {r["ip_id"]: r.get("ip_address") for r in read_csv_rows(sim_id, "ip_addresses.csv")}
-    if date_range in {"7", "30"} and rows:
-        latest = max(datetime.fromisoformat(r["timestamp"]) for r in rows if r.get("timestamp"))
-        cutoff = latest - timedelta(days=int(date_range))
-        rows = [r for r in rows if _timestamp_at_or_after(r.get("timestamp"), cutoff)]
-    if country:
-        wanted = country.lower()
-        rows = [r for r in rows if wanted in {(r.get("sender_country") or "").lower(), (r.get("receiver_country") or "").lower()}]
-    if transaction_type:
-        rows = [r for r in rows if (r.get("transaction_type") or "").lower() == transaction_type.lower()]
-    if search:
-        needle = search.lower()
-        id_fields = ("transaction_id", "sender_account_id", "receiver_account_id", "beneficiary_id",
-                     "company_id", "merchant_id", "device_id", "ip_id")
-        rows = [
-            r for r in rows
-            if any(needle in (r.get(f) or "").lower() for f in id_fields)
-            or needle in (ip_address.get(r.get("ip_id")) or "").lower()
-        ]
-    rows.sort(key=lambda r: (r.get("timestamp") or "", r.get("transaction_id") or ""))
-    page = [
-        {**{k: (v if v != "" else None) for k, v in r.items()},
-         "amount": parse_float(r.get("amount")),
-         "ip_address": ip_address.get(r.get("ip_id"))}
-        for r in rows[offset:offset + limit]
-    ]
-    return {
-        "count": len(page),
-        "total": len(rows),
-        "offset": offset,
-        "limit": limit,
-        "has_more": offset + len(page) < len(rows),
-        "rows": page,
-        "source": "csv",
-    }
+def get_transactions_summary(engine: Engine, window: timedelta | None) -> dict[str, Any]:
+    """Volume, average amount, cross-border share and the share sent by alerted accounts (the agents' view)."""
+    with engine.connect() as c:
+        s = one(c, f"""
+            SELECT count(*) AS total, coalesce(avg(amount), 0) AS average,
+                   count(*) FILTER (WHERE {CROSS_BORDER}) AS cross_n,
+                   count(*) FILTER (WHERE sender_account_id IN (SELECT account_id FROM live.alerts)) AS flagged
+            FROM live.transactions WHERE timestamp >= :since""", since=window_start(c, window))
+    total = s["total"]
+    average = round(float(s["average"]), 2)
+    international = round(s["cross_n"] / total, 4) if total else 0.0
+    suspicious = round(s["flagged"] / total, 4) if total else 0.0
+    return {"total": total, "total_transactions": total, "average_amount": average, "average": average,
+            "international": international, "international_ratio": international,
+            "suspicious": suspicious, "suspicious_ratio": suspicious}
 
 
-def _json_safe_row(row: dict[str, Any]) -> dict[str, Any]:
-    return {
-        key: (
-            value.isoformat()
-            if hasattr(value, "isoformat")
-            else float(value)
-            if isinstance(value, Decimal)
-            else value
-        )
-        for key, value in row.items()
-    }
+def _top(engine: Engine, window: timedelta | None, column: str, key: str) -> list[dict[str, Any]]:
+    with engine.connect() as c:
+        return rows(c, f"SELECT coalesce({column}, 'unknown') AS {key}, count(*) AS count FROM live.transactions "
+                       "WHERE timestamp >= :since GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 10", since=window_start(c, window))
 
 
-def _timestamp_at_or_after(value: str | None, cutoff: datetime) -> bool:
-    if not value:
-        return False
-    try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00")) >= cutoff
-    except ValueError:
-        return False
+def get_transaction_type_distribution(engine: Engine, window: timedelta | None) -> dict[str, Any]:
+    return {"types": _top(engine, window, "transaction_type", "type")}
 
 
-def stream_transactions_head(sim_id: str, rows: int = 100) -> dict[str, Any]:
-    return get_transactions(sim_id, limit=rows, offset=0)
+def get_channel_distribution(engine: Engine, window: timedelta | None) -> dict[str, Any]:
+    return {"channels": _top(engine, window, "channel", "channel")}
 
 
-def get_transactions_summary(sim_id: str) -> dict[str, Any]:
-    report = read_report(sim_id)
-    summary = report.get("summary", {})
-    rows = read_csv_rows(sim_id, "transactions.csv")
-    total = int(summary.get("transactions") or len(rows) or 0)
-    average_amount = parse_float(summary.get("average_amount"), 0.0)
-    international_ratio = parse_float(summary.get("international_transaction_pct"), 0.0) / 100.0
-    suspicious_ratio = parse_float(summary.get("suspicious_transaction_pct"), 0.0) / 100.0
-    return {
-        "total": total,
-        "total_transactions": total,
-        "average_amount": average_amount,
-        "average": average_amount,
-        "international": international_ratio,
-        "international_ratio": international_ratio,
-        "suspicious": suspicious_ratio,
-        "suspicious_ratio": suspicious_ratio,
-    }
-
-
-def get_transaction_type_distribution(sim_id: str) -> dict[str, Any]:
-    rows = read_csv_rows(sim_id, "transactions.csv")
-    if not rows:
-        return {"types": []}
-    counts = Counter(row.get("transaction_type", "unknown") for row in rows)
-    return {"types": [{"type": key, "count": value} for key, value in counts.most_common(10)]}
-
-
-def get_channel_distribution(sim_id: str) -> dict[str, Any]:
-    rows = read_csv_rows(sim_id, "transactions.csv")
-    if not rows:
-        return {"channels": []}
-    counts = Counter(row.get("channel", "unknown") for row in rows)
-    return {"channels": [{"channel": key, "count": value} for key, value in counts.most_common(10)]}
-
-
-def get_domestic_vs_international(sim_id: str) -> dict[str, Any]:
-    rows = read_csv_rows(sim_id, "transactions.csv")
-    if not rows:
+def get_domestic_vs_international(engine: Engine, window: timedelta | None) -> dict[str, Any]:
+    with engine.connect() as c:
+        s = one(c, f"SELECT count(*) AS total, count(*) FILTER (WHERE {CROSS_BORDER}) AS cross_n "
+                   "FROM live.transactions WHERE timestamp >= :since", since=window_start(c, window))
+    if not s["total"]:
         return {"domestic": 0, "international": 0}
-    international = sum(1 for row in rows if row.get("sender_country") and row.get("receiver_country") and row.get("sender_country") != row.get("receiver_country"))
-    total = len(rows)
-    return {"domestic": round((total - international) / total, 4) if total else 0, "international": round(international / total, 4) if total else 0}
+    international = round(s["cross_n"] / s["total"], 4)
+    return {"domestic": round(1 - international, 4), "international": international}
 
 
-def get_daily_activity(sim_id: str) -> dict[str, Any]:
-    """Transactions per calendar day."""
-    get_simulation_dir(sim_id)
-    counts = Counter((row.get("timestamp") or "")[:10] for row in read_csv_rows(sim_id, "transactions.csv"))
-    counts.pop("", None)
-    return {"daily": [{"day": day, "count": counts[day]} for day in sorted(counts)]}
+def get_daily_activity(engine: Engine, window: timedelta | None) -> dict[str, Any]:
+    """Transactions per bank day."""
+    with engine.connect() as c:
+        days = rows(c, "SELECT to_char(timestamp, 'YYYY-MM-DD') AS day, count(*) AS count FROM live.transactions "
+                       "WHERE timestamp >= :since GROUP BY 1 ORDER BY 1 LIMIT :n", since=window_start(c, window), n=MAX_ROWS)
+    return {"daily": days}
 
 
-def get_filter_options(sim_id: str) -> dict[str, Any]:
-    """Countries and transaction types that actually occur, for the explorer filters."""
-    get_simulation_dir(sim_id)
-    rows = read_csv_rows(sim_id, "transactions.csv")
-    countries = {c for r in rows for c in (r.get("sender_country"), r.get("receiver_country")) if c}
-    return {
-        "countries": sorted(countries),
-        "transaction_types": sorted({r["transaction_type"] for r in rows if r.get("transaction_type")}),
-    }
+def get_filter_options(engine: Engine, window: timedelta | None) -> dict[str, Any]:
+    """Countries and transaction types that occur in the window, for the explorer filters."""
+    with engine.connect() as c:
+        since = window_start(c, window)
+        countries = rows(c, "SELECT country FROM (SELECT sender_country AS country FROM live.transactions "
+                            "WHERE timestamp >= :since UNION SELECT receiver_country FROM live.transactions "
+                            "WHERE timestamp >= :since) x WHERE country IS NOT NULL ORDER BY 1 LIMIT :n",
+                         since=since, n=MAX_ROWS)
+        types = rows(c, "SELECT DISTINCT transaction_type AS t FROM live.transactions WHERE timestamp >= :since "
+                        "AND transaction_type IS NOT NULL ORDER BY 1 LIMIT :n", since=since, n=MAX_ROWS)
+    return {"countries": [r["country"] for r in countries], "transaction_types": [r["t"] for r in types]}

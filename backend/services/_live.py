@@ -23,3 +23,19 @@ def since_bank(conn: Connection, window: timedelta | None) -> datetime | None:
         return None
     now = conn.execute(text("SELECT bank_time FROM live.bank_control WHERE id = 1")).scalar()
     return (now or datetime.now(timezone.utc).replace(tzinfo=None)) - window
+
+
+MAX_ROWS = 5000  # no read endpoint returns more rows than this
+
+
+def window_start(conn: Connection, window: timedelta | None) -> datetime:
+    """since_bank, with the unbounded window mapped to EPOCH so SQL can always compare `timestamp >= :since`."""
+    return since_bank(conn, window) or EPOCH
+
+
+def rows(conn: Connection, sql: str, **params) -> list[dict]:
+    return [dict(r) for r in conn.execute(text(sql), params).mappings()]
+
+
+def one(conn: Connection, sql: str, **params) -> dict:
+    return dict(conn.execute(text(sql), params).mappings().one())

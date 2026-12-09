@@ -22,15 +22,15 @@ Code: `backend/agents/llm_investigator.py`, `generate_narrative` / `get_narrativ
    - every finding must cite evidence, otherwise it is rejected;
    - every amount written as "INR …" must match an amount in the case (within INR 1 or 0.5%). If not, it is **flagged** for the analyst, not hidden.
 4. **Fallback:** when the model is not available (Ollama not running or model not downloaded, no Claude credentials), on an error, refusal, truncated or invalid output, or a rejected narrative, a deterministic template write-up from the case data is returned, marked `source: "template"` with the reason.
-5. **Saving:** each narrative is saved under `outputs/SIM_<id>/investigations/` with a fingerprint of the case's transactions, so a narrative is never shown for a different case and is not regenerated (or paid for) twice.
+5. **Saving:** each narrative is stored in `live.investigations` (one row per alert, `INV_<alert_id>`); the live worker's investigator writes the same row, and the latest one is served.
 6. **STR draft:** when a verified LLM narrative exists, it becomes the "Grounds of suspicion" section of the STR draft, with a note saying it was drafted by the LLM Investigator and how it was checked.
 
 ## API
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/api/simulations/{sim_id}/investigation-cases/{case_id}/narrative` | Saved narrative (404 if none) |
-| `POST` | `/api/simulations/{sim_id}/investigation-cases/{case_id}/narrative` | Generate (calls the configured LLM: local Ollama by default) |
+| `GET` | `/api/investigation-cases/{case_id}/narrative` | Saved narrative (404 if none); `case_id` is the alert id |
+| `POST` | `/api/investigation-cases/{case_id}/narrative` | Generate (calls the configured LLM: local Ollama by default) |
 
 ## Configuration
 

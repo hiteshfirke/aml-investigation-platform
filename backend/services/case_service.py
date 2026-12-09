@@ -1,115 +1,51 @@
+"""Analyst cases in live.cases: at most one per alert, created from the alert queue and worked by hand."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
-import pandas as pd
-from sqlalchemy import text
+from sqlalchemy import Engine, text
 
-from backend.agents.runner import postgres_engine
-
+from backend.services._live import MAX_ROWS, rows, window_start
 
 VALID_STATUSES = {"OPEN", "INVESTIGATING", "ESCALATED", "CLOSED"}
 VALID_DISPOSITIONS = {"SUSPICIOUS", "NOT_SUSPICIOUS", "INSUFFICIENT_EVIDENCE", "NONE"}
+VALID_PRIORITIES = {"LOW", "MEDIUM", "HIGH", "CRITICAL"}
 
 
-def _ensure_table(engine: Any) -> None:
-    with engine.begin() as connection:
-        connection.execute(text(
-            """
-            CREATE TABLE IF NOT EXISTS public.agent_cases (
-                case_id VARCHAR(64) PRIMARY KEY,
-                simulation_id VARCHAR(64) NOT NULL,
-                result_id VARCHAR(64) NOT NULL,
-                run_id VARCHAR(64),
-                status VARCHAR(32) NOT NULL DEFAULT 'OPEN',
-                priority VARCHAR(32) NOT NULL DEFAULT 'MEDIUM',
-                assignee VARCHAR(128),
-                disposition VARCHAR(64) NOT NULL DEFAULT 'NONE',
-                notes TEXT NOT NULL DEFAULT '',
-                created_at TIMESTAMP NOT NULL,
-                updated_at TIMESTAMP NOT NULL
-            )
-            """
-        ))
-        connection.execute(text(
-            "CREATE UNIQUE INDEX IF NOT EXISTS idx_agent_cases_sim_result "
-            "ON public.agent_cases (simulation_id, result_id)"
-        ))
+def list_cases(engine: Engine, window: timedelta | None, status: str | None = None) -> list[dict[str, Any]]:
+    """Cases whose alert was seen in the window, most recently updated first."""
+    if status and status not in VALID_STATUSES:
+        raise ValueError("invalid case status")
+    with engine.connect() as c:
+        return rows(c, "SELECT k.* FROM live.cases k JOIN live.alerts a USING (alert_id) "
+                       "WHERE a.last_seen_bank >= :since AND (CAST(:status AS text) IS NULL OR k.status = :status) "
+                       "ORDER BY k.updated_at DESC, k.case_id LIMIT :n",
+                    since=window_start(c, window), status=status, n=MAX_ROWS)
 
 
-def _serialize(row: dict[str, Any]) -> dict[str, Any]:
-    for key in ("created_at", "updated_at"):
-        if hasattr(row.get(key), "isoformat"):
-            row[key] = row[key].isoformat()
-    return row
+def create_case(engine: Engine, alert_id: str, priority: str = "MEDIUM", assignee: str | None = None,
+                notes: str = "") -> dict[str, Any]:
+    """Open a case for an alert, or return the one already open for it."""
+    if priority not in VALID_PRIORITIES:
+        raise ValueError("invalid case priority")
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    with engine.begin() as c:
+        if not c.execute(text("SELECT 1 FROM live.alerts WHERE alert_id = :a"), {"a": alert_id}).first():
+            raise ValueError(f"alert {alert_id} does not exist")
+        c.execute(text(
+            "INSERT INTO live.cases (case_id, alert_id, status, priority, assignee, disposition, notes, created_at, "
+            "updated_at) VALUES (:case_id, :alert_id, 'OPEN', :priority, :assignee, 'NONE', :notes, :now, :now) "
+            "ON CONFLICT (alert_id) DO NOTHING"),
+            {"case_id": f"CASE_{uuid.uuid4().hex[:12]}", "alert_id": alert_id, "priority": priority,
+             "assignee": assignee, "notes": notes, "now": now})
+        case = rows(c, "SELECT * FROM live.cases WHERE alert_id = :a", a=alert_id)[0]
+        c.execute(text("UPDATE live.alerts SET case_id = :k WHERE alert_id = :a"), {"k": case["case_id"], "a": alert_id})
+        return case
 
 
-def list_cases(sim_id: str, status: str | None = None) -> list[dict[str, Any]]:
-    engine = postgres_engine()
-    try:
-        _ensure_table(engine)
-        query = "SELECT * FROM public.agent_cases WHERE simulation_id = :simulation_id"
-        params: dict[str, Any] = {"simulation_id": sim_id}
-        if status:
-            if status not in VALID_STATUSES:
-                raise ValueError("invalid case status")
-            query += " AND status = :status"
-            params["status"] = status
-        query += " ORDER BY updated_at DESC"
-        rows = pd.read_sql_query(text(query), engine, params=params).to_dict("records")
-        return [_serialize(row) for row in rows]
-    finally:
-        engine.dispose()
-
-
-def create_case(
-    sim_id: str,
-    result_id: str,
-    run_id: str | None = None,
-    priority: str = "MEDIUM",
-    assignee: str | None = None,
-    notes: str = "",
-) -> dict[str, Any]:
-    engine = postgres_engine()
-    try:
-        _ensure_table(engine)
-        if priority not in {"LOW", "MEDIUM", "HIGH", "CRITICAL"}:
-            raise ValueError("invalid case priority")
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
-        case_id = f"CASE_{uuid.uuid4().hex[:12]}"
-        with engine.begin() as connection:
-            existing = connection.execute(text(
-                "SELECT * FROM public.agent_cases "
-                "WHERE simulation_id = :simulation_id AND result_id = :result_id"
-            ), {"simulation_id": sim_id, "result_id": result_id}).mappings().first()
-            if existing:
-                return _serialize(dict(existing))
-            finding = connection.execute(text(
-                "SELECT 1 FROM public.agent_results "
-                "WHERE simulation_id = :simulation_id AND result_id = :result_id"
-            ), {"simulation_id": sim_id, "result_id": result_id}).first()
-            if not finding:
-                raise ValueError(f"finding {result_id} does not exist in simulation {sim_id}")
-            connection.execute(text(
-                "INSERT INTO public.agent_cases "
-                "(case_id, simulation_id, result_id, run_id, status, priority, assignee, disposition, notes, created_at, updated_at) "
-                "VALUES (:case_id, :simulation_id, :result_id, :run_id, 'OPEN', :priority, :assignee, 'NONE', :notes, :created_at, :updated_at)"
-            ), {
-                "case_id": case_id, "simulation_id": sim_id, "result_id": result_id,
-                "run_id": run_id, "priority": priority, "assignee": assignee,
-                "notes": notes, "created_at": now, "updated_at": now,
-            })
-            created = connection.execute(text(
-                "SELECT * FROM public.agent_cases WHERE case_id = :case_id"
-            ), {"case_id": case_id}).mappings().first()
-            return _serialize(dict(created))
-    finally:
-        engine.dispose()
-
-
-def update_case(case_id: str, sim_id: str, changes: dict[str, Any]) -> dict[str, Any]:
+def update_case(engine: Engine, case_id: str, changes: dict[str, Any]) -> dict[str, Any]:
     allowed = {"status", "priority", "assignee", "disposition", "notes"}
     updates = {key: value for key, value in changes.items() if key in allowed and value is not None}
     if not updates:
@@ -118,24 +54,12 @@ def update_case(case_id: str, sim_id: str, changes: dict[str, Any]) -> dict[str,
         raise ValueError("invalid case status")
     if "disposition" in updates and updates["disposition"] not in VALID_DISPOSITIONS:
         raise ValueError("invalid case disposition")
-    if "priority" in updates and updates["priority"] not in {"LOW", "MEDIUM", "HIGH", "CRITICAL"}:
+    if "priority" in updates and updates["priority"] not in VALID_PRIORITIES:
         raise ValueError("invalid case priority")
-
-    engine = postgres_engine()
-    try:
-        _ensure_table(engine)
-        updates["updated_at"] = datetime.now(timezone.utc).replace(tzinfo=None)
-        assignments = ", ".join(f"{key} = :{key}" for key in updates)
-        with engine.begin() as connection:
-            connection.execute(text(
-                f"UPDATE public.agent_cases SET {assignments} "
-                "WHERE case_id = :case_id AND simulation_id = :simulation_id"
-            ), {**updates, "case_id": case_id, "simulation_id": sim_id})
-            row = connection.execute(text(
-                "SELECT * FROM public.agent_cases WHERE case_id = :case_id AND simulation_id = :simulation_id"
-            ), {"case_id": case_id, "simulation_id": sim_id}).mappings().first()
-            if not row:
-                raise FileNotFoundError("case not found")
-            return _serialize(dict(row))
-    finally:
-        engine.dispose()
+    updates["updated_at"] = datetime.now(timezone.utc).replace(tzinfo=None)
+    with engine.begin() as c:
+        found = rows(c, "UPDATE live.cases SET " + ", ".join(f"{key} = :{key}" for key in updates)
+                     + " WHERE case_id = :case_id RETURNING *", **updates, case_id=case_id)
+    if not found:
+        raise FileNotFoundError("case not found")
+    return found[0]

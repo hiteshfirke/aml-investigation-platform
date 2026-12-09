@@ -1,15 +1,11 @@
-import csv
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from datetime import datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
-from fastapi.testclient import TestClient
 
 from backend.agents import llm_investigator as li
-from backend.services import _utils, investigation_service
 
 CASE = {
     "case_id": "CASE_0001", "typology": "funnel_account", "typology_label": "Funnel account", "risk_score": 92,
@@ -115,53 +111,6 @@ def test_unrelated_type_error_is_not_swallowed():
         li.generate(CASE, FakeClient(GOOD, error=TypeError("boom")))
 
 
-@pytest.fixture
-def client(tmp_path, monkeypatch):
-    sim = tmp_path / "SIM_test"
-    sim.mkdir()
-    start = datetime(2026, 7, 1, 9)
-    rows = [["transaction_id", "timestamp", "sender_account_id", "receiver_account_id", "amount", "sender_country", "receiver_country"]]
-    rows += [[f"BG{i}", (start + timedelta(hours=i * 10)).isoformat(), f"BG_S{i}", f"BG_R{i}", 1000 + i, "IN", "IN"] for i in range(400)]
-    rows += [[f"F{i}", (start + timedelta(hours=i * 4)).isoformat(), f"SRC{i}", "HUB", 90000, "IN", "IN"] for i in range(5)]
-    with (sim / "transactions.csv").open("w", newline="") as f:
-        csv.writer(f).writerows(rows)
-    (sim / "accounts.csv").write_text("account_id,status\nHUB,ACTIVE\n")
-    monkeypatch.setattr(_utils, "OUTPUTS_DIR", tmp_path)
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    investigation_service._cases.cache_clear()
-    from backend.app import app
-    yield TestClient(app), sim
-    investigation_service._cases.cache_clear()
-
-
-def test_narrative_endpoints_and_str(client, monkeypatch):
-    http, sim = client
-    base = "/api/simulations/SIM_test/investigation-cases/CASE_0001"
-    assert http.get(f"{base}/narrative").status_code == 404
-    created = http.post(f"{base}/narrative", json={}).json()
-    assert created["source"] == "template"                      # no credentials in tests
-    assert http.get(f"{base}/narrative").json()["case_fingerprint"] == created["case_fingerprint"]
-    assert "Drafted by the LLM Investigator" not in http.get(f"{base}/str").text
-
-    good = {**GOOD, "key_findings": [{"statement": "HUB collected the funds.", "evidence": ["HUB"]}],
-            "summary": "Five accounts paid HUB.", "narrative": "SRC0 to SRC4 paid HUB.",
-            "recommended_action": "Escalate and review HUB's KYC records."}  # GOOD's ACC_hub is not in this case
-    monkeypatch.setattr(li, "generate", lambda c: {**good, "source": "llm", "model": li.MODEL, "verification": li.verify(good, c), "generated_at": "x"})
-    http.post(f"{base}/narrative", json={})
-    str_text = http.get(f"{base}/str").text
-    assert "Drafted by the LLM Investigator" in str_text and "Five accounts paid HUB." in str_text
-
-
-def test_saved_narrative_is_ignored_when_the_case_changes(client):
-    http, sim = client
-    base = "/api/simulations/SIM_test/investigation-cases/CASE_0001"
-    http.post(f"{base}/narrative", json={})
-    path = sim / "investigations" / "CASE_0001.narrative.json"
-    saved = json.loads(path.read_text())
-    path.write_text(json.dumps({**saved, "case_fingerprint": "different-case"}))
-    assert http.get(f"{base}/narrative").status_code == 404
-
-
 # ---------- local provider (Ollama) ----------
 
 def ollama_stub(reply=None, status=200):
@@ -241,26 +190,16 @@ def test_unknown_provider_is_an_error():
         li.generate(CASE, provider="gpt")
 
 
-def test_state_changing_requests_must_be_json(client):
+def test_state_changing_requests_must_be_json():
     """A cross-site HTML form posts as form-encoded or text/plain without a CORS preflight;
     those must be refused so another website cannot trigger model runs."""
-    http, _ = client
-    base = "/api/simulations/SIM_test/investigation-cases/CASE_0001"
+    from fastapi.testclient import TestClient
+    from backend.app import app
+
+    http = TestClient(app)
+    base = "/api/investigation-cases/ALT_1"
     assert http.post(f"{base}/narrative").status_code == 415
     assert http.post(f"{base}/narrative", data={"x": "1"}).status_code == 415
     assert http.post(f"{base}/narrative", content=b"{}", headers={"Content-Type": "text/plain"}).status_code == 415
-    for path in ["/api/simulations/generate", "/api/simulations/SIM_test/agents/run", "/api/agents/cases"]:
-        assert http.post(path).status_code == 415, path
-    assert http.patch("/api/agents/cases/C1").status_code == 415
-
-
-def test_only_one_generation_per_case_at_a_time(client):
-    http, _ = client
-    lock = investigation_service._generation_locks[("SIM_test", "CASE_0001")]
-    lock.acquire()
-    try:
-        response = http.post("/api/simulations/SIM_test/investigation-cases/CASE_0001/narrative", json={})
-        assert response.status_code == 409
-    finally:
-        lock.release()
-    assert http.post("/api/simulations/SIM_test/investigation-cases/CASE_0001/narrative", json={}).status_code == 200
+    assert http.post("/api/cases").status_code == 415
+    assert http.patch("/api/cases/C1").status_code == 415
