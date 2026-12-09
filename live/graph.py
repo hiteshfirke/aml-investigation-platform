@@ -12,7 +12,7 @@ _UPSERT = (
     "MERGE (a:LiveAccount {id: x.sender}) MERGE (b:LiveAccount {id: x.receiver}) "
     "MERGE (a)-[r:PAID]->(b) "
     "SET r.count = coalesce(r.count, 0) + x.count, r.total = coalesce(r.total, 0) + x.total, r.last_time = x.last_time")
-_HOTSPOTS = (  # same output shape as backend/agents/runner._neo4j_metrics
+_HOTSPOTS = (  # graph_agent input shape: {"hotspots": [{entity_type, entity_id, degree, neighbors}]}
     "MATCH (n:LiveAccount)-[r:PAID]->(m:LiveAccount) WHERE n.id IN $ids "
     "WITH n, count(r) AS degree, collect(DISTINCT m.id)[..10] AS neighbors WHERE degree >= 3 "
     "RETURN 'LiveAccount' AS entity_type, n.id AS entity_id, degree, neighbors ORDER BY degree DESC LIMIT 100")

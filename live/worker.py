@@ -162,6 +162,32 @@ def upsert_alerts(conn: Connection, results: list[dict], bank_time: datetime) ->
     return opened
 
 
+def alert_case(conn: Connection, alert: dict, window_bank_hours: float) -> dict:
+    """The investigation case behind one alert (case_id = alert_id): the typology case containing the account
+    in its recent window, else the account's own recent trail. Shared by the investigator and the case API."""
+    account = alert["account_id"]
+    rows = window_rows(conn, [account], alert["last_seen_bank"] - timedelta(hours=window_bank_hours))
+    parties = list({a for r in rows for a in (r["sender_account_id"], r["receiver_account_id"]) if a})
+    accounts = _rows(conn, "SELECT account_id, status FROM live.accounts WHERE account_id = ANY(:a)", a=parties)
+    case = next((c for c in build_cases(rows, accounts) if account in c.roles), None)
+    if case is None:  # High on fused signals without a typology pattern: the account's own recent trail
+        transfers = to_transfers(rows)[-CASE_TRAIL_MAX:]
+        case = Case("", "unclassified", sorted(alert["agents"]), transfers, assign_roles(transfers),
+                    trace_funds(transfers), sorted({t.company_id for t in transfers if t.company_id}),
+                    _shared_devices(transfers))
+    out = case.to_dict() if case.transfers else {"trail": [], "roles": {}, "holdings": {}, "typology": "unclassified"}
+    flows: dict[str, dict[str, float]] = defaultdict(lambda: {"in": 0.0, "out": 0.0})
+    for step in out["trail"]:
+        flows[step["sender"]]["out"] += step["amount"]
+        flows[step["receiver"]]["in"] += step["amount"]
+    return {**out, "case_id": alert["alert_id"],
+            "typology_label": out["typology"].replace("_", " ").capitalize(),
+            "risk_score": round(100 * float(alert["probability"])),
+            "accounts": [{"account_id": a, "role": role, "amount_in": round(flows[a]["in"], 2),
+                          "amount_out": round(flows[a]["out"], 2), "amount_held": out["holdings"].get(a, 0.0)}
+                         for a, role in out["roles"].items()]}
+
+
 class Worker:
     def __init__(self, cfg: LiveConfig, engine: Engine, graph: LiveGraph | None, name_index: NameIndex,
                  model: dict | None = None, weights: dict | None = None, batch_limit: int = BATCH_LIMIT):
@@ -223,27 +249,7 @@ class Worker:
     # ---------- investigator ----------
 
     def _case(self, conn: Connection, alert: dict) -> dict:
-        account = alert["account_id"]
-        rows = window_rows(conn, [account], alert["last_seen_bank"] - timedelta(hours=self.cfg.window_bank_hours))
-        parties = list({a for r in rows for a in (r["sender_account_id"], r["receiver_account_id"]) if a})
-        accounts = _rows(conn, "SELECT account_id, status FROM live.accounts WHERE account_id = ANY(:a)", a=parties)
-        case = next((c for c in build_cases(rows, accounts) if account in c.roles), None)
-        if case is None:  # High on fused signals without a typology pattern: the account's own recent trail
-            transfers = to_transfers(rows)[-CASE_TRAIL_MAX:]
-            case = Case("", "unclassified", sorted(alert["agents"]), transfers, assign_roles(transfers),
-                        trace_funds(transfers), sorted({t.company_id for t in transfers if t.company_id}),
-                        _shared_devices(transfers))
-        out = case.to_dict() if case.transfers else {"trail": [], "roles": {}, "holdings": {}, "typology": "unclassified"}
-        flows: dict[str, dict[str, float]] = defaultdict(lambda: {"in": 0.0, "out": 0.0})
-        for step in out["trail"]:
-            flows[step["sender"]]["out"] += step["amount"]
-            flows[step["receiver"]]["in"] += step["amount"]
-        return {**out, "case_id": alert["alert_id"],
-                "typology_label": out["typology"].replace("_", " ").capitalize(),
-                "risk_score": round(100 * float(alert["probability"])),
-                "accounts": [{"account_id": a, "role": role, "amount_in": round(flows[a]["in"], 2),
-                              "amount_out": round(flows[a]["out"], 2), "amount_held": out["holdings"].get(a, 0.0)}
-                             for a, role in out["roles"].items()]}
+        return alert_case(conn, alert, self.cfg.window_bank_hours)
 
     def investigate_next(self) -> bool:
         """Investigate the oldest open alert without an investigation (and not backing off); False if none.
