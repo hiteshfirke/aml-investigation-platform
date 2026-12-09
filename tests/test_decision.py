@@ -86,3 +86,69 @@ def test_decision_quality_on_unseen_simulation(tmp_path):
     report = dc.evaluate([sim], dc.load(), tm.load())["mean"]
     assert report["decision_agent"] >= 0.9 and report["decision_agent"] > report["previous_combiner"], report
     assert report["high_precision"] >= 0.7 and report["recall_high_or_medium"] >= 0.85, report
+
+
+def _fit_inputs():
+    """60 accounts: positives carry ML + scenario findings (some a sanctions hit), negatives only noise."""
+    results, transactions, positives = [], [], set()
+    for i in range(60):
+        acc, bad = f"A{i}", i % 3 == 0
+        transactions.append({"transaction_id": f"T{i}", "sender_account_id": acc, "receiver_account_id": f"R{i}",
+                             "beneficiary_id": f"BEN{i}" if i % 6 == 0 or i % 7 == 1 else None})
+        if bad:
+            positives.add(acc)
+            results.append(finding("transaction", "TRANSACTION", f"T{i}", probability=0.9))
+            results.append(finding("scenario", "ACCOUNT", acc, risk_score=80, accounts=[acc]))
+        else:
+            results.append(finding("similarity", "ACCOUNT", acc, risk_score=40 + i % 20))
+        if i % 6 == 0:  # sanctions match on the counterparty
+            results.append(finding("osint", "BENEFICIARY", f"BEN{i}", risk_score=90,
+                                   signals=["name_match_opensanctions"]))
+        elif i % 7 == 1:  # offshore-leaks match alone: not a sanctions signal
+            results.append(finding("osint", "BENEFICIARY", f"BEN{i}", risk_score=40, signals=["name_match_icij"]))
+    return results, transactions, positives
+
+
+def test_osint_sanctions_hit_feeds_the_account():
+    results, transactions, _ = _fit_inputs()
+    evidence = dc.account_evidence(results, transactions)
+    assert evidence["A0"]["signals"]["osint"] == 1.0  # sanctions match on A0's beneficiary
+    assert evidence["A1"]["signals"].get("osint", 0.0) == 0.0  # ICIJ alone
+    assert dc.vector(evidence["A0"]) == [0.9, 0.8, 0.0, 0.0, 0.0, 2.0]  # batch vector unchanged
+
+
+def test_fit_rows_produces_loadable_weights(tmp_path):
+    weights = dc.fit_rows(*_fit_inputs())
+    assert set(weights) == set(json.loads(dc.DEFAULT_WEIGHTS_PATH.read_text()))
+    assert weights["signals"] == dc.SIGNALS + ["osint"] and len(weights["weights"]) == len(weights["signals"])
+    path = tmp_path / "w.json"
+    path.write_text(json.dumps(weights))
+    loaded = dc.load(path)
+    assert loaded is not None
+    results, transactions, _ = _fit_inputs()
+    decisions = {d["entity_id"]: json.loads(d["result_data"]) for d in dc.decision_agent(results, transactions, loaded)}
+    assert {d["risk_level"] for d in decisions.values()} <= {"HIGH", "MEDIUM", "LOW"}
+    assert decisions["A3"]["risk_level"] == "HIGH" and decisions["A2"]["risk_level"] == "LOW"
+    assert dc.level(loaded, 0.0) in {"HIGH", "MEDIUM", "LOW"}
+
+
+def test_old_six_signal_weights_still_load_and_ignore_osint(tmp_path):
+    path = tmp_path / "w.json"
+    path.write_text(json.dumps(WEIGHTS))
+    old = dc.load(path)
+    results, transactions, _ = _fit_inputs()
+    decisions = {d["entity_id"]: json.loads(d["result_data"]) for d in dc.decision_agent(results, transactions, old)}
+    expected = dc.probability(old, dc.vector(dc.account_evidence(results, transactions)["A0"]))
+    assert decisions["A0"]["risk_probability"] == round(expected, 4)
+
+
+def test_shipped_live_models_load():
+    from live.worker import ANOMALY_REFERENCE_PATH, LIVE_MODEL_PATH, LIVE_WEIGHTS_PATH
+    from backend.agents.anomaly import RollingDetector
+
+    weights = dc.load(LIVE_WEIGHTS_PATH)
+    assert weights is not None and weights["signals"] == dc.SIGNALS + ["osint"], "run python -m live.warmup"
+    assert 0 < weights["thresholds"]["medium"] <= weights["thresholds"]["high"] < 1
+    assert not set(weights["training_simulations"]) & set(weights["transaction_model_simulations"])
+    assert tm.load(LIVE_MODEL_PATH) is not None
+    assert RollingDetector.from_reference(ANOMALY_REFERENCE_PATH).fits == 1

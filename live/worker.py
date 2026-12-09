@@ -16,6 +16,7 @@ import uuid
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import Connection, Engine, text
@@ -39,6 +40,11 @@ BATCH_LIMIT = 50_000
 INVESTIGATOR_POLL_S = 2.0
 RETRY_MAX_S = 3600  # failed investigations back off 60 s, 120 s, ... up to an hour
 CASE_TRAIL_MAX = 50  # transfers sent to the LLM for an alert that matched no typology case
+# Live-trained by `python -m live.warmup`; the batch path keeps models/transaction_model.json + decision_weights.json.
+_MODELS = Path(__file__).resolve().parents[1] / "models"
+LIVE_MODEL_PATH = _MODELS / "live_transaction_model.json"
+LIVE_WEIGHTS_PATH = _MODELS / "live_decision_weights.json"
+ANOMALY_REFERENCE_PATH = _MODELS / "live_anomaly_reference.json"
 
 
 @dataclass
@@ -333,7 +339,9 @@ def main() -> None:
     engine = make_engine(cfg)
     migrate(engine)
     graph = LiveGraph.from_env()
-    worker = Worker(cfg, engine, graph, load_name_index(cfg), transaction_model.load(), decision.load())
+    worker = Worker(cfg, engine, graph, load_name_index(cfg), transaction_model.load(LIVE_MODEL_PATH),
+                    decision.load(LIVE_WEIGHTS_PATH))
+    worker.anomaly_state = RollingDetector.from_reference(ANOMALY_REFERENCE_PATH)  # no cold start on restart
     stop = threading.Event()  # handlers set after the slow index load, so Ctrl-C there still interrupts it
     signal.signal(signal.SIGINT, lambda *_: stop.set())
     signal.signal(signal.SIGTERM, lambda *_: stop.set())

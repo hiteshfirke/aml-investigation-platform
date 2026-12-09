@@ -1,0 +1,31 @@
+{
+  "signals": [
+    "ml_transaction",
+    "scenario",
+    "anomaly",
+    "behavior",
+    "similarity",
+    "corroborating_agents",
+    "osint"
+  ],
+  "weights": [
+    3.464892,
+    2.866193,
+    -0.035092,
+    1.209663,
+    0.485099,
+    -0.362115,
+    5.622464
+  ],
+  "intercept": -6.055101,
+  "thresholds": {
+    "high": 0.353633,
+    "medium": 0.02572
+  },
+  "training_simulations": [
+    "live_warmup:2026-03-02+40-70%"
+  ],
+  "transaction_model_simulations": [
+    "live_warmup:2026-03-02+0-40%"
+  ]
+}

@@ -204,6 +204,20 @@ def train(sim_dirs: list[Path], kind: str = "xgboost") -> dict[str, Any]:
     }
 
 
+def train_rows(transactions: list[dict[str, Any]], accounts: list[dict[str, Any]], labels: set[str],
+               kind: str = "xgboost", source: str = "live_warmup") -> dict[str, Any]:
+    """`train` on in-memory rows (the live bank): fit on the earliest 75% of transfers, pick the threshold
+    on the latest 25%, then refit on all. `labels` are the suspicious transaction ids (targets only)."""
+    ids, X = build_features(transactions, accounts)  # time-ordered, so the split is a time split
+    y = [int(t in labels) for t in ids]
+    cut = int(0.75 * len(y))
+    model = make_model(kind, sum(y[:cut]), cut - sum(y[:cut])).fit(X[:cut], y[:cut])
+    threshold = best_threshold(list(model.predict_proba(X[cut:])[:, 1]), y[cut:])
+    model = make_model(kind, sum(y), len(y) - sum(y)).fit(X, y)
+    return {"model": model, "kind": kind, "threshold": threshold, "features": FEATURES,
+            "training_simulations": [source], "training_rows": len(y), "training_positives": sum(y)}
+
+
 def save(bundle: dict[str, Any], path: Path = DEFAULT_MODEL_PATH) -> None:
     """XGBoost's own JSON format plus a JSON metadata file: no pickle, nothing executable."""
     if bundle["kind"] != "xgboost":

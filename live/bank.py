@@ -158,6 +158,14 @@ class Bank:
     def close(self) -> None:
         self._stop.set()
 
+    def plan_one(self, prng: random.Random, planner: Callable[[list[str], dict | None, float], Scheme] | None = None
+                 ) -> Scheme:
+        """One scheme from a fresh account pool (sized by the current level) and maybe an ICIJ shell."""
+        n = min(POOL_MAX, max(POOL_MIN, round(self.cfg.levels[self._level].controlled_share * self._n_accounts)))
+        pool = [str(a) for a in prng.sample(list(self._pool_ids), min(n, len(self._pool_ids)))]
+        shell = prng.choice(self._shells) if self._shells and prng.random() < 0.5 else None
+        return (planner or self.planner)(pool, shell, self.cfg.scheme_horizon_bank_hours * 60)
+
     def _plan_loop(self) -> None:
         last: float | None = None
         prng = random.Random(int(self.rng.integers(2**31)))
@@ -166,11 +174,8 @@ class Bank:
             due = spec.plan_interval_s is not None and (last is None or time.monotonic() - last >= spec.plan_interval_s)
             if due:
                 last = time.monotonic()
-                n = min(POOL_MAX, max(POOL_MIN, round(spec.controlled_share * self._n_accounts)))
-                pool = [str(a) for a in prng.sample(list(self._pool_ids), min(n, len(self._pool_ids)))]
-                shell = prng.choice(self._shells) if self._shells and prng.random() < 0.5 else None
                 try:
-                    scheme = self.planner(pool, shell, self.cfg.scheme_horizon_bank_hours * 60)
+                    scheme = self.plan_one(prng)
                     self.planner_status = "online" if scheme.source == "llm" else "offline"
                     self._ready.put(scheme)
                 except Exception:  # noqa: BLE001 - the planner must never take the bank down
@@ -335,6 +340,13 @@ class Bank:
 
 
 def _build_planner(cfg: LiveConfig, profiles: Profiles) -> Callable[[list[str], dict | None, float], Scheme]:
+    examples = pattern_examples(cfg, profiles)
+    rng = random.Random()
+    return lambda pool, shell, horizon: plan_scheme(ollama_json, examples, pool, shell, horizon, rng)
+
+
+def pattern_examples(cfg: LiveConfig, profiles: Profiles) -> list:
+    """Real laundering patterns (IBM, plus SAML-D when present) the planner imitates."""
     examples = []
     ibm = cfg.data_dir / "ibm_aml" / "HI-Small_Patterns.txt"
     if ibm.exists():
@@ -344,8 +356,7 @@ def _build_planner(cfg: LiveConfig, profiles: Profiles) -> Callable[[list[str], 
         examples += saml_d_examples(saml, log_shift=profiles.inr_log_shift)
     if not examples:
         raise SystemExit("no laundering pattern examples found under data/ (need ibm_aml/HI-Small_Patterns.txt)")
-    rng = random.Random()
-    return lambda pool, shell, horizon: plan_scheme(ollama_json, examples, pool, shell, horizon, rng)
+    return examples
 
 
 def main() -> None:

@@ -81,3 +81,19 @@ def test_quality_on_simulation(tmp_path):
     sim = report["per_simulation"][0]
     base_rate = sim["fraud_accounts"] / sim["accounts"]
     assert report["mean"]["ensemble"]["precision"] >= 2 * base_rate, report
+
+
+def test_reference_state_round_trip_skips_cold_start(tmp_path):
+    rows = population()
+    warm = an.RollingDetector()
+    accounts = {r["sender_account_id"] for r in rows} | {r["receiver_account_id"] for r in rows}
+    warm.flagged(rows, [], accounts)
+    path = tmp_path / "anomaly_reference.json"
+    warm.save_reference(path)
+    loaded = an.RollingDetector.from_reference(path)
+    assert loaded.fits == 1 and len(loaded.features) == len(accounts)
+    # one cycle touching only the mule hub: scored against the loaded population straight away
+    mule = [tx(f"M{i}", f"MULE_SRC{i}", "MULE_HUB", i, 95000) for i in range(6)]
+    mule += [tx(f"X{i}", "MULE_HUB", f"CASHOUT{i}", 8 + i, 90000, rc="AE") for i in range(6)]
+    assert [r["account_id"] for r in loaded.flagged(mule, [], {"MULE_HUB"})] == ["MULE_HUB"]
+    assert an.RollingDetector.from_reference(tmp_path / "missing.json").fits == 0

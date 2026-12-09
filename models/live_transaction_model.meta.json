@@ -1,0 +1,25 @@
+{
+  "kind": "xgboost",
+  "threshold": 0.9245242476463318,
+  "features": [
+    "log_amount",
+    "amount_percentile",
+    "amount_vs_sender_median",
+    "cross_border",
+    "sender_out_72h",
+    "sender_receivers_72h",
+    "sender_in_72h",
+    "pass_through_ratio",
+    "pair_repeats_72h",
+    "receiver_senders_48h",
+    "hours_since_sender_active",
+    "sender_devices_7d",
+    "sender_dormant",
+    "receiver_dormant"
+  ],
+  "training_simulations": [
+    "live_warmup:2026-03-02+0-40%"
+  ],
+  "training_rows": 240935,
+  "training_positives": 818
+}

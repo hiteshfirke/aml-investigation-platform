@@ -218,6 +218,33 @@ class RollingDetector:
         self._model["reference"] = {name: np.sort(raw) for name, raw in self._raw(X).items()}
         self.fits += 1
 
+    def save_reference(self, path: Path) -> None:
+        """A sample (<= max_fit) of the feature vectors seen, as JSON (nothing executable): the population a
+        restarted worker fits on before its first cycle instead of on one cycle's touched accounts."""
+        import json
+
+        import numpy as np
+
+        rows = list(self.features.values())
+        if len(rows) > self.max_fit:
+            rows = [rows[i] for i in np.random.default_rng(self.seed).choice(len(rows), self.max_fit, replace=False)]
+        Path(path).write_text(json.dumps({"features": FEATURES, "rows": [[round(v, 6) for v in r] for r in rows]}))
+
+    @classmethod
+    def from_reference(cls, path: Path, **kwargs) -> "RollingDetector":
+        """A detector fitted on a saved reference population (unfitted if the file is missing or stale).
+
+        ponytail: reference rows stay in the population for good (keys never touched again); ~max_fit rows."""
+        import json
+
+        detector = cls(**kwargs)
+        path = Path(path)
+        data = json.loads(path.read_text()) if path.exists() else {}
+        if data.get("features") == FEATURES and len(data.get("rows", [])) >= 20:
+            detector.features = {f"_reference_{i}": row for i, row in enumerate(data["rows"])}
+            detector._refit()
+        return detector
+
     def _raw(self, X) -> dict[str, Any]:
         d = self._model["detectors"]
         return {  # higher = more anomalous, as in detect()

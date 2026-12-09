@@ -108,3 +108,29 @@ def test_committed_model_quality_on_unseen_simulation(tmp_path):
     path.write_text(yaml.safe_dump(cfg))
     report = tm.evaluate(bundle, [AMLSimulator(str(path)).run(str(tmp_path))])
     assert report["f1"] >= 0.8 and report["pr_auc"] >= 0.9, report
+
+
+def _live_rows(seed=0):
+    """Ordinary transfers plus fast pass-through chains (the labelled ones), in time order."""
+    import random
+    rng = random.Random(seed)
+    rows, labels = [], set()
+    for i in range(1500):
+        a, b = rng.sample(range(200), 2)
+        rows.append(tx(f"N{i}", f"A{a}", f"A{b}", i * 0.2, rng.uniform(200, 5000)))
+    for k in range(60):
+        h = k * 5
+        for j, (s, r) in enumerate([("M_in", f"M{k}"), (f"M{k}", f"M{k}b"), (f"M{k}b", "M_out")]):
+            rows.append(tx(f"S{k}_{j}", s, r, h + j * 0.5, 90000 - j * 1000))
+            labels.add(f"S{k}_{j}")
+    return rows, labels
+
+
+def test_train_rows_matches_train_shape(simulations):
+    rows, labels = _live_rows()
+    bundle = tm.train_rows(rows, [], labels)
+    assert set(bundle) == set(tm.train(simulations[:2]))
+    assert bundle["training_rows"] == len(rows) and bundle["training_positives"] == len(labels)
+    assert bundle["features"] == tm.FEATURES and 0 < bundle["threshold"] < 1
+    flagged = {r["transaction_id"] for r in tm.score(bundle, rows, []) if r["probability"] >= bundle["threshold"]}
+    assert len(flagged & labels) / len(labels) > 0.8

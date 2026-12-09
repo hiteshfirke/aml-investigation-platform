@@ -32,6 +32,10 @@ from typing import Any
 SIGNALS = ["ml_transaction", "scenario", "anomaly", "behavior", "similarity", "corroborating_agents"]
 LEARNED_AGENTS = {"transaction": "ml_transaction", "scenario": "scenario", "anomaly": "anomaly",
                   "behavior": "behavior", "similarity": "similarity"}
+# Optional 7th input (live weights only): 1.0 when an OSINT finding on a counterparty the account paid
+# carries an OpenSanctions name match (sanctions exposure is reportable; an ICIJ match alone is not).
+# Weights files without it (the batch path) still load: their 6 weights ignore the extra feature.
+OSINT_SIGNAL = "osint"
 # Level targets, measured on a validation simulation. The fused probability is sharply
 # bimodal: below the High band, the best band reaches ~20-25% precision (vs ~15% base
 # rate), so Medium means "worth an analyst's look", not "probably fraud".
@@ -57,6 +61,11 @@ def account_evidence(results: list[dict[str, Any]], transactions: list[dict[str,
         str(t.get("transaction_id")): (t.get("sender_account_id"), t.get("receiver_account_id"))
         for t in transactions
     }
+    payers: dict[str, set] = defaultdict(set)  # beneficiary / company id -> accounts that paid it
+    for t in transactions:
+        for key in ("beneficiary_id", "company_id"):
+            if t.get(key) and t.get("sender_account_id"):
+                payers[str(t[key])].add(t["sender_account_id"])
     evidence: dict[str, dict[str, Any]] = defaultdict(lambda: {"signals": defaultdict(float), "agents": set(),
                                                                "result_ids": [], "typologies": set()})
 
@@ -81,6 +90,10 @@ def account_evidence(results: list[dict[str, Any]], transactions: list[dict[str,
             for account in payload.get("accounts") or [result.get("entity_id")]:
                 add(account, agent, value, result)
                 evidence[account]["typologies"].add(payload.get("typology"))
+        elif agent == "osint":
+            if "name_match_opensanctions" in (payload.get("signals") or []):
+                for account in payers.get(str(result.get("entity_id")), ()):
+                    add(account, agent, 1.0, result)
         elif str(result.get("entity_type", "")).upper() == "ACCOUNT":
             add(result.get("entity_id"), agent, value, result)
     return evidence
@@ -90,6 +103,11 @@ def vector(item: dict[str, Any]) -> list[float]:
     signals = item["signals"]
     corroborating = len(item["agents"] & set(LEARNED_AGENTS))
     return [signals.get(s, 0.0) for s in SIGNALS[:-1]] + [float(corroborating)]
+
+
+def live_vector(item: dict[str, Any]) -> list[float]:
+    """`vector` plus the optional OSINT input (6-weight files ignore it: `probability` zips to the shorter)."""
+    return vector(item) + [item["signals"].get(OSINT_SIGNAL, 0.0)]
 
 
 def probability(weights: dict[str, Any], features: list[float]) -> float:
@@ -109,12 +127,12 @@ def decision_agent(results: list[dict[str, Any]], transactions: list[dict[str, A
     """One risk decision per account that any agent flagged."""
     decisions = []
     for account, item in account_evidence(results, transactions).items():
-        features = vector(item)
+        features = live_vector(item)
         p = probability(weights, features)
         risk_level = level(weights, p)
         contributions = sorted(
             ({"signal": s, "value": round(x, 3), "contribution": round(w * x, 3)}
-             for s, w, x in zip(SIGNALS, weights["weights"], features) if x),
+             for s, w, x in zip(weights.get("signals", SIGNALS), weights["weights"], features) if x),
             key=lambda c: -c["contribution"],
         )
         decisions.append({
@@ -143,7 +161,7 @@ def load(path: Path = DEFAULT_WEIGHTS_PATH) -> dict[str, Any] | None:
     if not path.exists():
         return None
     weights = json.loads(path.read_text(encoding="utf-8"))
-    return weights if weights.get("signals") == SIGNALS else None
+    return weights if weights.get("signals") in (SIGNALS, SIGNALS + [OSINT_SIGNAL]) else None
 
 
 # ---------- training and evaluation (simulator labels; never used when scoring) ----------
@@ -214,6 +232,36 @@ def train(sim_dirs: list[Path], transaction_bundle: dict[str, Any]) -> dict[str,
         "thresholds": {k: round(v, 6) for k, v in thresholds.items()},
         "training_simulations": [Path(d).name for d in sim_dirs],
         "transaction_model_simulations": transaction_bundle.get("training_simulations", []),
+    }
+
+
+def fit_rows(results: list[dict[str, Any]], transactions: list[dict[str, Any]], positives: set[str],
+             source: str = "live_warmup") -> dict[str, Any]:
+    """`train` on in-memory agent results (the live bank), with the OSINT input. Flagged accounts are split
+    70/30 by a stable hash: fit on 70%, set the level thresholds on 30%, then refit on all."""
+    import zlib
+
+    from sklearn.linear_model import LogisticRegression
+
+    evidence = account_evidence(results, transactions)
+    accounts = sorted(evidence)
+    X = [live_vector(evidence[a]) for a in accounts]
+    y = [int(a in positives) for a in accounts]
+    val = [zlib.crc32(a.encode()) % 10 < 3 for a in accounts]
+    fit = LogisticRegression(max_iter=2000).fit([x for x, v in zip(X, val) if not v], [t for t, v in zip(y, val) if not v])
+    fitted = {"weights": fit.coef_[0].tolist(), "intercept": float(fit.intercept_[0])}
+    val_scores = [probability(fitted, x) for x, v in zip(X, val) if v]
+    val_y = [t for t, v in zip(y, val) if v]
+    high = _threshold_for_precision(val_scores, val_y, HIGH_PRECISION)
+    thresholds = {"high": high, "medium": _threshold_for_precision(val_scores, val_y, MEDIUM_PRECISION, below=high)}
+    model = LogisticRegression(max_iter=2000).fit(X, y)
+    return {
+        "signals": SIGNALS + [OSINT_SIGNAL],
+        "weights": [round(w, 6) for w in model.coef_[0].tolist()],
+        "intercept": round(float(model.intercept_[0]), 6),
+        "thresholds": {k: round(v, 6) for k, v in thresholds.items()},
+        "training_simulations": [source],
+        "transaction_model_simulations": [],
     }
 
 
