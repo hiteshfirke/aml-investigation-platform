@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { BANK_EMPTY, getJSON, sendJSON } from '../../api'
 
 const AGENTS = [
   { id: 'transaction', label: 'Transaction Agent', tone: 'blue', description: 'Scores every transfer with a trained XGBoost model and explains which signals drove it (rules if no model is trained).' },
@@ -29,48 +30,27 @@ function formatRationale(value) {
   return formatItem(value)
 }
 
-export default function AgentIntelligencePage({ refreshKey = 0, simId = '' }) {
+export default function AgentIntelligencePage({ timeWindow }) {
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [runs, setRuns] = useState([])
-  const [selectedRun, setSelectedRun] = useState('')
   const [agentFilter, setAgentFilter] = useState('all')
   const [minimumRisk, setMinimumRisk] = useState(0)
   const [investigation, setInvestigation] = useState(null)
   const [investigationLoading, setInvestigationLoading] = useState(false)
   const [caseRecord, setCaseRecord] = useState(null)
+  const [openAlert, setOpenAlert] = useState(null)
   const [caseSaving, setCaseSaving] = useState(false)
   const [caseMessage, setCaseMessage] = useState('')
 
-  const loadResults = async (requestedRun = selectedRun) => {
+  // The live worker is one continuous run: its latest score per entity and agent, within the window.
+  const loadResults = async () => {
     setLoading(true)
     setError('')
     try {
-      const runParams = new URLSearchParams()
-      if (simId) runParams.set('sim_id', simId)
-      const runsResponse = await fetch(`/api/agents/runs?${runParams.toString()}`)
-      if (!runsResponse.ok) throw new Error('Agent runs are unavailable')
-      const runData = await runsResponse.json()
-      const availableRuns = runData.runs || []
-      setRuns(availableRuns)
-      const runToLoad = availableRuns.some((run) => run.run_id === requestedRun)
-        ? requestedRun
-        : (availableRuns[0]?.run_id || '')
-      setSelectedRun(runToLoad)
-
-      const agentResults = await Promise.all(AGENTS.map(async (agent) => {
-        const params = new URLSearchParams({
-          agent: agent.id,
-          limit: '250',
-        })
-        if (simId) params.set('sim_id', simId)
-        if (runToLoad) params.set('run_id', runToLoad)
-        const response = await fetch(`/api/agents/results?${params.toString()}`)
-        if (!response.ok) throw new Error('Agent results are unavailable')
-        const data = await response.json()
-        return data.results || []
-      }))
+      const agentResults = await Promise.all(AGENTS.map(async (agent) => (
+        (await getJSON('/agents/results', { window: timeWindow, agent: agent.id, limit: 250 })).results || []
+      )))
       setResults(agentResults.flat())
     } catch (err) {
       setError(err.message)
@@ -79,10 +59,9 @@ export default function AgentIntelligencePage({ refreshKey = 0, simId = '' }) {
     }
   }
 
-  // A new agent run or another simulation shows the newest run, not the one selected before.
   useEffect(() => {
-    loadResults('')
-  }, [refreshKey, simId])
+    loadResults()
+  }, [timeWindow])
 
   const grouped = useMemo(() => AGENTS.reduce((acc, agent) => {
     acc[agent.id] = results.filter((result) => (
@@ -100,53 +79,33 @@ export default function AgentIntelligencePage({ refreshKey = 0, simId = '' }) {
     .sort((left, right) => (right.data.risk_score || 0) - (left.data.risk_score || 0))
     .slice(0, 8)
 
+  // Cases are opened from alerts: the finding's account must have an open alert.
   const openInvestigation = async (result) => {
     setInvestigationLoading(true)
     setError('')
     try {
-      const params = new URLSearchParams({ sim_id: simId })
-      if (result.run_id) params.set('run_id', result.run_id)
-      const response = await fetch(`/api/agents/investigations/${encodeURIComponent(result.result_id)}?${params.toString()}`)
-      if (!response.ok) throw new Error('Investigation evidence is unavailable')
-      const detail = await response.json()
-      setInvestigation(detail)
+      setInvestigation(await getJSON(`/agents/investigations/${encodeURIComponent(result.result_id)}`, { window: timeWindow }))
       setCaseMessage('')
-      const casesResponse = await fetch(`/api/agents/cases?sim_id=${encodeURIComponent(simId)}`)
-      if (casesResponse.ok) {
-        const caseData = await casesResponse.json()
-        setCaseRecord((caseData.cases || []).find((item) => item.result_id === result.result_id) || null)
-      }
+      const alerts = await getJSON('/live/alerts', { limit: 500 })
+      const found = (alerts || []).find((item) => item.account_id === result.entity_id) || null
+      setOpenAlert(found)
+      const { cases = [] } = found?.case_id ? await getJSON('/cases', { window: timeWindow }) : {}
+      setCaseRecord(cases.find((item) => item.alert_id === found.alert_id) || null)
     } catch (err) {
       setError(err.message)
     } finally {
       setInvestigationLoading(false)
     }
-
   }
 
   const saveCase = async (changes = {}) => {
-    if (!investigation?.finding || !simId) return
+    if (!investigation?.finding || !openAlert) return
     setCaseSaving(true)
     setCaseMessage('')
     try {
-      const method = caseRecord ? 'PATCH' : 'POST'
-      const url = caseRecord ? `/api/agents/cases/${caseRecord.case_id}` : '/api/agents/cases'
-      const payload = caseRecord
-        ? { simulation_id: simId, ...changes }
-        : {
-            simulation_id: simId,
-            result_id: investigation.finding.result_id,
-            run_id: investigation.finding.run_id,
-            priority: 'MEDIUM',
-            notes: '',
-          }
-      const response = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      })
-      if (!response.ok) throw new Error('Unable to save case')
-      setCaseRecord(await response.json())
+      setCaseRecord(caseRecord
+        ? await sendJSON('PATCH', `/cases/${encodeURIComponent(caseRecord.case_id)}`, changes)
+        : await sendJSON('POST', '/cases', { alert_id: openAlert.alert_id, priority: 'MEDIUM', notes: '' }))
       setCaseMessage(caseRecord ? 'Case updated' : 'Case created')
     } catch (err) {
       setCaseMessage(err.message)
@@ -161,7 +120,7 @@ export default function AgentIntelligencePage({ refreshKey = 0, simId = '' }) {
         <div className="panel-header">
           <div>
             <h2>Agent Intelligence</h2>
-            <p className="mt-1 text-sm text-slate-500">Live findings persisted by the AML intelligence layer.</p>
+            <p className="mt-1 text-sm text-slate-500">Latest scores from the live worker, which runs every agent each cycle.</p>
           </div>
           <button type="button" className="secondary-btn" onClick={loadResults}>Refresh findings</button>
         </div>
@@ -189,14 +148,6 @@ export default function AgentIntelligencePage({ refreshKey = 0, simId = '' }) {
         <div className="panel-header">
           <h2>Highest-risk findings</h2>
           <div className="flex items-center gap-2">
-            <select className="input" value={selectedRun} onChange={(event) => {
-              setSelectedRun(event.target.value)
-              loadResults(event.target.value)
-            }} aria-label="Agent run">
-              {runs.length
-                ? runs.map((run) => <option key={run.run_id} value={run.run_id}>{run.run_id} ({run.finding_count})</option>)
-                : <option value="">No runs</option>}
-            </select>
             <select className="input" value={agentFilter} onChange={(event) => setAgentFilter(event.target.value)} aria-label="Filter by agent">
               <option value="all">All agents</option>
               {AGENTS.map((agent) => <option key={agent.id} value={agent.id}>{agent.label}</option>)}
@@ -224,7 +175,7 @@ export default function AgentIntelligencePage({ refreshKey = 0, simId = '' }) {
                         {result.entity_id}
                       </button>
                     </td>
-                    <td className="px-3 py-3 text-slate-600">{result.result_type.replaceAll('_', ' ')}</td>
+                    <td className="px-3 py-3 text-slate-600">{result.entity_type.toLowerCase()}</td>
                     <td className="px-3 py-3 text-right font-bold text-rose-600">{result.data.risk_score ?? '—'}</td>
                   </tr>
                 ))}
@@ -232,7 +183,7 @@ export default function AgentIntelligencePage({ refreshKey = 0, simId = '' }) {
             </table>
           </div>
         ) : (
-          <div className="p-4 text-sm text-slate-500">No persisted findings yet. Run the agents from the API first.</div>
+          <div className="p-4 text-sm text-slate-500">{BANK_EMPTY}</div>
         )}
       </div>
 
@@ -243,7 +194,7 @@ export default function AgentIntelligencePage({ refreshKey = 0, simId = '' }) {
               <h2>Investigation evidence</h2>
               {investigation?.finding && (
                 <p className="mt-1 text-sm text-slate-500">
-                  {investigation.finding.agent_name} · {investigation.finding.entity_id} · {investigation.finding.result_type.replaceAll('_', ' ')}
+                  {investigation.finding.agent_name} · {investigation.finding.entity_id} · {investigation.finding.entity_type.toLowerCase()}
                 </p>
               )}
             </div>
@@ -300,10 +251,10 @@ export default function AgentIntelligencePage({ refreshKey = 0, simId = '' }) {
                     <div>
                       <h3 className="font-semibold text-slate-800">Investigation case</h3>
                       <p className="mt-1 text-sm text-slate-600">
-                        {caseRecord ? `${caseRecord.case_id} · ${caseRecord.status}` : 'No case created for this finding'}
+                        {caseRecord ? `${caseRecord.case_id} · ${caseRecord.status}` : openAlert ? `No case yet for alert ${openAlert.alert_id}` : 'No open alert for this entity, so no case can be opened'}
                       </p>
                     </div>
-                    {!caseRecord ? (
+                    {!caseRecord ? openAlert && (
                       <button type="button" className="primary-btn" disabled={caseSaving} onClick={() => saveCase()}>
                         {caseSaving ? 'Creating…' : 'Create case'}
                       </button>

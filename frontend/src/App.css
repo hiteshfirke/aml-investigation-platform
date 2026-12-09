@@ -850,3 +850,53 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Live page */
+.live-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.header-pill.warn {
+  background: #fff1cf;
+  color: #a16207;
+  border-color: rgba(161, 98, 7, 0.14);
+}
+
+.level-group {
+  display: inline-flex;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.level-btn {
+  border: 0;
+  border-right: 1px solid #e2e8f0;
+  background: #fff;
+  color: #475569;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.level-btn:last-child {
+  border-right: 0;
+}
+
+.level-btn.active {
+  background: #dfeafc;
+  color: #1d4ed8;
+}
+
+.level-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.live-list {
+  max-height: 420px;
+  overflow-y: auto;
+}

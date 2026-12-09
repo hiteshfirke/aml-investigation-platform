@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { getJSON } from '../../api'
 
 const ROLE_STYLE = {
   ORIGIN: { label: 'Origin', fill: '#dbeafe', stroke: '#2563eb', text: 'text-blue-700 bg-blue-50 border-blue-200' },
@@ -131,11 +132,11 @@ function TrailDiagram({ caseData }) {
   )
 }
 
-function NarrativePanel({ simId, caseId }) {
+function NarrativePanel({ caseId }) {
   const [narrative, setNarrative] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const url = `/api/simulations/${encodeURIComponent(simId)}/investigation-cases/${encodeURIComponent(caseId)}/narrative`
+  const url = `/api/investigation-cases/${encodeURIComponent(caseId)}/narrative`
 
   useEffect(() => {
     let cancelled = false
@@ -218,7 +219,7 @@ function NarrativePanel({ simId, caseId }) {
   )
 }
 
-export default function MoneyTrailPage({ simId = '', focus = null }) {
+export default function MoneyTrailPage({ timeWindow, focus = null }) {
   const [summary, setSummary] = useState({ cases: [], total_amount_at_risk: 0 })
   const [typology, setTypology] = useState('ALL')
   const [selectedId, setSelectedId] = useState('')
@@ -243,19 +244,10 @@ export default function MoneyTrailPage({ simId = '', focus = null }) {
     setCaseData(null)
     setSelectedId('')
     setTypology('ALL')
-    if (!simId) {
-      setSummary({ cases: [], total_amount_at_risk: 0 })
-      setLoading(false)
-      return
-    }
     let cancelled = false
     setLoading(true)
     setError('')
-    fetch(`/api/simulations/${encodeURIComponent(simId)}/investigation-cases`)
-      .then((response) => {
-        if (!response.ok) throw new Error('Investigation cases are unavailable for this simulation')
-        return response.json()
-      })
+    getJSON('/investigation-cases', { window: timeWindow })
       .then((data) => {
         if (cancelled) return
         setSummary(data)
@@ -266,20 +258,16 @@ export default function MoneyTrailPage({ simId = '', focus = null }) {
       .catch((err) => !cancelled && setError(err.message))
       .finally(() => !cancelled && setLoading(false))
     return () => { cancelled = true }
-  }, [simId])
+  }, [timeWindow])
 
   useEffect(() => {
-    if (!simId || !selectedId) return
+    if (!selectedId) return
     let cancelled = false
-    fetch(`/api/simulations/${encodeURIComponent(simId)}/investigation-cases/${encodeURIComponent(selectedId)}`)
-      .then((response) => {
-        if (!response.ok) throw new Error('Case details are unavailable')
-        return response.json()
-      })
+    getJSON(`/investigation-cases/${encodeURIComponent(selectedId)}`)
       .then((data) => !cancelled && setCaseData(data))
       .catch((err) => !cancelled && setError(err.message))
     return () => { cancelled = true }
-  }, [simId, selectedId])
+  }, [selectedId])
 
   const typologies = useMemo(() => [...new Set(summary.cases.map((c) => c.typology_label))].sort(), [summary])
   const visibleCases = summary.cases.filter((c) => typology === 'ALL' || c.typology_label === typology)
@@ -296,7 +284,7 @@ export default function MoneyTrailPage({ simId = '', focus = null }) {
           <span className="chip">Ordered by money at risk</span>
         </div>
         {error && <div className="mx-4 mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
-        {notFound && <div role="status" className="mx-4 mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">No money-trail case {notFound} in this simulation.</div>}
+        {notFound && <div role="status" className="mx-4 mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">No money-trail case {notFound} in this window.</div>}
         <div className="grid gap-3 p-4 md:grid-cols-3">
           <div className="metric-card"><div className="metric-header"><span>Cases</span></div><div className="metric-value">{summary.cases.length}</div></div>
           <div className="metric-card"><div className="metric-header"><span>Total money at risk</span></div><div className="metric-value">{money(summary.total_amount_at_risk)}</div></div>
@@ -314,7 +302,7 @@ export default function MoneyTrailPage({ simId = '', focus = null }) {
             </select>
           </div>
           {loading ? <div className="p-4 text-sm text-slate-500">Reconstructing cases…</div> : visibleCases.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500">{simId ? 'No cases found for this simulation.' : 'Select a simulation to view cases.'}</div>
+            <div className="p-8 text-center text-sm text-slate-500">{summary.cases.length ? 'No cases of this typology.' : 'No alert cases in this window yet. If the bank is not started, press Start on the Live page.'}</div>
           ) : (
             <div className="max-h-[720px] divide-y divide-slate-100 overflow-y-auto">
               {visibleCases.map((item) => (
@@ -352,7 +340,7 @@ export default function MoneyTrailPage({ simId = '', focus = null }) {
                 </div>
                 <a
                   className="secondary-btn"
-                  href={`/api/simulations/${encodeURIComponent(simId)}/investigation-cases/${encodeURIComponent(caseData.case_id)}/str`}
+                  href={`/api/investigation-cases/${encodeURIComponent(caseData.case_id)}/str`}
                   download
                 >
                   Download STR draft
@@ -406,7 +394,7 @@ export default function MoneyTrailPage({ simId = '', focus = null }) {
                   </ol>
                 </section>
 
-                <NarrativePanel simId={simId} caseId={caseData.case_id} />
+                <NarrativePanel caseId={caseData.case_id} />
 
                 <section className="grid gap-3 md:grid-cols-3">
                   <div className="rounded-lg border border-slate-200 p-3 text-sm">

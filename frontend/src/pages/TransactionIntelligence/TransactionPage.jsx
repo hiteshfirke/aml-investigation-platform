@@ -6,8 +6,9 @@ import TransactionTypesChart from './TransactionTypesChart'
 import TransactionChannelsChart from './TransactionChannelsChart'
 import TransactionTable from './TransactionTable'
 import TransactionDrawer from './TransactionDrawer'
+import { BANK_EMPTY, getJSON } from '../../api'
 
-export default function TransactionPage({ simId, focus = null }) {
+export default function TransactionPage({ timeWindow, focus = null }) {
   const [summary, setSummary] = useState(null)
   const [activity, setActivity] = useState(null)
   const [filterOptions, setFilterOptions] = useState(null)
@@ -32,29 +33,17 @@ export default function TransactionPage({ simId, focus = null }) {
   }, [focus])
 
   useEffect(() => {
-    const query = simId ? `?sim_id=${encodeURIComponent(simId)}` : ''
-    fetch(`/api/transactions/summary${query}`).then((r) => r.json()).then(setSummary).catch(() => {})
-    fetch(`/api/transactions/activity${query}`).then((r) => (r.ok ? r.json() : null)).then(setActivity).catch(() => setActivity(null))
-    fetch(`/api/transactions/filters${query}`).then((r) => (r.ok ? r.json() : null)).then(setFilterOptions).catch(() => setFilterOptions(null))
-    fetch(`/api/transactions/types${query}`).then((r) => r.json()).then(setTypes).catch(() => {})
-    fetch(`/api/transactions/channels${query}`).then((r) => r.json()).then(setChannels).catch(() => {})
-  }, [simId])
+    const load = (path, set) => getJSON(path, { window: timeWindow }).then(set).catch(() => set(null))
+    load('/transactions/summary', setSummary)
+    load('/transactions/activity', setActivity)
+    load('/transactions/filters', setFilterOptions)
+    load('/transactions/types', setTypes)
+    load('/transactions/channels', setChannels)
+  }, [timeWindow])
 
   useEffect(() => {
     const offset = page * pageSize
-    const params = new URLSearchParams({
-      limit: String(pageSize),
-      offset: String(offset),
-    })
-    if (simId) params.set('sim_id', simId)
-    Object.entries(appliedFilters).forEach(([key, value]) => {
-      if (value) params.set(key, value)
-    })
-    fetch(`/api/transactions/list?${params.toString()}`)
-      .then((r) => {
-        if (!r.ok) throw new Error(`Transaction request failed: ${r.status}`)
-        return r.json()
-      })
+    getJSON('/transactions/list', { window: timeWindow, limit: pageSize, offset, ...appliedFilters })
       .then((d) => {
         setTableData(d.rows || [])
         setTotalTransactions(d.total || 0)
@@ -65,7 +54,7 @@ export default function TransactionPage({ simId, focus = null }) {
         setTotalTransactions(0)
         setHasMore(false)
       })
-  }, [page, pageSize, appliedFilters, simId])
+  }, [page, pageSize, appliedFilters, timeWindow])
 
   const firstRow = totalTransactions === 0 ? 0 : page * pageSize + 1
   const lastRow = Math.min((page + 1) * pageSize, totalTransactions)
@@ -85,6 +74,7 @@ export default function TransactionPage({ simId, focus = null }) {
       </div>
 
       <div className="mt-24 space-y-4">
+        {summary && !summary.total && <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">{BANK_EMPTY}</div>}
         <TransactionKPIs summary={summary} />
 
         <div className="grid gap-6 xl:grid-cols-[1fr_0.6fr]">

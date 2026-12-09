@@ -17,7 +17,7 @@ export default function TransactionKPIs({ summary }) {
         <div className="kpi-value">{(Number(summary.international_ratio || 0) * 100).toFixed(1)}%</div>
       </div>
       <div className="kpi-card">
-        <div className="kpi-label">Injected suspicious</div>
+        <div className="kpi-label">Sent by alerted accounts</div>
         <div className="kpi-value">{(Number(summary.suspicious_ratio || 0) * 100).toFixed(2)}%</div>
       </div>
     </div>

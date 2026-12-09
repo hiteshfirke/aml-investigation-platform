@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react'
-
-const API_BASE = '/api'
+import { BANK_EMPTY, getJSON } from '../../api'
 
 const WATCHLIST = [
   { label: 'Money mule rings', typology: 'money_mule' },
@@ -9,48 +8,41 @@ const WATCHLIST = [
   { label: 'Shell company pass-through', typology: 'shell_company' },
 ]
 
-async function getJson(url) {
-  const res = await fetch(url)
-  if (!res.ok) throw new Error(`${url.split('?')[0]} returned ${res.status}`)
-  return res.json()
-}
-
-export default function OverviewPage({ simId = '' }) {
+export default function OverviewPage({ timeWindow }) {
   const [error, setError] = useState('')
   const [summary, setSummary] = useState(null)
   const [activity, setActivity] = useState(null)
   const [cases, setCases] = useState(null)
-  const [validation, setValidation] = useState(null)
+  const [realism, setRealism] = useState(null)
 
   useEffect(() => {
     setError('')
-    if (!simId) return
-    const query = `?sim_id=${encodeURIComponent(simId)}`
-    const load = (url, set) => getJson(url).then(set).catch((err) => { set(null); setError(err.message) })
-    load(`${API_BASE}/overview/summary${query}`, setSummary)
-    load(`${API_BASE}/transactions/activity${query}`, setActivity)
-    load(`${API_BASE}/simulations/${encodeURIComponent(simId)}/investigation-cases`, setCases)
-    load(`${API_BASE}/validation/summary${query}`, setValidation)
-  }, [simId])
+    const params = { window: timeWindow }
+    const load = (path, set) => getJSON(path, params).then(set).catch((err) => { set(null); setError(err.message) })
+    load('/overview/summary', setSummary)
+    load('/transactions/activity', setActivity)
+    load('/investigation-cases', setCases)
+    load('/live/realism', setRealism)
+  }, [timeWindow])
 
   const s = summary || {}
   const metrics = [
     { label: 'Customers', value: s.customers },
     { label: 'Accounts', value: s.accounts },
     { label: 'Transactions', value: s.transactions },
-    { label: 'Companies', value: s.companies },
+    { label: 'Alerts', value: s.scenarios },
     { label: 'Devices', value: s.devices },
-    { label: 'Injected suspicious', value: s.suspicious_transaction_pct != null ? `${s.suspicious_transaction_pct}%` : null },
+    { label: 'Sent by alerted accounts', value: s.suspicious_transaction_pct != null ? `${s.suspicious_transaction_pct}%` : null },
   ]
   const daily = activity?.daily || []
   const busiest = daily.reduce((max, d) => Math.max(max, d.count), 0) || 1
   const caseCount = (typology) => (cases ? cases.cases.filter((c) => c.typology === typology).length : null)
-  const failed = (validation?.total ?? 0) - (validation?.passed ?? 0)
+  const live = Boolean(s.transactions)
 
   return (
     <div className="space-y-6">
       {error && <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert">Data unavailable: {error}</div>}
-      {!simId && <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">No simulation selected. Use “Generate Transactions” to create one.</div>}
+      {summary && !live && <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">{BANK_EMPTY}</div>}
       <div className="grid gap-4 md:grid-cols-3 xl:grid-cols-6">
         {metrics.map((m) => (
           <div key={m.label} className="metric-card">
@@ -63,12 +55,12 @@ export default function OverviewPage({ simId = '' }) {
       <div className="grid gap-6 xl:grid-cols-[0.9fr_1.8fr]">
         <div className="panel">
           <div className="panel-header">
-            <h2>Simulation pipeline</h2>
-            <span className="chip">{validation ? (validation.checks_passed ? 'Validated' : `${failed} check(s) failing`) : '—'}</span>
+            <h2>Live pipeline</h2>
+            <span className="chip">{live ? 'Traffic in window' : 'No traffic'}</span>
           </div>
           <div className="flex flex-wrap gap-2 p-3">
-            {['Customers', 'Accounts', 'Companies', 'Transactions', 'Scenarios', 'Drift', 'Validation'].map((p) => (
-              <span key={p} className={summary ? 'success-pill' : 'chip'}>{summary ? '✓ ' : ''}{p}</span>
+            {[['Customers', s.customers], ['Accounts', s.accounts], ['Transactions', s.transactions], ['Alerts', s.scenarios], ['Cases', cases?.cases?.length]].map(([p, n]) => (
+              <span key={p} className={n ? 'success-pill' : 'chip'}>{n ? '✓ ' : ''}{p}</span>
             ))}
           </div>
         </div>
@@ -99,20 +91,21 @@ export default function OverviewPage({ simId = '' }) {
         </div>
 
         <div className="panel">
-          <div className="panel-header"><h2>Validation notes</h2><span className="chip">Operational checks</span></div>
+          <div className="panel-header"><h2>Realism notes</h2><span className="chip">Against reference profiles</span></div>
           <div className="note-list p-3">
-            {validation ? (
+            {realism?.overall != null ? (
               <>
                 <div className="note-row">
-                  <span className={`note-status ${validation.checks_passed ? 'ok' : ''}`}>{validation.checks_passed ? 'OK' : 'WARN'}</span>
-                  <span>{validation.passed} of {validation.total} validation checks passed.</span>
+                  <span className={`note-status ${realism.overall >= 70 ? 'ok' : ''}`}>{realism.overall}</span>
+                  <span>Overall realism score out of 100 for the window.</span>
                 </div>
-                <div className="note-row">
-                  <span className="note-status">{validation.validation_score}%</span>
-                  <span>Checks passed · {validation.data_quality.missing_values_pct}% required values missing · {validation.data_quality.duplicate_rows} duplicate keys</span>
-                </div>
+                {realism.note && <div className="note-row"><span>{realism.note}</span></div>}
               </>
-            ) : <div className="note-row"><span>Validation results unavailable.</span></div>}
+            ) : (
+              <div className="note-row">
+                <span>{realism?.note === 'profiles not built' ? 'Reference profiles are not built yet, so realism cannot be scored.' : 'No traffic in this window to score.'}</span>
+              </div>
+            )}
           </div>
         </div>
       </div>

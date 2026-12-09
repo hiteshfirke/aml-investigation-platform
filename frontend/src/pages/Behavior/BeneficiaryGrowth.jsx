@@ -17,7 +17,7 @@ export default function BeneficiaryGrowth({ data }) {
         ))}
       </div>
       {weeks.length > 0 && (
-        <p className="mt-2 text-xs text-slate-500">Payees used for the first time each week (week 1 includes payees set up before the simulation) · {weeks[weeks.length - 1].total_beneficiaries.toLocaleString()} payees used in total</p>
+        <p className="mt-2 text-xs text-slate-500">Payees used for the first time each week (week 1 includes payees set up before the window) · {weeks[weeks.length - 1].total_beneficiaries.toLocaleString()} payees used in total</p>
       )}
     </div>
   )

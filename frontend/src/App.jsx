@@ -8,10 +8,11 @@ import AgentIntelligencePage from './pages/Agents/AgentIntelligencePage'
 import CaseManagementPage from './pages/Cases/CaseManagementPage'
 import MoneyTrailPage from './pages/Investigation/MoneyTrailPage'
 import NotificationsMenu from './components/NotificationsMenu'
-
-const API_BASE = '/api'
+import LivePage from './pages/Live/LivePage'
+import { BANK_EMPTY, WINDOWS, getJSON, inr } from './api'
 
 const navItems = [
+  { id: 'live', label: 'Live Bank' },
   { id: 'overview', label: 'Overview' },
   { id: 'population', label: 'Population' },
   { id: 'transactions', label: 'Transaction Intelligence' },
@@ -22,8 +23,6 @@ const navItems = [
   { id: 'agents', label: 'Agent Intelligence' },
   { id: 'trail', label: 'Money Trail' },
   { id: 'cases', label: 'Case Management' },
-  { id: 'validation', label: 'Validation' },
-  { id: 'reports', label: 'Reports' },
 ]
 
 const pct = (value) => `${(value * 100).toFixed(1)}%`
@@ -42,19 +41,14 @@ const DRIFT_METRICS = [
 ]
 
 function App() {
-  const [active, setActive] = useState('overview')
+  const [active, setActive] = useState('live')
+  const [timeWindow, setTimeWindow] = useState('24h')
+  // Answer-key toggle: off on every load, never persisted.
+  const [reveal, setReveal] = useState(false)
   const [driftPeriods, setDriftPeriods] = useState([])
   const [scenarioData, setScenarioData] = useState({ scenarios: [], prevalence: [] })
   const [networkData, setNetworkData] = useState({ graph: null, metrics: null, structures: [] })
-  const [validationData, setValidationData] = useState({ summary: null, checklist: [] })
-  const [reportData, setReportData] = useState(null)
   const [loadError, setLoadError] = useState('')
-  const [simulations, setSimulations] = useState([])
-  const [selectedSimulation, setSelectedSimulation] = useState('')
-  const [runningAgents, setRunningAgents] = useState(false)
-  const [generatingSimulation, setGeneratingSimulation] = useState(false)
-  const [status, setStatus] = useState(null)
-  const [agentRefreshKey, setAgentRefreshKey] = useState(0)
   const [searchText, setSearchText] = useState('')
   // The page a header search opened, and what it searched for; cleared by normal navigation.
   const [focus, setFocus] = useState(null)
@@ -68,49 +62,39 @@ function App() {
     event.preventDefault()
     const query = searchText.trim()
     if (!query) return
-    // CASE_0004: a money-trail case; CASE_<12 hex>: an analyst case; anything else: an id or text in the transactions.
-    const page = /^CASE_\d+$/i.test(query) ? 'trail' : /^CASE_[0-9a-f]{12}$/i.test(query) ? 'cases' : 'transactions'
-    // Ids are written CASE_0004 and CASE_<lowercase hex>, whatever case was typed.
-    const normalized = page === 'transactions' ? query : `CASE_${query.slice(5).toLowerCase()}`
+    // ALT_<12 hex>: an alert (its money-trail case); CASE_<12 hex>: an analyst case; anything else: the transactions.
+    const id = /^(ALT|CASE)_([0-9a-f]{12})$/i.exec(query)
+    const page = !id ? 'transactions' : id[1].toUpperCase() === 'ALT' ? 'trail' : 'cases'
+    // Ids are written ALT_<lowercase hex> and CASE_<lowercase hex>, whatever case was typed.
+    const normalized = id ? `${id[1].toUpperCase()}_${id[2].toLowerCase()}` : query
     setFocus({ page, query: normalized, at: Date.now() })
     setActive(page)
   }
 
   useEffect(() => {
-    fetch(`${API_BASE}/simulations`)
-      .then((response) => response.json())
-      .then((data) => {
-        const available = data.simulations || []
-        setSimulations(available)
-        setSelectedSimulation(available[available.length - 1] || '')
-      })
-      .catch(() => setStatus({ ok: false, text: 'The API is not reachable. Start the backend on port 8000.' }))
-  }, [])
-
-  useEffect(() => {
     setLoadError('')
-    if (!selectedSimulation) return
-    const getJson = async (path) => {
-      const response = await fetch(`${API_BASE}${path}${path.includes('?') ? '&' : '?'}sim_id=${encodeURIComponent(selectedSimulation)}`)
-      if (!response.ok) throw new Error(`${path.split('?')[0]} returned ${response.status}`)
-      return response.json()
-    }
     const fail = (error) => setLoadError(error.message)
+    const params = { window: timeWindow }
 
-    getJson('/drift/periods').then((data) => setDriftPeriods(data.periods || [])).catch((error) => { setDriftPeriods([]); fail(error) })
-    Promise.all([getJson('/scenarios'), getJson('/scenarios/prevalence')])
-      .then(([summary, prevalence]) => setScenarioData({ scenarios: summary.scenarios || [], prevalence: prevalence.prevalence || [] }))
-      .catch((error) => { setScenarioData({ scenarios: [], prevalence: [] }); fail(error) })
-    Promise.all([getJson('/networks/graph'), getJson('/networks/metrics'), getJson('/networks/suspicious-structures')])
+    getJSON('/drift/periods', params).then((data) => setDriftPeriods(data.periods || [])).catch((error) => { setDriftPeriods([]); fail(error) })
+    // The graph is a 404 when the window has no transfers; that is an empty state, not an error.
+    Promise.all([getJSON('/networks/graph', params).catch(() => null), getJSON('/networks/metrics', params), getJSON('/networks/suspicious-structures', params)])
       .then(([graph, metrics, structures]) => setNetworkData({ graph, metrics, structures: structures.structures || [] }))
       .catch((error) => { setNetworkData({ graph: null, metrics: null, structures: [] }); fail(error) })
-    Promise.all([getJson('/validation/summary'), getJson('/validation/checklist')])
-      .then(([summary, checklist]) => setValidationData({ summary, checklist: checklist.checklist || [] }))
-      .catch((error) => { setValidationData({ summary: null, checklist: [] }); fail(error) })
-    getJson('/reports/simulation').then(setReportData).catch((error) => { setReportData(null); fail(error) })
-  }, [selectedSimulation])
+  }, [timeWindow])
 
-  const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
+  // Scenarios are the answer key: fetched only while the toggle is on.
+  useEffect(() => {
+    setScenarioData({ scenarios: [], prevalence: [] })
+    if (!reveal) return undefined
+    let current = true
+    const params = { window: timeWindow, reveal: 'true' }
+    Promise.all([getJSON('/scenarios', params), getJSON('/scenarios/prevalence', params)])
+      .then(([summary, prevalence]) => current && setScenarioData({ scenarios: summary.scenarios || [], prevalence: prevalence.prevalence || [] }))
+      .catch((error) => current && setLoadError(error.message))
+    return () => { current = false }
+  }, [timeWindow, reveal])
+
 
   const renderDrift = () => (
     <div className="panel">
@@ -128,7 +112,7 @@ function App() {
                   {driftPeriods.map((period) => (
                     <th key={period.id} className="p-2">
                       <div className="font-medium text-slate-700">{period.label}</div>
-                      <div className="text-xs font-normal">Days {period.start_day}–{period.end_day ?? 'end'}{period.profile ? ` · ${period.profile}` : ''}</div>
+                      <div className="text-xs font-normal">Bank day {period.start_day}</div>
                     </th>
                   ))}
                 </tr>
@@ -160,11 +144,11 @@ function App() {
               </tbody>
             </table>
           </div>
-        ) : <div className="text-slate-500">No drift periods for this simulation.</div>}
+        ) : <div className="text-slate-500">{BANK_EMPTY}</div>}
         <div className="rounded border border-slate-200 p-3 text-sm text-slate-600">
-          Each period applies its own profile (amount, channel mix, timing, velocity, device sharing). Percentages are the
-          change against the first period; changes of 20% or more are highlighted. A model trained on one period can miss
-          fraud in another, so these shifts are what the agents must stay robust to.
+          Each period is one bank day in the selected window. Percentages are the change against the first day; changes
+          of 20% or more are highlighted. Shifts in amounts, channels, timing or device sharing are what the agents must
+          stay robust to.
         </div>
       </div>
     </div>
@@ -174,17 +158,20 @@ function App() {
     <div className="panel">
       <div className="panel-header">
         <h2>Scenarios</h2>
-        <span className="chip">Injected by the simulator (answer key)</span>
+        <span className="chip">Planted by the live bank (answer key)</span>
       </div>
+      {!reveal ? (
+        <div className="p-4 text-sm text-slate-500">The answer key is hidden. Turn on “Show answer key” on the Live Bank page to see the planted schemes.</div>
+      ) : (<>
       <div className="grid gap-4 p-4 md:grid-cols-2">
         {scenarioData.scenarios.map((scenario) => (
           <div key={scenario.id} className="rounded border border-slate-200 bg-slate-50 p-3">
             <div className="font-medium">{scenario.type}</div>
-            <div className="text-xs text-slate-500">{scenario.id} • {scenario.difficulty}</div>
+            <div className="text-xs text-slate-500">{scenario.id} • {scenario.source || 'unknown source'}</div>
             <div className="mt-2 text-sm">Participants: {scenario.participants} • Transactions: {scenario.transactions}</div>
           </div>
         ))}
-        {!scenarioData.scenarios.length && <div className="text-sm text-slate-500">No scenarios in this simulation.</div>}
+        {!scenarioData.scenarios.length && <div className="text-sm text-slate-500">No schemes planted in this window.</div>}
       </div>
       <div className="px-4 pb-4">
         <div className="text-sm font-medium mb-2">Prevalence</div>
@@ -197,6 +184,7 @@ function App() {
           ))}
         </div>
       </div>
+      </>)}
     </div>
   )
 
@@ -214,10 +202,10 @@ function App() {
             <div className="text-xs text-slate-600">
               {graph?.center_account ? (
                 <>
-                  {graph.center_account} (largest holder in the top investigation case) <br />
+                  {graph.center_account} (highest-probability alert in the window) <br />
                   {graph.nodes.filter((n) => n.type === 'account').length - 1} counterparties • {graph.nodes.filter((n) => n.type === 'device').length} devices • {graph.edges.length} links
                 </>
-              ) : 'No focus account.'}
+              ) : BANK_EMPTY}
             </div>
           </div>
           <div className="rounded border border-slate-200 p-3">
@@ -249,113 +237,18 @@ function App() {
     )
   }
 
-  const renderValidation = () => {
-    const summary = validationData.summary
-    const quality = summary?.data_quality
-    return (
-      <div className="panel">
-        <div className="panel-header">
-          <h2>Validation</h2>
-          <span className="chip">{summary ? `${summary.passed}/${summary.total} checks passed` : '—'}</span>
-        </div>
-        <div className="p-4 space-y-4">
-          <div className="score-ring" style={{ background: `conic-gradient(#2563eb 0 ${summary?.validation_score ?? 0}%, #e2e8f0 0 100%)` }}>
-            <span>{summary ? `${summary.validation_score}%` : '—'}</span>
-          </div>
-          <div className="space-y-2">
-            {validationData.checklist.map((item) => (
-              <div key={item.name} className="flex justify-between gap-4 text-sm text-slate-600">
-                <span>{item.name}</span>
-                <span className={item.ok ? 'text-emerald-700' : 'text-amber-700'}>{item.ok ? 'OK' : 'WARN'} · {item.detail}</span>
-              </div>
-            ))}
-          </div>
-          {quality && (
-            <div className="text-sm text-slate-600">
-              {quality.tables ?? '—'} tables • {(quality.rows ?? 0).toLocaleString()} rows • Missing required values: {quality.missing_values_pct ?? '—'}% • Duplicate keys: {quality.duplicate_rows ?? '—'} • Invalid references: {quality.invalid_references ?? '—'}
-            </div>
-          )}
-        </div>
-      </div>
-    )
-  }
-
-  const renderReports = () => (
-    <div className="panel">
-      <div className="panel-header">
-        <h2>Reports</h2>
-        <span className="chip">Downloads for {reportData?.simulation_id || '—'}</span>
-      </div>
-      <div className="report-grid p-4">
-        {(reportData?.files || []).map((file) => (
-          <a key={file.name} className="report-card block hover:bg-slate-50" href={file.url} download>
-            <div>{file.label}</div>
-            <div className="mt-2 text-[10px] text-slate-500">{file.name}</div>
-          </a>
-        ))}
-        {!reportData?.files?.length && <div className="text-sm text-slate-500">No files available.</div>}
-      </div>
-    </div>
-  )
-
-  const runAgents = async () => {
-    if (!selectedSimulation || runningAgents) return
-    setRunningAgents(true)
-    setStatus(null)
-    try {
-      const response = await fetch(`${API_BASE}/simulations/${encodeURIComponent(selectedSimulation)}/agents/run`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: '{}',
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.detail || 'Agent execution failed')
-      setAgentRefreshKey((value) => value + 1)
-      setActive('agents')
-      setStatus({ ok: true, text: `Agents completed: ${data.count ?? 0} findings for ${selectedSimulation}` })
-    } catch (error) {
-      setStatus({ ok: false, text: `Agent execution failed: ${error.message}` })
-    } finally {
-      setRunningAgents(false)
-    }
-  }
-
-  const generateSimulation = async () => {
-      if (generatingSimulation || runningAgents) return
-      setGeneratingSimulation(true)
-      setStatus(null)
-      try {
-        const response = await fetch(`${API_BASE}/simulations/generate`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
-        const data = await response.json()
-        if (!response.ok) throw new Error(data.detail || 'Simulation generation failed')
-        const simulationsResponse = await fetch(`${API_BASE}/simulations`)
-        const simulationsData = await simulationsResponse.json()
-        const available = simulationsData.simulations || []
-        setSimulations(available)
-        setSelectedSimulation(data.simulation_id)
-        setStatus(data.warning
-          ? { ok: false, text: `Generated ${data.simulation_id}. Files are ready; database export was skipped: ${data.warning}` }
-          : { ok: true, text: `New transactions generated: ${data.simulation_id}` })
-      } catch (error) {
-        setStatus({ ok: false, text: `Transaction generation failed: ${error.message}` })
-      } finally {
-        setGeneratingSimulation(false)
-      }
-  }
-
   const pages = {
-    overview: <OverviewPage simId={selectedSimulation} />,
-    population: <PopulationPage simId={selectedSimulation} />,
-    transactions: <TransactionPage simId={selectedSimulation} focus={focus?.page === 'transactions' ? focus : null} />,
-    behavior: <BehaviorPage simId={selectedSimulation} />,
+    live: <LivePage timeWindow={timeWindow} reveal={reveal} onRevealChange={setReveal} />,
+    overview: <OverviewPage timeWindow={timeWindow} />,
+    population: <PopulationPage timeWindow={timeWindow} />,
+    transactions: <TransactionPage timeWindow={timeWindow} focus={focus?.page === 'transactions' ? focus : null} />,
+    behavior: <BehaviorPage timeWindow={timeWindow} />,
     drift: renderDrift(),
     scenarios: renderScenarios(),
     networks: renderNetworks(),
-    agents: <AgentIntelligencePage refreshKey={agentRefreshKey} simId={selectedSimulation} />,
-    trail: <MoneyTrailPage simId={selectedSimulation} focus={focus?.page === 'trail' ? focus : null} />,
-    cases: <CaseManagementPage simId={selectedSimulation} focus={focus?.page === 'cases' ? focus : null} />,
-    validation: renderValidation(),
-    reports: renderReports(),
+    agents: <AgentIntelligencePage timeWindow={timeWindow} />,
+    trail: <MoneyTrailPage timeWindow={timeWindow} focus={focus?.page === 'trail' ? focus : null} />,
+    cases: <CaseManagementPage timeWindow={timeWindow} focus={focus?.page === 'cases' ? focus : null} />,
   }
 
   return (
@@ -390,44 +283,21 @@ function App() {
               type="search"
               value={searchText}
               onChange={(event) => setSearchText(event.target.value)}
-              placeholder="Account, transaction, case, company, device or IP id, then Enter"
-              disabled={!selectedSimulation}
+              placeholder="Account, transaction, alert (ALT_…), case, company, device or IP id, then Enter"
             />
           </form>
 
           <div className="header-actions">
             <label className="header-pill">
-              Simulation:{' '}
-              <select
-                value={selectedSimulation}
-                onChange={(event) => setSelectedSimulation(event.target.value)}
-                disabled={!simulations.length}
-                aria-label="Select simulation"
-              >
-                {!simulations.length && <option value="">No simulations</option>}
-                {simulations.map((simulation) => (
-                  <option key={simulation} value={simulation}>{simulation}</option>
-                ))}
+              Window:{' '}
+              <select value={timeWindow} onChange={(event) => setTimeWindow(event.target.value)} aria-label="Time window">
+                {WINDOWS.map((value) => <option key={value} value={value}>{value === 'all' ? 'All' : `Last ${value}`}</option>)}
               </select>
             </label>
-            <span className={`header-pill ${generatingSimulation || runningAgents ? '' : 'success'}`}>
-              Status: {generatingSimulation ? 'Generating…' : runningAgents ? 'Running agents…' : 'Ready'}
-            </span>
-            <button type="button" className="secondary-btn" onClick={generateSimulation} disabled={generatingSimulation || runningAgents}>
-              {generatingSimulation ? 'Generating…' : 'Generate Transactions'}
-            </button>
-            <button type="button" className="secondary-btn" onClick={runAgents} disabled={!selectedSimulation || runningAgents || generatingSimulation}>
-              {runningAgents ? 'Running agents…' : 'Run Agents'}
-            </button>
-            <NotificationsMenu simId={selectedSimulation} refreshKey={agentRefreshKey} onNavigate={navigate} />
+            <NotificationsMenu timeWindow={timeWindow} onNavigate={navigate} />
           </div>
         </header>
-        {status && (
-          <div role="status" className={`mx-6 mt-4 rounded-lg border p-3 text-sm ${status.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'}`}>
-            {status.text}
-          </div>
-        )}
-        {loadError && ['drift', 'scenarios', 'networks', 'validation', 'reports'].includes(active) && (
+        {loadError && ['drift', 'scenarios', 'networks'].includes(active) && (
           <div role="alert" className="mx-6 mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">Data unavailable: {loadError}</div>
         )}
 
