@@ -6,7 +6,6 @@ from sqlalchemy import text
 from live import db
 from live.warmup import prepare_db, warmup_uri
 
-pytestmark = pytest.mark.skipif(not os.getenv("AML_TEST_POSTGRES_URI"), reason="AML_TEST_POSTGRES_URI not set")
 
 
 def test_warmup_refuses_aml_sim_and_missing_uri(monkeypatch):
@@ -17,6 +16,19 @@ def test_warmup_refuses_aml_sim_and_missing_uri(monkeypatch):
         warmup_uri("postgresql+psycopg://u:p@localhost:5432/aml_sim")
 
 
+@pytest.mark.parametrize("db", ["aml_live", "aml_sim", "aml_live_test", "warmup", "aml_warmup_old"])
+def test_warmup_refuses_any_database_not_named_warmup(db):
+    with pytest.raises(SystemExit, match="_warmup"):
+        warmup_uri(f"postgresql+psycopg://u:p@localhost:5432/{db}")
+
+
+@pytest.mark.parametrize("db", ["aml_warmup", "scratch_warmup"])
+def test_warmup_accepts_warmup_databases(db):
+    uri = f"postgresql+psycopg://u:p@localhost:5432/{db}"
+    assert warmup_uri(uri) == uri
+
+
+@pytest.mark.skipif(not os.getenv("AML_TEST_POSTGRES_URI"), reason="AML_TEST_POSTGRES_URI not set")
 def test_prepare_db_refuses_non_empty_unless_fresh(engine):
     db.migrate(engine)
     db.ensure_partitions(engine, __import__("datetime").date(2026, 1, 1), 1)

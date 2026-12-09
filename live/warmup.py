@@ -56,8 +56,9 @@ def warmup_uri(arg: str | None) -> str:
     uri = arg or os.getenv("AML_WARMUP_POSTGRES_URI")
     if not uri:
         raise SystemExit("set AML_WARMUP_POSTGRES_URI or pass --db (a dedicated warm-up database)")
-    if make_url(uri).database == "aml_sim":
-        raise SystemExit("refusing to warm up in aml_sim")
+    name = make_url(uri).database or ""
+    if not name.endswith("_warmup"):  # allow-list: --fresh drops live/labels, so never aml_live, aml_sim, ...
+        raise SystemExit(f"refusing to warm up in database {name!r}: use aml_warmup or another *_warmup database")
     return uri
 
 
