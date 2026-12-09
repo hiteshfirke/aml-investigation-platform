@@ -2,6 +2,9 @@ const API_BASE = '/api'
 
 export const WINDOWS = ['1h', '24h', '7d', 'all']
 export const BANK_EMPTY = 'No data yet. Bank not started — press Start on the Live page.'
+export const WINDOW_EMPTY = 'No data in this window yet.'
+// Empty-state text: "Bank not started" only while the bank is stopped; a running bank just has nothing here yet.
+export const emptyText = (bankRunning) => (bankRunning ? WINDOW_EMPTY : BANK_EMPTY)
 
 export const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 
@@ -10,7 +13,9 @@ async function request(path, init) {
   const data = await response.json().catch(() => null)
   if (!response.ok) {
     const detail = data?.detail
-    throw new Error(typeof detail === 'string' ? detail : `${path.split('?')[0]} returned ${response.status}`)
+    const error = new Error(typeof detail === 'string' ? detail : `${path.split('?')[0]} returned ${response.status}`)
+    error.status = response.status
+    throw error
   }
   return data
 }

@@ -3,9 +3,9 @@ import HourlyHeatmap from './HourlyHeatmap'
 import DeviceDistribution from './DeviceDistribution'
 import BeneficiaryGrowth from './BeneficiaryGrowth'
 import CustomerComparison from './CustomerComparison'
-import { BANK_EMPTY, getJSON } from '../../api'
+import { getJSON } from '../../api'
 
-export default function BehaviorPage({ timeWindow }) {
+export default function BehaviorPage({ timeWindow, empty: emptyMessage }) {
   const [error, setError] = useState('')
   const [hourly, setHourly] = useState(null)
   const [devices, setDevices] = useState(null)
@@ -27,7 +27,7 @@ export default function BehaviorPage({ timeWindow }) {
   return (
     <div className="space-y-6">
       {error && <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert">Data unavailable: {error}</div>}
-      {empty && <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">{BANK_EMPTY}</div>}
+      {empty && <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">{emptyMessage}</div>}
       <div className="panel">
         <div className="panel-header"><h2>Behavior Analytics</h2><span className="chip">Time-of-day, devices, beneficiaries</span></div>
       </div>

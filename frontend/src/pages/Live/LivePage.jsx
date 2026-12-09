@@ -51,7 +51,7 @@ export default function LivePage({ timeWindow, reveal, onRevealChange }) {
       <ControlPanel control={control} onChange={update} />
 
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
-        <LiveFeed tick={tick} />
+        <LiveFeed tick={tick} running={Boolean(control?.running)} />
         <AlertStream alerts={alerts} />
       </div>
 

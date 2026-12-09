@@ -9,7 +9,7 @@ import CaseManagementPage from './pages/Cases/CaseManagementPage'
 import MoneyTrailPage from './pages/Investigation/MoneyTrailPage'
 import NotificationsMenu from './components/NotificationsMenu'
 import LivePage from './pages/Live/LivePage'
-import { BANK_EMPTY, WINDOWS, getJSON, inr } from './api'
+import { WINDOWS, emptyText, getJSON, inr } from './api'
 
 const navItems = [
   { id: 'live', label: 'Live Bank' },
@@ -49,6 +49,7 @@ function App() {
   const [scenarioData, setScenarioData] = useState({ scenarios: [], prevalence: [] })
   const [networkData, setNetworkData] = useState({ graph: null, metrics: null, structures: [] })
   const [loadError, setLoadError] = useState('')
+  const [bankRunning, setBankRunning] = useState(false)
   const [searchText, setSearchText] = useState('')
   // The page a header search opened, and what it searched for; cleared by normal navigation.
   const [focus, setFocus] = useState(null)
@@ -71,14 +72,23 @@ function App() {
     setActive(page)
   }
 
+  // Whether the bank is running decides the empty-state wording; rechecked on navigation and window change.
+  useEffect(() => {
+    getJSON('/live/control').then((control) => setBankRunning(Boolean(control?.running))).catch(() => setBankRunning(false))
+  }, [active, timeWindow])
+
   useEffect(() => {
     setLoadError('')
     const fail = (error) => setLoadError(error.message)
     const params = { window: timeWindow }
 
     getJSON('/drift/periods', params).then((data) => setDriftPeriods(data.periods || [])).catch((error) => { setDriftPeriods([]); fail(error) })
-    // The graph is a 404 when the window has no transfers; that is an empty state, not an error.
-    Promise.all([getJSON('/networks/graph', params).catch(() => null), getJSON('/networks/metrics', params), getJSON('/networks/suspicious-structures', params)])
+    // The graph is a 404 when the window has no transfers; that is an empty state. Any other failure is shown.
+    const graph = getJSON('/networks/graph', params).catch((error) => {
+      if (error.status !== 404) fail(error)
+      return null
+    })
+    Promise.all([graph, getJSON('/networks/metrics', params), getJSON('/networks/suspicious-structures', params)])
       .then(([graph, metrics, structures]) => setNetworkData({ graph, metrics, structures: structures.structures || [] }))
       .catch((error) => { setNetworkData({ graph: null, metrics: null, structures: [] }); fail(error) })
   }, [timeWindow])
@@ -103,7 +113,8 @@ function App() {
         <span className="chip">{driftPeriods.length} periods</span>
       </div>
       <div className="p-4 space-y-4">
-        {driftPeriods.length ? (
+        {/* The backend returns a zero row for every day, so an all-zero table is the empty state. */}
+        {driftPeriods.some((period) => period.transactions) ? (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -144,7 +155,7 @@ function App() {
               </tbody>
             </table>
           </div>
-        ) : <div className="text-slate-500">{BANK_EMPTY}</div>}
+        ) : <div className="text-slate-500">{emptyText(bankRunning)}</div>}
         <div className="rounded border border-slate-200 p-3 text-sm text-slate-600">
           Each period is one bank day in the selected window. Percentages are the change against the first day; changes
           of 20% or more are highlighted. Shifts in amounts, channels, timing or device sharing are what the agents must
@@ -205,7 +216,7 @@ function App() {
                   {graph.center_account} (highest-probability alert in the window) <br />
                   {graph.nodes.filter((n) => n.type === 'account').length - 1} counterparties • {graph.nodes.filter((n) => n.type === 'device').length} devices • {graph.edges.length} links
                 </>
-              ) : BANK_EMPTY}
+              ) : bankRunning ? 'No alerts in this window yet.' : emptyText(false)}
             </div>
           </div>
           <div className="rounded border border-slate-200 p-3">
@@ -239,14 +250,14 @@ function App() {
 
   const pages = {
     live: <LivePage timeWindow={timeWindow} reveal={reveal} onRevealChange={setReveal} />,
-    overview: <OverviewPage timeWindow={timeWindow} />,
-    population: <PopulationPage timeWindow={timeWindow} />,
-    transactions: <TransactionPage timeWindow={timeWindow} focus={focus?.page === 'transactions' ? focus : null} />,
-    behavior: <BehaviorPage timeWindow={timeWindow} />,
+    overview: <OverviewPage timeWindow={timeWindow} empty={emptyText(bankRunning)} />,
+    population: <PopulationPage timeWindow={timeWindow} empty={emptyText(bankRunning)} />,
+    transactions: <TransactionPage timeWindow={timeWindow} empty={emptyText(bankRunning)} focus={focus?.page === 'transactions' ? focus : null} />,
+    behavior: <BehaviorPage timeWindow={timeWindow} empty={emptyText(bankRunning)} />,
     drift: renderDrift(),
     scenarios: renderScenarios(),
     networks: renderNetworks(),
-    agents: <AgentIntelligencePage timeWindow={timeWindow} />,
+    agents: <AgentIntelligencePage timeWindow={timeWindow} empty={emptyText(bankRunning)} />,
     trail: <MoneyTrailPage timeWindow={timeWindow} focus={focus?.page === 'trail' ? focus : null} />,
     cases: <CaseManagementPage timeWindow={timeWindow} focus={focus?.page === 'cases' ? focus : null} />,
   }

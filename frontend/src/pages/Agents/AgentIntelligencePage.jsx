@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { BANK_EMPTY, getJSON, sendJSON } from '../../api'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { getJSON, sendJSON } from '../../api'
 
 const AGENTS = [
   { id: 'transaction', label: 'Transaction Agent', tone: 'blue', description: 'Scores every transfer with a trained XGBoost model and explains which signals drove it (rules if no model is trained).' },
@@ -30,7 +30,7 @@ function formatRationale(value) {
   return formatItem(value)
 }
 
-export default function AgentIntelligencePage({ timeWindow }) {
+export default function AgentIntelligencePage({ timeWindow, empty }) {
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -40,6 +40,9 @@ export default function AgentIntelligencePage({ timeWindow }) {
   const [investigationLoading, setInvestigationLoading] = useState(false)
   const [caseRecord, setCaseRecord] = useState(null)
   const [openAlert, setOpenAlert] = useState(null)
+  // True until the alert and case of the selected entity are known; Create case waits for it.
+  const [caseLookup, setCaseLookup] = useState(false)
+  const selection = useRef(0)
   const [caseSaving, setCaseSaving] = useState(false)
   const [caseMessage, setCaseMessage] = useState('')
 
@@ -80,26 +83,42 @@ export default function AgentIntelligencePage({ timeWindow }) {
     .slice(0, 8)
 
   // Cases are opened from alerts: the finding's account must have an open alert.
+  // Replies for an entity that is no longer selected are dropped (the token moved on).
   const openInvestigation = async (result) => {
+    const token = ++selection.current
+    const current = () => token === selection.current
+    setInvestigation(null)
+    setOpenAlert(null)
+    setCaseRecord(null)
+    setCaseMessage('')
+    setCaseLookup(true)
     setInvestigationLoading(true)
     setError('')
     try {
-      setInvestigation(await getJSON(`/agents/investigations/${encodeURIComponent(result.result_id)}`, { window: timeWindow }))
-      setCaseMessage('')
+      const detail = await getJSON(`/agents/investigations/${encodeURIComponent(result.result_id)}`, { window: timeWindow })
+      if (!current()) return
+      setInvestigation(detail)
+      setInvestigationLoading(false)
       const alerts = await getJSON('/live/alerts', { limit: 500 })
       const found = (alerts || []).find((item) => item.account_id === result.entity_id) || null
-      setOpenAlert(found)
       const { cases = [] } = found?.case_id ? await getJSON('/cases', { window: timeWindow }) : {}
+      if (!current()) return
+      setOpenAlert(found)
       setCaseRecord(cases.find((item) => item.alert_id === found.alert_id) || null)
+      setCaseLookup(false)
     } catch (err) {
-      setError(err.message)
+      if (current()) {
+        setError(err.message)
+        setCaseMessage(`Alert lookup failed: ${err.message}`)
+        setCaseLookup(false)
+      }
     } finally {
-      setInvestigationLoading(false)
+      if (current()) setInvestigationLoading(false)
     }
   }
 
   const saveCase = async (changes = {}) => {
-    if (!investigation?.finding || !openAlert) return
+    if (!investigation?.finding || !openAlert || caseLookup) return
     setCaseSaving(true)
     setCaseMessage('')
     try {
@@ -183,7 +202,7 @@ export default function AgentIntelligencePage({ timeWindow }) {
             </table>
           </div>
         ) : (
-          <div className="p-4 text-sm text-slate-500">{BANK_EMPTY}</div>
+          <div className="p-4 text-sm text-slate-500">{empty}</div>
         )}
       </div>
 
@@ -198,7 +217,11 @@ export default function AgentIntelligencePage({ timeWindow }) {
                 </p>
               )}
             </div>
-            <button type="button" className="secondary-btn" onClick={() => setInvestigation(null)}>Close</button>
+            <button type="button" className="secondary-btn" onClick={() => {
+              selection.current += 1  // drop replies still in flight
+              setInvestigation(null)
+              setInvestigationLoading(false)
+            }}>Close</button>
           </div>
           {investigationLoading ? (
             <div className="p-4 text-sm text-slate-500">Loading evidence…</div>
@@ -251,7 +274,7 @@ export default function AgentIntelligencePage({ timeWindow }) {
                     <div>
                       <h3 className="font-semibold text-slate-800">Investigation case</h3>
                       <p className="mt-1 text-sm text-slate-600">
-                        {caseRecord ? `${caseRecord.case_id} · ${caseRecord.status}` : openAlert ? `No case yet for alert ${openAlert.alert_id}` : 'No open alert for this entity, so no case can be opened'}
+                        {caseLookup ? 'Looking up the alert for this entity…' : caseRecord ? `${caseRecord.case_id} · ${caseRecord.status}` : openAlert ? `No case yet for alert ${openAlert.alert_id}` : 'No open alert for this entity, so no case can be opened'}
                       </p>
                     </div>
                     {!caseRecord ? openAlert && (

@@ -4,9 +4,9 @@ import IncomeHistogram from './IncomeHistogram'
 import AgeDistribution from './AgeDistribution'
 import GeographyMap from './GeographyMap'
 import AccountDistribution from './AccountDistribution'
-import { BANK_EMPTY, getJSON } from '../../api'
+import { getJSON } from '../../api'
 
-export default function PopulationPage({ timeWindow }){
+export default function PopulationPage({ timeWindow, empty }){
   const [error, setError] = useState('')
   const [types, setTypes] = useState(null)
   const [income, setIncome] = useState(null)
@@ -28,7 +28,7 @@ export default function PopulationPage({ timeWindow }){
   return (
     <div className="space-y-6">
       {error && <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert">Data unavailable: {error}</div>}
-      {types && !types.total && <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">{BANK_EMPTY}</div>}
+      {types && !types.total && <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">{empty}</div>}
       <div className="panel">
         <div className="panel-header"><h2>Population</h2><span className="chip">Whole bank</span></div>
       </div>

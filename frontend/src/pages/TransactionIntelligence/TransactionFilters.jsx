@@ -10,11 +10,6 @@ export default function TransactionFilters({ filters, options, onChange, onApply
         value={filters.search}
         onChange={(event) => onChange({ search: event.target.value })}
       />
-      <select className="input" value={filters.date_range} onChange={(event) => onChange({ date_range: event.target.value })} aria-label="Date range">
-        <option value="">Date Range</option>
-        <option value="7">Last 7 days</option>
-        <option value="30">Last 30 days</option>
-      </select>
       <select className="input" value={filters.country} onChange={(event) => onChange({ country: event.target.value })} aria-label="Country">
         <option value="">Country</option>
         {(options?.countries || []).map((country) => <option key={country} value={country}>{country}</option>)}

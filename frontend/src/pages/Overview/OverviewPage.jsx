@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { BANK_EMPTY, getJSON } from '../../api'
+import { getJSON } from '../../api'
 
 const WATCHLIST = [
   { label: 'Money mule rings', typology: 'money_mule' },
@@ -8,7 +8,7 @@ const WATCHLIST = [
   { label: 'Shell company pass-through', typology: 'shell_company' },
 ]
 
-export default function OverviewPage({ timeWindow }) {
+export default function OverviewPage({ timeWindow, empty }) {
   const [error, setError] = useState('')
   const [summary, setSummary] = useState(null)
   const [activity, setActivity] = useState(null)
@@ -42,7 +42,7 @@ export default function OverviewPage({ timeWindow }) {
   return (
     <div className="space-y-6">
       {error && <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert">Data unavailable: {error}</div>}
-      {summary && !live && <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">{BANK_EMPTY}</div>}
+      {summary && !live && <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">{empty}</div>}
       <div className="grid gap-4 md:grid-cols-3 xl:grid-cols-6">
         {metrics.map((m) => (
           <div key={m.label} className="metric-card">

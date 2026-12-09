@@ -360,3 +360,22 @@ def test_catch_up_processes_backlog_in_chunks(live_db, monkeypatch):
     stats = _catch_up(live_db, 120_000, 50_000, monkeypatch)
     assert [s.new_rows for s in stats] == [50_000, 50_000, 20_000]
     assert stats[-1].lag_seq == 0
+
+
+@needs_db
+def test_cycle_records_lag_seconds_in_bank_time(live_db, monkeypatch):
+    monkeypatch.setattr(worker, "run_cycle_agents", lambda *a, **k: [])
+    write_batch(live_db, Batch(transactions=[tx(f"L{i}", "A", "B", minutes=i) for i in range(10)]))
+    w = Worker(_cfg(), live_db, None, NameIndex(), batch_limit=4)
+
+    def lag_seconds():
+        with live_db.connect() as c:
+            return c.execute(text("SELECT lag_seconds FROM live.worker_state")).scalar()
+
+    w.cycle()  # processed minutes 0-3, newest waiting is minute 9
+    assert lag_seconds() == 6 * 60
+    w.cycle()
+    w.cycle()  # caught up
+    assert lag_seconds() == 0
+    w.cycle()  # empty cycle
+    assert lag_seconds() == 0

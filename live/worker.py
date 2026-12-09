@@ -225,7 +225,8 @@ class Worker:
             last_seq = conn.execute(text("SELECT last_seq FROM live.worker_state WHERE id = 1")).scalar()
             new = fetch_new(conn, last_seq, self.batch_limit)
             if not new:
-                conn.execute(text("UPDATE live.worker_state SET last_cycle_at = now(), lag_seq = 0 WHERE id = 1"))
+                conn.execute(text("UPDATE live.worker_state SET last_cycle_at = now(), lag_seq = 0, lag_seconds = 0 "
+                                  "WHERE id = 1"))
                 return CycleStats(0, 0, 0, time.perf_counter() - start, 0)
             touched = sorted({a for r in new for a in (r["sender_account_id"], r["receiver_account_id"]) if a})
             bank_time = (conn.execute(text("SELECT bank_time FROM live.bank_control WHERE id = 1")).scalar()
@@ -241,8 +242,13 @@ class Worker:
             opened = upsert_alerts(conn, results, bank_time)
             seq = max(r["ingest_seq"] for r in new)
             lag = conn.execute(text("SELECT coalesce(max(ingest_seq), 0) FROM live.transactions")).scalar() - seq
-            conn.execute(text("UPDATE live.worker_state SET last_seq = :s, last_cycle_at = now(), lag_seq = :l "
-                              "WHERE id = 1"), {"s": seq, "l": lag})
+            # lag_seconds is in bank seconds: the newest bank timestamp still waiting minus the newest one processed
+            # (rows carry only bank time, no wall-clock ingest time). 0 when caught up.
+            waiting = conn.execute(text("SELECT max(timestamp) FROM live.transactions WHERE ingest_seq > :s"),
+                                   {"s": seq}).scalar() if lag else None
+            lag_s = max(0.0, (waiting - max(r["timestamp"] for r in new)).total_seconds()) if waiting else 0.0
+            conn.execute(text("UPDATE live.worker_state SET last_seq = :s, last_cycle_at = now(), lag_seq = :l, "
+                              "lag_seconds = :ls WHERE id = 1"), {"s": seq, "l": lag, "ls": lag_s})
         self.last_timings = timings
         return CycleStats(len(new), len(touched), opened, time.perf_counter() - start, lag)
 

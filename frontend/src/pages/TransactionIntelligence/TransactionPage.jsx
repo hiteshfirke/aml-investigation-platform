@@ -6,9 +6,9 @@ import TransactionTypesChart from './TransactionTypesChart'
 import TransactionChannelsChart from './TransactionChannelsChart'
 import TransactionTable from './TransactionTable'
 import TransactionDrawer from './TransactionDrawer'
-import { BANK_EMPTY, getJSON } from '../../api'
+import { getJSON } from '../../api'
 
-export default function TransactionPage({ timeWindow, focus = null }) {
+export default function TransactionPage({ timeWindow, empty, focus = null }) {
   const [summary, setSummary] = useState(null)
   const [activity, setActivity] = useState(null)
   const [filterOptions, setFilterOptions] = useState(null)
@@ -19,14 +19,14 @@ export default function TransactionPage({ timeWindow, focus = null }) {
   const [pageSize, setPageSize] = useState(100)
   const [totalTransactions, setTotalTransactions] = useState(0)
   const [hasMore, setHasMore] = useState(false)
-  const [filters, setFilters] = useState({ search: '', date_range: '', country: '', transaction_type: '' })
+  const [filters, setFilters] = useState({ search: '', country: '', transaction_type: '' })
   const [appliedFilters, setAppliedFilters] = useState(filters)
   const [drawerTx, setDrawerTx] = useState(null)
 
   // A header search opens this page filtered to what was searched.
   useEffect(() => {
     if (!focus) return
-    const searched = { search: focus.query, date_range: '', country: '', transaction_type: '' }
+    const searched = { search: focus.query, country: '', transaction_type: '' }
     setFilters(searched)
     setAppliedFilters(searched)
     setPage(0)
@@ -74,7 +74,7 @@ export default function TransactionPage({ timeWindow, focus = null }) {
       </div>
 
       <div className="mt-24 space-y-4">
-        {summary && !summary.total && <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">{BANK_EMPTY}</div>}
+        {summary && !summary.total && <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">{empty}</div>}
         <TransactionKPIs summary={summary} />
 
         <div className="grid gap-6 xl:grid-cols-[1fr_0.6fr]">

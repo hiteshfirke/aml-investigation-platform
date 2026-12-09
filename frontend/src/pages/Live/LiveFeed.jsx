@@ -1,6 +1,6 @@
-import { BANK_EMPTY, inr } from '../../api'
+import { emptyText, inr } from '../../api'
 
-export default function LiveFeed({ tick }) {
+export default function LiveFeed({ tick, running }) {
   const rows = tick?.recent || []
   return (
     <div className="panel">
@@ -27,7 +27,7 @@ export default function LiveFeed({ tick }) {
             </tbody>
           </table>
         </div>
-      ) : <div className="text-sm text-slate-500">{BANK_EMPTY}</div>}
+      ) : <div className="text-sm text-slate-500">{running ? 'Waiting for transactions…' : emptyText(false)}</div>}
     </div>
   )
 }
