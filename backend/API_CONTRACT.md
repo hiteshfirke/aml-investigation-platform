@@ -6,14 +6,17 @@ generate button, no `sim_id`, no per-simulation files.
 
 ## Conventions
 - JSON responses (`Content-Type: application/json`) unless noted; timestamps are ISO 8601 bank time; amounts in INR.
-- **Window:** every read route accepts `window=1h|24h|7d|all` (default `24h`), measured back from the bank clock
-  (`live.bank_control.bank_time`). Any other value is a `422`. Population routes describe the whole bank and ignore it.
+- **Window:** every list/aggregate read route accepts `window=1h|24h|7d|all` (default `24h`), measured back from the
+  bank clock (`live.bank_control.bank_time`). Any other value is a `422`. Population routes describe the whole bank and
+  ignore it. Routes keyed by an id (case detail, narrative, STR draft) take no window: a case is always built over the
+  alert's own window (`window_bank_hours`, 72 bank hours back from the alert's `last_seen_bank`).
 - **Bounded:** aggregation happens in SQL; no response carries more than 5,000 rows.
 - **Empty bank:** on a freshly migrated, empty schema every read route returns `200` with empty lists / zeros.
 - **Answer key:** only `/api/scenarios*`, `/api/live/schemes*` (both require `reveal=true`, else `403`) and
   `/api/live/scorecard` read `labels.*`. Every other route reads `live.*` only.
 - **State-changing routes** (`POST`, `PUT`, `PATCH`) require `Content-Type: application/json` (`415` otherwise).
-- Ids in paths are `[A-Za-z0-9_.-]{1,64}` (`422` otherwise).
+- Ids in paths are `[A-Za-z0-9_.-]{1,64}` (`422` otherwise), except agent finding ids
+  (`<agent_name>:<entity_id>`), which are matched as bound parameters and give `404` when malformed or unknown.
 - Response shapes keep the top-level keys of the former simulation routes so existing pages keep working.
 
 ---
@@ -41,9 +44,10 @@ suspicious_transaction_pct, international_transaction_pct, night_transaction_pct
 amount_95th_percentile, avg_transactions_per_account_per_day, avg_devices_per_account,
 avg_beneficiaries_per_account, avg_accounts_per_customer, valid_transaction_timestamps_pct, valid_login_timestamps_pct}`
 
-Entity counts are the whole bank; traffic figures cover the window. `scenarios` is the number of alerts raised in
-the window and `suspicious_transaction_pct` the share of window transactions sent by alerted accounts (the agents'
-view, never the answer key).
+`customers`, `accounts`, `companies`, `devices` and `beneficiaries` count the whole bank; `merchants` and `ips` are
+the distinct merchant and IP ids seen in the window's transactions; every traffic figure covers the window.
+`scenarios` is the number of alerts seen in the window, and `suspicious_transaction_pct` is the share of window
+transactions sent by an account that has an alert (raised at any time). Both are the agents' view, never the answer key.
 
 ## Population (not windowed)
 
@@ -59,7 +63,7 @@ view, never the answer key).
 
 | Path | Response |
 |---|---|
-| `GET /api/transactions/summary` | `{total, total_transactions, average_amount, average, international, international_ratio, suspicious, suspicious_ratio}` |
+| `GET /api/transactions/summary` | `{total, total_transactions, average_amount, average, international, international_ratio, suspicious, suspicious_ratio}`; `suspicious` = share sent by accounts with an alert (any time) |
 | `GET /api/transactions/activity` | `{daily: [{day, count}]}` per bank day |
 | `GET /api/transactions/types` | `{types: [{type, count}]}` (top 10) |
 | `GET /api/transactions/channels` | `{channels: [{channel, count}]}` (top 10) |
@@ -79,7 +83,10 @@ view, never the answer key).
 
 ## Concept drift
 
-Each bank day in the window is a period (`id` = `YYYY-MM-DD`). `period=` selects one day; an unknown day is a `404`.
+Every bank day from the window's first day (for `all`, the first transaction's day) to today is a period
+(`id` = `YYYY-MM-DD`, `start_day` = `end_day` = its position, 1-based), including days without traffic, which carry
+zero metrics (`top_channel: null`). The default `24h` window spans two partial calendar days. `period=` selects one
+day; an unknown day is a `404`.
 
 | Path | Response |
 |---|---|
@@ -105,13 +112,18 @@ Each bank day in the window is a period (`id` = `YYYY-MM-DD`). `period=` selects
 | `GET /api/networks/metrics` | `{accounts, transfer_links, average_counterparties, density, connected_components, largest_component}` |
 | `GET /api/networks/suspicious-structures` | `{structures: [{type, count, amount_at_risk, examples}]}`: alert cases grouped by typology |
 
-## Investigation cases (one per alert; `case_id` = `alert_id`)
+## Investigation cases (`case_id` = the alert id of the case's leading alert)
+
+The list and the detail come from one source, the case the live investigator builds for an alert
+(`live.worker.alert_case`), so a case's figures are identical in both. Alerts seen in the window are taken by
+descending probability (at most 500); each one's case claims every other alerted account that has a role in it, so
+the accounts of one scheme form one case (`alert_ids`) rather than one case per mule.
 
 | Method | Path | Response |
 |---|---|---|
-| `GET` | `/api/investigation-cases` | `{simulation_id: "live", total_amount_at_risk, cases: [{case_id, typology, typology_label, risk_score, amount_entered, amount_at_risk, account_count, transfer_count, start_time, end_time}]}` for alerts seen in the window |
+| `GET` | `/api/investigation-cases` | `{simulation_id: "live", total_amount_at_risk, cases: [{case_id, alert_ids, typology, typology_label, risk_score, amount_entered, amount_at_risk, account_count, transfer_count, start_time, end_time}]}` ordered by amount at risk |
 | `GET` | `/api/investigation-cases/{case_id}` | the case as the investigator sees it: `{case_id, typology, typology_label, signals, risk_score, amount_entered, amount_at_risk, roles, origins, holdings, holders, companies, shared_devices, start_time, end_time, trail, accounts, simulation_id}` |
-| `GET` | `/api/investigation-cases/{case_id}/narrative` | latest narrative from `live.investigations` (`404` if none) |
+| `GET` | `/api/investigation-cases/{case_id}/narrative` | latest narrative from `live.investigations` (`404` if none), with `verification` recomputed against the current case and `stale: true` when it no longer holds; a stale LLM narrative is left out of the STR draft |
 | `POST` | `/api/investigation-cases/{case_id}/narrative` | generate and store a narrative (`409` while one is running) |
 | `GET` | `/api/investigation-cases/{case_id}/str` | STR draft, `text/markdown`, attachment `STR_draft_<case_id>.md` |
 
@@ -120,8 +132,8 @@ Each bank day in the window is a period (`id` = `YYYY-MM-DD`). `period=` selects
 | Method | Path | Body / response |
 |---|---|---|
 | `GET` | `/api/cases?status=` | `{cases: [...]}` for alerts seen in the window; unknown status → `400` |
-| `POST` | `/api/cases` | `{alert_id, priority?, assignee?, notes?}` → `201` with the case (the existing one if the alert already has a case); unknown alert → `400` |
-| `PATCH` | `/api/cases/{case_id}` | any of `{status, priority, assignee, disposition, notes}` → the case; `404` if unknown |
+| `POST` | `/api/cases` | `{alert_id, priority?, assignee?, notes?}` → `201` with the case (the existing one if the alert already has a case); missing or non-string `alert_id`, or non-string `notes`/`assignee` → `422`; unknown alert → `404`; unknown priority → `400` |
+| `PATCH` | `/api/cases/{case_id}` | any of `{status, priority, assignee, disposition, notes}` → the case; non-string values (null ignored) → `422`; unknown status/priority/disposition → `400`; unknown case → `404` |
 
 ## Agent findings (`live.agent_scores`)
 
@@ -135,7 +147,7 @@ A finding's id is `<agent_name>:<entity_id>` (the worker keeps the latest score 
 
 ## Health
 
-`GET /api/health` → `{status: "ok"}`
+`GET /api/health` → `{status: "ok", available_simulations: []}` (the key stays for old clients; always empty)
 
 ## Removed
 

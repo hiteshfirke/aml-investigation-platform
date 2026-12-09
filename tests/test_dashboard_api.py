@@ -57,6 +57,7 @@ KEYS = {
     "/api/agents/runs": {"runs"},
     "/api/agents/investigations/decision:HUB": {"finding", "evidence"},
     "/api/cases": {"cases"},
+    "/api/health": {"status", "available_simulations"},
 }
 
 REMOVED = [
@@ -147,11 +148,12 @@ def test_behaviour_metrics(live_client, engine):
 @needs_db
 def test_drift_periods_are_bank_days(live_client, engine):
     seed_live(engine)
-    periods = live_client.get("/api/drift/periods?window=7d").json()["periods"]
-    assert [(p["id"], p["transactions"]) for p in periods] == [("2026-02-27", 1), ("2026-03-01", 6), ("2026-03-02", 5)]
+    periods = {p["id"]: p for p in live_client.get("/api/drift/periods?window=7d").json()["periods"]}
+    assert {day: p["transactions"] for day, p in periods.items() if p["transactions"]} == {
+        "2026-02-27": 1, "2026-03-01": 6, "2026-03-02": 5}
     assert {"transactions_per_day", "mean_amount", "median_amount", "night_share", "top_channel",
-            "top_channel_share", "cross_border_share", "device_sharing_fraction"} <= set(periods[0])
-    assert periods[2]["top_channel"] == "MOBILE" and periods[2]["mean_amount"] == 90000
+            "top_channel_share", "cross_border_share", "device_sharing_fraction"} <= set(periods["2026-02-27"])
+    assert periods["2026-03-02"]["top_channel"] == "MOBILE" and periods["2026-03-02"]["mean_amount"] == 90000
     amounts = live_client.get("/api/drift/amounts?window=7d&period=2026-03-02").json()["amounts"]
     assert [a["count"] for a in amounts] == [5]
     assert live_client.get("/api/drift/amounts?period=nope").status_code == 404
@@ -178,3 +180,21 @@ def test_network_centres_on_the_top_alert(live_client, engine):
     assert live_client.get("/api/networks/graph?center_account=NOPE").status_code == 404
     structures = live_client.get("/api/networks/suspicious-structures").json()["structures"]
     assert structures[0]["type"] == "Funnel account" and structures[0]["count"] == 1
+
+
+@needs_db
+def test_drift_emits_every_bank_day_including_quiet_ones(live_client, engine):
+    seed_live(engine)
+    periods = live_client.get("/api/drift/periods?window=7d").json()["periods"]  # 2026-02-23 12:00 .. 2026-03-02 12:00
+    assert [(p["id"], p["transactions"]) for p in periods] == [
+        ("2026-02-23", 0), ("2026-02-24", 0), ("2026-02-25", 0), ("2026-02-26", 0), ("2026-02-27", 1),
+        ("2026-02-28", 0), ("2026-03-01", 6), ("2026-03-02", 5)]
+    quiet = periods[5]
+    assert (quiet["mean_amount"], quiet["night_share"], quiet["top_channel"], quiet["device_sharing_fraction"]) == (
+        0.0, 0.0, None, 0.0)
+    assert [p["start_day"] for p in periods] == list(range(1, 9))
+    amounts = live_client.get("/api/drift/amounts?window=7d&period=2026-02-28").json()["amounts"]
+    assert amounts == [{"period": "2026-02-28", "count": 0, "mean": 0.0, "median": 0.0, "p95": 0.0}]
+    channels = live_client.get("/api/drift/channels?window=7d").json()["channels"]
+    assert len(channels) == 8 and channels[5] == {"period": "2026-02-28"}
+    assert len(live_client.get("/api/drift/device-sharing?window=7d").json()["device_sharing"]) == 8

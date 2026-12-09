@@ -7,7 +7,7 @@ from typing import Any
 
 from sqlalchemy import Connection, Engine
 
-from backend.services._live import rows, window_start
+from backend.services._live import EPOCH, bank_now, rows, window_start
 from backend.services.transaction_service import CROSS_BORDER
 
 _DAILY = f"""
@@ -41,8 +41,17 @@ _SHARING_OVERALL = f"""
           AND t.device_id IS NOT NULL AND t.sender_account_id IS NOT NULL GROUP BY 1) d"""
 
 
+_EMPTY_DAY = {"n": 0, "mean": 0.0, "median": 0.0, "p95": 0.0, "night": 0, "cross_n": 0, "top_channel": None, "top_n": 0}
+
+
 def _days(conn: Connection, since) -> list[dict[str, Any]]:
-    return rows(conn, _DAILY, since=since)
+    """Every bank day from the window's first day (the first transaction's day for `all`) to today, with zero
+    metrics for days without traffic (e.g. while the bank was paused)."""
+    found = {r["day"]: r for r in rows(conn, _DAILY, since=since)}
+    last = bank_now(conn).date()
+    first = since.date() if since != EPOCH else min(found, default=last)
+    count = max(0, (last - first).days + 1)
+    return [found.get(day, {**_EMPTY_DAY, "day": day}) for day in (first + timedelta(days=i) for i in range(count))]
 
 
 def _selected(days: list[dict[str, Any]], period: str | None) -> list[dict[str, Any]]:
@@ -95,17 +104,17 @@ def get_amounts(engine: Engine, window: timedelta | None, period: str | None = N
 def get_channels(engine: Engine, window: timedelta | None, period: str | None = None) -> dict[str, Any]:
     with engine.connect() as c:
         since = window_start(c, window)
-        wanted = {str(d["day"]) for d in _selected(_days(c, since), period)}
+        wanted = [str(d["day"]) for d in _selected(_days(c, since), period)]
         counts = rows(c, "SELECT timestamp::date::text AS day, coalesce(channel, 'unknown') AS channel, count(*) AS n "
                          "FROM live.transactions WHERE timestamp >= :since GROUP BY 1, 2 ORDER BY 1, 3 DESC, 2", since=since)
-    result: dict[str, dict[str, Any]] = {}
+    result: dict[str, dict[str, Any]] = {day: {"period": day} for day in wanted}  # traffic-free days stay empty
     totals: dict[str, int] = {}
     for r in counts:
         if r["day"] in wanted:
             totals[r["day"]] = totals.get(r["day"], 0) + r["n"]
     for r in counts:
         if r["day"] in wanted:
-            result.setdefault(r["day"], {"period": r["day"]})[r["channel"]] = _ratio(r["n"], totals[r["day"]])
+            result[r["day"]][r["channel"]] = _ratio(r["n"], totals[r["day"]])
     return {"channels": list(result.values())}
 
 

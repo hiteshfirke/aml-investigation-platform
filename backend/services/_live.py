@@ -21,8 +21,13 @@ def since_bank(conn: Connection, window: timedelta | None) -> datetime | None:
     (real UTC now if the bank has not ticked yet)."""
     if window is None:
         return None
+    return bank_now(conn) - window
+
+
+def bank_now(conn: Connection) -> datetime:
+    """bank_control.bank_time, or real UTC now (naive) if the bank has not ticked yet."""
     now = conn.execute(text("SELECT bank_time FROM live.bank_control WHERE id = 1")).scalar()
-    return (now or datetime.now(timezone.utc).replace(tzinfo=None)) - window
+    return now or datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 MAX_ROWS = 5000  # no read endpoint returns more rows than this

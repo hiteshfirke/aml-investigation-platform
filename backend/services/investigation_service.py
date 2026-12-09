@@ -1,4 +1,4 @@
-"""Investigation cases for the dashboard: one per live alert, rebuilt from live.* the way the investigator sees it."""
+"""Investigation cases for the dashboard: live alerts grouped into cases, rebuilt from live.* the way the investigator sees it."""
 from __future__ import annotations
 
 import json
@@ -9,11 +9,10 @@ from typing import Any
 
 from sqlalchemy import Engine, text
 
-from backend.services._live import MAX_ROWS, rows, window_start
+from backend.services._live import rows, window_start
 from live.config import load_live_config
 from live.worker import alert_case
 
-MAX_CASES = MAX_ROWS
 
 TYPOLOGY_LABELS = {
     "money_mule": "Money mule ring",
@@ -37,63 +36,13 @@ ROLE_LABELS = {
 
 
 LIVE = "live"  # value of the legacy `simulation_id` key: every case now comes from the live bank
+# ponytail: one alert_case (a 72 h account query + build_cases) per representative alert on every list call;
+# cap the alerts considered, and persist the investigator's case summary if this gets slow.
+MAX_CASE_ALERTS = 500
 
 
-def list_cases(engine: Engine, window: timedelta | None) -> dict[str, Any]:
-    """One case per alert seen in the window (case_id = alert_id), ordered by money at risk.
-
-    Amounts are the account's own flows in the window (entered = received, at risk = received minus sent);
-    the full trail with roles is built per case by get_case."""
-    with engine.connect() as c:
-        cases = rows(c, """
-            SELECT a.alert_id AS case_id, a.probability, a.first_seen_bank, a.last_seen_bank,
-                   coalesce(s.result_data -> 'typologies' ->> 0, 'unclassified') AS typology,
-                   coalesce(f.amount_in, 0) AS amount_entered,
-                   greatest(coalesce(f.amount_in, 0) - coalesce(f.amount_out, 0), 0) AS amount_at_risk,
-                   coalesce(f.counterparties, 0) + 1 AS account_count, coalesce(f.transfers, 0) AS transfer_count
-            FROM live.alerts a
-            LEFT JOIN live.agent_scores s ON s.entity_id = a.account_id AND s.agent_name = 'decision'
-            LEFT JOIN LATERAL (
-                SELECT sum(amount) FILTER (WHERE receiver_account_id = a.account_id) AS amount_in,
-                       sum(amount) FILTER (WHERE sender_account_id = a.account_id) AS amount_out,
-                       count(DISTINCT CASE WHEN sender_account_id = a.account_id THEN receiver_account_id
-                                           ELSE sender_account_id END) AS counterparties,
-                       count(*) AS transfers
-                FROM live.transactions
-                WHERE timestamp >= :since AND (sender_account_id = a.account_id OR receiver_account_id = a.account_id)
-            ) f ON true
-            WHERE a.last_seen_bank >= :since
-            ORDER BY amount_at_risk DESC, a.probability DESC, a.alert_id LIMIT :n""",
-                     since=window_start(c, window), n=MAX_CASES)
-    return {
-        "simulation_id": LIVE,
-        "total_amount_at_risk": round(sum(float(x["amount_at_risk"]) for x in cases), 2),
-        "cases": [
-            {
-                "case_id": x["case_id"],
-                "typology": x["typology"],
-                "typology_label": TYPOLOGY_LABELS.get(x["typology"], x["typology"].replace("_", " ").capitalize()),
-                "risk_score": round(100 * float(x["probability"] or 0)),
-                "amount_entered": round(float(x["amount_entered"]), 2),
-                "amount_at_risk": round(float(x["amount_at_risk"]), 2),
-                "account_count": x["account_count"],
-                "transfer_count": x["transfer_count"],
-                "start_time": x["first_seen_bank"].isoformat() if x["first_seen_bank"] else None,
-                "end_time": x["last_seen_bank"].isoformat() if x["last_seen_bank"] else None,
-            }
-            for x in cases
-        ],
-    }
-
-
-def get_case(engine: Engine, case_id: str) -> dict[str, Any]:
-    """The alert's case as the investigator sees it (worker.alert_case), with every key the detail view reads."""
-    with engine.connect() as c:
-        alerts = rows(c, "SELECT * FROM live.alerts WHERE alert_id = :a", a=case_id)
-        if not alerts:
-            raise FileNotFoundError("case not found")
-        alert = alerts[0]
-        case = alert_case(c, alert, load_live_config().window_bank_hours)
+def _complete(alert: dict[str, Any], case: dict[str, Any]) -> dict[str, Any]:
+    """alert_case output with every key the case views read (an alert without transfers has a bare case)."""
     defaults = {
         "signals": list(alert["agents"] or []), "amount_entered": 0.0, "amount_at_risk": 0.0, "origins": {},
         "holders": [], "companies": [], "shared_devices": {},
@@ -103,14 +52,76 @@ def get_case(engine: Engine, case_id: str) -> dict[str, Any]:
             "typology_label": TYPOLOGY_LABELS.get(case["typology"], case["typology_label"])}
 
 
-def get_narrative(engine: Engine, case_id: str) -> dict[str, Any]:
-    """The latest narrative in live.investigations (written by the investigator or generate_narrative)."""
+def list_cases(engine: Engine, window: timedelta | None) -> dict[str, Any]:
+    """Cases for the alerts seen in the window, ordered by money at risk.
+
+    Each case is exactly what get_case (and the investigator) builds for its alert. Alerts are grouped the way
+    simulation cases were: the highest-probability alert's case claims every other alerted account that plays a
+    role in it, so the accounts of one scheme are one case (its `alert_ids`), not one case per mule."""
+    with engine.connect() as c:
+        alerts = rows(c, "SELECT * FROM live.alerts WHERE last_seen_bank >= :since "
+                         "ORDER BY probability DESC, last_seen_bank DESC, alert_id LIMIT :n",
+                      since=window_start(c, window), n=MAX_CASE_ALERTS)
+        hours = load_live_config().window_bank_hours
+        alert_of = {a["account_id"]: a["alert_id"] for a in alerts}
+        covered: set[str] = set()
+        cases = []
+        for alert in alerts:
+            if alert["alert_id"] in covered:
+                continue
+            case = _complete(alert, alert_case(c, alert, hours))
+            members = [alert["alert_id"]] + sorted(
+                alert_of[acc] for acc in case["roles"] if acc in alert_of and alert_of[acc] not in covered
+                and alert_of[acc] != alert["alert_id"])
+            covered.update(members)
+            cases.append({**_summary(case), "alert_ids": members})
+    cases.sort(key=lambda x: (-x["amount_at_risk"], x["start_time"], x["case_id"]))
+    return {
+        "simulation_id": LIVE,
+        "total_amount_at_risk": round(sum(x["amount_at_risk"] for x in cases), 2),
+        "cases": cases,
+    }
+
+
+def _summary(case: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "case_id": case["case_id"],
+        "typology": case["typology"],
+        "typology_label": case["typology_label"],
+        "risk_score": case["risk_score"],
+        "amount_entered": case["amount_entered"],
+        "amount_at_risk": case["amount_at_risk"],
+        "account_count": len(case["accounts"]),
+        "transfer_count": len(case["trail"]),
+        "start_time": case["start_time"],
+        "end_time": case["end_time"],
+    }
+
+
+def get_case(engine: Engine, case_id: str) -> dict[str, Any]:
+    """The alert's case as the investigator sees it (worker.alert_case), with every key the detail view reads."""
+    with engine.connect() as c:
+        alerts = rows(c, "SELECT * FROM live.alerts WHERE alert_id = :a", a=case_id)
+        if not alerts:
+            raise FileNotFoundError("case not found")
+        return _complete(alerts[0], alert_case(c, alerts[0], load_live_config().window_bank_hours))
+
+
+def get_narrative(engine: Engine, case_id: str, case: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The latest narrative in live.investigations, re-verified against the case as it is now.
+
+    The trail moves with the bank, so a narrative written earlier can cite ids or amounts the case no longer
+    has: `verification` is recomputed here and `stale` is true when the narrative is no longer grounded."""
+    from backend.agents import llm_investigator
+
     with engine.connect() as c:
         found = rows(c, "SELECT narrative FROM live.investigations WHERE alert_id = :a AND narrative IS NOT NULL "
                         "ORDER BY updated_at DESC LIMIT 1", a=case_id)
     if not found:
         raise FileNotFoundError("narrative not generated for this case yet")
-    return {**found[0]["narrative"], "case_id": case_id}
+    narrative = found[0]["narrative"]
+    check = llm_investigator.verify(narrative, case or get_case(engine, case_id))
+    return {**narrative, "case_id": case_id, "verification": check, "stale": not check["grounded"]}
 
 
 class GenerationInProgress(RuntimeError):
@@ -171,10 +182,10 @@ def str_draft(engine: Engine, case_id: str) -> str:
     case = get_case(engine, case_id)
     generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     try:
-        narrative = get_narrative(engine, case_id)
+        narrative = get_narrative(engine, case_id, case)
     except FileNotFoundError:
         narrative = None
-    if narrative and narrative.get("source") == "llm" and narrative.get("verification", {}).get("grounded"):
+    if narrative and narrative.get("source") == "llm" and not narrative["stale"]:
         grounds = [
             narrative["summary"],
             "",
@@ -188,6 +199,9 @@ def str_draft(engine: Engine, case_id: str) -> str:
         ]
     else:
         grounds = [_grounds(case)]
+        if narrative and narrative.get("source") == "llm":
+            grounds += ["", "_A saved LLM narrative exists for this alert but no longer matches the current case "
+                            "data (stale); it was not used. Regenerate it to include it._"]
     lines = [
         f"# Suspicious Transaction Report: DRAFT for review ({case['case_id']})",
         "",

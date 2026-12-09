@@ -310,13 +310,18 @@ def analyst_cases(window: str = WINDOW, status: str | None = Query(None)):
 
 @app.post("/api/cases", dependencies=STATE_CHANGING)
 def create_analyst_case(payload: dict[str, Any]):
+    alert_id = payload.get("alert_id")
+    if not isinstance(alert_id, str):
+        raise HTTPException(status_code=422, detail="alert_id (string) is required")
+    _check_id(alert_id)
     try:
-        alert_id = _check_id(str(payload["alert_id"]))
         case = case_service.create_case(
             live_api._engine(), alert_id, priority=payload.get("priority", "MEDIUM"),
             assignee=payload.get("assignee"), notes=payload.get("notes", ""))
-    except KeyError as exc:
-        raise HTTPException(status_code=400, detail=f"missing field: {exc.args[0]}") from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except TypeError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return JSONResponse(jsonable_encoder(case), status_code=201)
@@ -329,10 +334,12 @@ def update_analyst_case(case_id: str, payload: dict[str, Any]):
         return JSONResponse(jsonable_encoder(case_service.update_case(live_api._engine(), case_id, payload)))
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except TypeError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.get("/api/health")
 def health():
-    return JSONResponse({"status": "ok"})
+    return JSONResponse({"status": "ok", "available_simulations": []})  # key kept for old clients; always empty

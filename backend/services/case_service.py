@@ -25,21 +25,29 @@ def list_cases(engine: Engine, window: timedelta | None, status: str | None = No
                     since=window_start(c, window), status=status, n=MAX_ROWS)
 
 
+def _check_text(values: dict[str, Any]) -> None:
+    """notes and assignee are free text: a string or null (anything else would reach the driver)."""
+    for key in ("notes", "assignee"):
+        if key in values and values[key] is not None and not isinstance(values[key], str):
+            raise TypeError(f"{key} must be a string or null")
+
+
 def create_case(engine: Engine, alert_id: str, priority: str = "MEDIUM", assignee: str | None = None,
                 notes: str = "") -> dict[str, Any]:
-    """Open a case for an alert, or return the one already open for it."""
-    if priority not in VALID_PRIORITIES:
+    """Open a case for an alert, or return the one already open for it. Unknown alert: FileNotFoundError."""
+    _check_text({"notes": notes, "assignee": assignee})
+    if not isinstance(priority, str) or priority not in VALID_PRIORITIES:
         raise ValueError("invalid case priority")
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     with engine.begin() as c:
         if not c.execute(text("SELECT 1 FROM live.alerts WHERE alert_id = :a"), {"a": alert_id}).first():
-            raise ValueError(f"alert {alert_id} does not exist")
+            raise FileNotFoundError(f"alert {alert_id} does not exist")
         c.execute(text(
             "INSERT INTO live.cases (case_id, alert_id, status, priority, assignee, disposition, notes, created_at, "
             "updated_at) VALUES (:case_id, :alert_id, 'OPEN', :priority, :assignee, 'NONE', :notes, :now, :now) "
             "ON CONFLICT (alert_id) DO NOTHING"),
             {"case_id": f"CASE_{uuid.uuid4().hex[:12]}", "alert_id": alert_id, "priority": priority,
-             "assignee": assignee, "notes": notes, "now": now})
+             "assignee": assignee, "notes": notes or "", "now": now})
         case = rows(c, "SELECT * FROM live.cases WHERE alert_id = :a", a=alert_id)[0]
         c.execute(text("UPDATE live.alerts SET case_id = :k WHERE alert_id = :a"), {"k": case["case_id"], "a": alert_id})
         return case
@@ -48,6 +56,10 @@ def create_case(engine: Engine, alert_id: str, priority: str = "MEDIUM", assigne
 def update_case(engine: Engine, case_id: str, changes: dict[str, Any]) -> dict[str, Any]:
     allowed = {"status", "priority", "assignee", "disposition", "notes"}
     updates = {key: value for key, value in changes.items() if key in allowed and value is not None}
+    _check_text(updates)
+    for key in ("status", "disposition", "priority"):
+        if key in updates and not isinstance(updates[key], str):
+            raise TypeError(f"{key} must be a string")
     if not updates:
         raise ValueError("no case fields supplied")
     if "status" in updates and updates["status"] not in VALID_STATUSES:
