@@ -254,6 +254,9 @@ and Node for the dashboard. Neo4j and Ollama are optional; the script warns if t
 API_PORT=8100 UI_PORT=5200 ./scripts/start_live.sh   # other ports
 ```
 
+The dashboard's dev proxy sends `/api` to `API_PORT` (default 8000), so an `API_PORT` left
+set in your shell also retargets a plain `npm run dev`.
+
 The script migrates the `live` and `labels` schemas (`python -m live.db`), builds
 `models/live_profiles.json` from the datasets if it is missing (`python -m live.profiles`),
 then starts the bank (`python -m live.bank`), the worker (`python -m live.worker`), the API
@@ -320,19 +323,28 @@ everything works without them. Download them yourself: nothing here fetches them
 
 | Dataset | Folder | Used for | Licence |
 |---|---|---|---|
-| IBM Transactions for Anti Money Laundering (HI-Small), IBM Research, via Kaggle | `data/ibm_aml/` (`HI-Small_Trans.csv`, `HI-Small_Patterns.txt`) | amount, channel and degree profiles; laundering patterns for the planner | CDLA-Sharing-1.0 |
-| SAML-D synthetic AML transactions (Oztas et al.), via Kaggle | `data/saml_d/*.csv` | hourly and weekday rhythm, cross-border share, extra patterns | see its Kaggle page |
-| PaySim mobile money simulation (Lopez-Rojas et al.), via Kaggle | `data/paysim/*.csv` | mobile-money type mix | see its Kaggle page |
+| IBM Transactions for Anti Money Laundering (HI-Small), IBM Research, via Kaggle; Altman et al., "Realistic Synthetic Financial Transactions for Anti-Money Laundering Models", 2023 | `data/ibm_aml/` (`HI-Small_Trans.csv`, `HI-Small_Patterns.txt`) | amount, channel and degree profiles; laundering patterns for the planner | CDLA-Sharing-1.0 |
+| SAML-D synthetic AML transactions, via Kaggle (kaggle.com/datasets/berkanoztas/synthetic-transaction-monitoring-dataset-aml); Oztas et al., "Enhancing Anti-Money Laundering: Development of a Synthetic Transaction Monitoring Dataset", 2023 | `data/saml_d/*.csv` | hourly and weekday rhythm, cross-border share, extra patterns | CC BY-NC-SA 4.0 (non-commercial, share-alike) |
+| PaySim mobile money simulation, via Kaggle (kaggle.com/datasets/ealaxi/paysim1); Lopez-Rojas, Elmir, Axelsson, "PaySim: A financial mobile money simulator for fraud detection", 2016 | `data/paysim/*.csv` | mobile-money type mix | see its Kaggle page (kaggle.com/datasets/ealaxi/paysim1) |
 | OpenSanctions targets (`targets.simple.csv`), OpenSanctions.org | `data/opensanctions/` | real sanctioned names as beneficiaries; OSINT name matching | CC BY-NC 4.0 (non-commercial) |
-| ICIJ Offshore Leaks database, International Consortium of Investigative Journalists | `data/icij/full-oldb/` | real offshore entity names as shell companies; OSINT name matching | ODbL 1.0 |
+| ICIJ Offshore Leaks database, International Consortium of Investigative Journalists | `data/icij/full-oldb/` | real offshore entity names as shell companies; OSINT name matching | database ODbL 1.0, contents DbCL 1.0 |
 
 SAML-D and PaySim come from Kaggle: sign in, accept the dataset terms on its page, download
 the archive and unzip the CSV files into the folder above. Kaggle requires an account, so
 this is a manual step. Data derived from these datasets keeps their terms: OpenSanctions
-data is for non-commercial use only, and ICIJ and IBM data must be attributed and shared
-under the same licence.
+data is for non-commercial use only; SAML-D is non-commercial and share-alike, so a
+commercial deployment must not ship profiles derived from it (`models/live_profiles.json`
+built with SAML-D present); ICIJ and IBM data must be attributed and shared under the same
+licence.
 
 ## Important
 
-All data is synthetic. IPs, identities, companies, and OSINT records are
-simulation artifacts and must not be represented as real people or entities.
+Transactions, customers, accounts, devices and IPs are synthetic, and so are the batch
+simulator's companies and OSINT records. Live mode is different: when the OpenSanctions and
+ICIJ Offshore Leaks files are present, it plants real entity names from them into its
+synthetic beneficiaries, shell companies and laundering schemes. That use is purely
+synthetic: the bank's transactions and schemes are invented and make no claim about the
+real entities. As ICIJ notes, there are legitimate uses for offshore companies and trusts,
+and appearing in the Offshore Leaks database does not mean a person or entity broke the law
+or acted improperly. Never present the live bank's output as findings about real people or
+entities.

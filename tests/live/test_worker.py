@@ -379,3 +379,22 @@ def test_cycle_records_lag_seconds_in_bank_time(live_db, monkeypatch):
     assert lag_seconds() == 0
     w.cycle()  # empty cycle
     assert lag_seconds() == 0
+
+
+@needs_db
+def test_worker_lock_is_single_instance():
+    from sqlalchemy import create_engine
+    from live.writer import TX_WRITE_LOCK
+
+    assert worker.WORKER_LOCK != TX_WRITE_LOCK
+    engine = create_engine(URI)
+    first = worker.acquire_worker_lock(engine)
+    try:
+        assert first is not None
+        assert worker.acquire_worker_lock(engine) is None  # a second worker is refused while the first runs
+    finally:
+        first.close()
+    again = worker.acquire_worker_lock(engine)  # released with the first worker's connection
+    assert again is not None
+    again.close()
+    engine.dispose()

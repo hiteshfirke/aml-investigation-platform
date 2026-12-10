@@ -45,6 +45,7 @@ _MODELS = Path(__file__).resolve().parents[1] / "models"
 LIVE_MODEL_PATH = _MODELS / "live_transaction_model.json"
 LIVE_WEIGHTS_PATH = _MODELS / "live_decision_weights.json"
 ANOMALY_REFERENCE_PATH = _MODELS / "live_anomaly_reference.json"
+WORKER_LOCK = 0x574F524B  # session advisory lock key ("WORK"): one worker per database (not TX_WRITE_LOCK)
 
 
 @dataclass
@@ -343,6 +344,19 @@ def load_name_index(cfg: LiveConfig) -> NameIndex:
     return index
 
 
+def acquire_worker_lock(engine: Engine) -> Connection | None:
+    """Hold WORKER_LOCK on a dedicated connection for the process lifetime; None if another worker holds it.
+    The lock is session-level, so it survives the commit (no idle transaction) and drops when the connection closes."""
+    conn = engine.connect()
+    conn.detach()  # out of the pool: close() really closes the session, which releases the lock
+    got = conn.execute(text("SELECT pg_try_advisory_lock(:k)"), {"k": WORKER_LOCK}).scalar()
+    conn.commit()
+    if not got:
+        conn.close()
+        return None
+    return conn
+
+
 def main() -> None:
     from dotenv import load_dotenv
     load_dotenv()
@@ -350,6 +364,11 @@ def main() -> None:
     cfg = load_live_config()
     engine = make_engine(cfg)
     migrate(engine)
+    lock = acquire_worker_lock(engine)
+    if lock is None:
+        log.error("another live.worker already runs against this database (advisory lock %#x held); exiting",
+                  WORKER_LOCK)
+        raise SystemExit(1)
     graph = LiveGraph.from_env()
     worker = Worker(cfg, engine, graph, load_name_index(cfg), transaction_model.load(LIVE_MODEL_PATH),
                     decision.load(LIVE_WEIGHTS_PATH))
@@ -361,6 +380,7 @@ def main() -> None:
     worker.run(stop)
     if graph is not None:
         graph.close()
+    lock.close()
     engine.dispose()
     log.info("worker stopped cleanly")
 

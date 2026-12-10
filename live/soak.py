@@ -119,8 +119,9 @@ def main() -> None:
                   {"x": cfg.compression})
 
     logs = Path(tempfile.mkdtemp(prefix="aml_soak_"))
-    env = {k: v for k, v in os.environ.items() if not k.startswith("AML_NEO4J")}  # never touch the dev graph
-    env.update(AML_POSTGRES_URI=uri, PYTHONPATH=str(ROOT))
+    # Never touch the dev graph: blank (not unset) so .env loaders, which keep existing keys, cannot re-add them.
+    env = {**os.environ, "AML_NEO4J_URI": "", "AML_NEO4J_USER": "", "AML_NEO4J_PASSWORD": "",
+           "AML_POSTGRES_URI": uri, "PYTHONPATH": str(ROOT)}
     port = _free_port()
     base = f"http://127.0.0.1:{port}"
     procs = {
