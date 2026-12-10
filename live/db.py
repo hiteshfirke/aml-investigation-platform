@@ -14,6 +14,7 @@ from live.config import LiveConfig, load_live_config
 
 log = logging.getLogger(__name__)
 LOCK_TIMEOUT_S = 2.0  # DDL on the partitioned parents gives up rather than stall every reader queued behind it
+DETACH_WAIT_S = 60.0  # DETACH ... CONCURRENTLY blocks no reader, so it may wait out a long worker cycle
 ARCHIVE_CHUNK_ROWS = 50_000
 
 _TX_COLS = """
@@ -203,12 +204,14 @@ def _archive(engine: Engine, name: str, archive_dir: Path) -> None:
 
 
 def drop_old_partitions(engine: Engine, before: date, archive_dir: Path | None,
-                        lock_timeout_s: float = LOCK_TIMEOUT_S) -> list[str]:
+                        lock_timeout_s: float = LOCK_TIMEOUT_S, detach_wait_s: float = DETACH_WAIT_S) -> list[str]:
     """Drop daily partitions whose day is earlier than `before`, archiving each first.
 
     Each one is detached with DETACH PARTITION ... CONCURRENTLY (Postgres 14+), which never blocks readers of the
-    parent, then dropped. Every lock wait gives up after `lock_timeout_s` and raises; the caller retries later.
-    A partition left half-detached or detached-but-not-dropped by an earlier failure is finished on the retry."""
+    parent (it waits up to `detach_wait_s` for transactions already reading it, e.g. a worker cycle), then the
+    detached table is dropped. Before 14 the DROP itself would block readers, so it waits only `lock_timeout_s`.
+    Any timeout raises and the caller retries later; a partition left half-detached or detached-but-not-dropped
+    by an earlier failure is finished on the retry."""
     cutoff = _suffix(before)
     with engine.connect() as conn:
         conn.execution_options(isolation_level="AUTOCOMMIT")  # DETACH ... CONCURRENTLY refuses a transaction block
@@ -219,7 +222,8 @@ def drop_old_partitions(engine: Engine, before: date, archive_dir: Path | None,
             "AND c.relname ~ '^(transactions|login_events)_[0-9]{8}$' ORDER BY 1")).all()
         concurrently = conn.dialect.server_version_info >= (14,)
         dropped = []
-        conn.execute(text(f"SET lock_timeout = '{int(lock_timeout_s * 1000)}ms'"))
+        wait = detach_wait_s if concurrently else lock_timeout_s
+        conn.execute(text(f"SET lock_timeout = '{int(wait * 1000)}ms'"))
         try:
             for name, parent, pending in found:
                 if name.rsplit("_", 1)[1] >= cutoff:

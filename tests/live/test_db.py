@@ -70,7 +70,7 @@ def test_drop_gives_up_after_lock_timeout_behind_a_reader_and_finishes_on_retry(
     try:
         start = time.monotonic()
         with pytest.raises(OperationalError, match="lock timeout"):
-            db.drop_old_partitions(engine, date(2026, 1, 2), None, lock_timeout_s=0.3)
+            db.drop_old_partitions(engine, date(2026, 1, 2), None, lock_timeout_s=0.3, detach_wait_s=0.3)
         assert time.monotonic() - start < 5
         assert _tables(engine, "transactions_20260101") is not None
         with engine.connect() as c:  # the reader never blocked anyone else: new reads still run
