@@ -359,6 +359,14 @@ def pattern_examples(cfg: LiveConfig, profiles: Profiles) -> list:
     return examples
 
 
+def setup_population(cfg: LiveConfig, engine: Engine, profiles: Profiles, rng: np.random.Generator) -> int:
+    """Bootstrap live.* customers/accounts once (with real sanctioned/offshore counterparties when present)."""
+    sanctions = load_sanctions(cfg.data_dir / "opensanctions" / "targets.simple.csv", round(cfg.sanction_share * cfg.accounts))
+    icij = cfg.data_dir / "icij" / "full-oldb"
+    offshore = load_offshore(icij, round(cfg.offshore_share * cfg.accounts)) if icij.exists() else []
+    return ensure_population(engine, cfg, profiles, sanctions, offshore, rng)
+
+
 def main() -> None:
     from dotenv import load_dotenv
     load_dotenv()
@@ -368,10 +376,7 @@ def main() -> None:
     migrate(engine)
     profiles = load_profiles()
     rng = np.random.default_rng(cfg.seed)
-    sanctions = load_sanctions(cfg.data_dir / "opensanctions" / "targets.simple.csv", round(cfg.sanction_share * cfg.accounts))
-    icij = cfg.data_dir / "icij" / "full-oldb"
-    offshore = load_offshore(icij, round(cfg.offshore_share * cfg.accounts)) if icij.exists() else []
-    ensure_population(engine, cfg, profiles, sanctions, offshore, rng)
+    setup_population(cfg, engine, profiles, rng)
     bank = Bank(cfg, engine, LiveGraph.from_env(), _build_planner(cfg, profiles), rng, profiles)
     bank.start_planner()
     stop = threading.Event()

@@ -235,6 +235,103 @@ Configuration through environment variables:
 | `AML_NEO4J_URI`, `AML_NEO4J_USER`, `AML_NEO4J_PASSWORD` | Neo4j connection; the password is never stored in config files |
 | `AML_CORS_ORIGINS` | Comma-separated origins allowed to call the API (default: the Vite dev and preview servers) |
 
+## Live mode
+
+Live mode runs a synthetic Indian bank that never stops: about 150,000 customers and
+200,000 accounts, normal traffic learned from real datasets, and laundering schemes
+planted by a criminal planner. The AML worker scores the stream as it arrives and the
+dashboard shows the last 72 bank hours. Bank time runs 10x faster than real time by
+default (1 real minute = 10 bank minutes, adjustable from 1x to 60x on the Live Bank page).
+Amounts are in INR.
+
+### Run it
+
+Needs PostgreSQL on `localhost:5432`, the IBM dataset in `data/ibm_aml/` (see Datasets),
+and Node for the dashboard. Neo4j and Ollama are optional; the script warns if they are missing.
+
+```bash
+./scripts/start_live.sh                          # API on :8000, dashboard on http://localhost:5173
+API_PORT=8100 UI_PORT=5200 ./scripts/start_live.sh   # other ports
+```
+
+The script migrates the `live` and `labels` schemas (`python -m live.db`), builds
+`models/live_profiles.json` from the datasets if it is missing (`python -m live.profiles`),
+then starts the bank (`python -m live.bank`), the worker (`python -m live.worker`), the API
+and the dashboard. Ctrl-C stops all four. The first start bootstraps the population, which
+takes about a minute. The bank starts stopped: press Start on the Live Bank page.
+
+The database is `AML_POSTGRES_URI` (default `postgres_uri` in `config/live.yaml`, database
+`aml_live`); every process the script starts gets the same value. Other settings
+(population, compression, burst ceiling, retention, levels) live in `config/live.yaml`.
+
+- **One worker per database.** The worker keeps a single cursor in `live.worker_state`;
+  running two against the same database scores rows twice. Start exactly one.
+- **Suspicious levels.** The Live Bank page sets how often the planner starts a scheme:
+  `off` (none), `low`, `normal`, `high` and `crime_wave`. Schemes finish within 4 bank hours.
+  The planner asks the local model (`qwen2.5:14b` through Ollama, `AML_OLLAMA_URL`) and
+  falls back to templates of real laundering patterns when it is not running.
+- **Answer key.** The planted schemes are ground truth, kept in the `labels` schema, which
+  the agents never read. They stay hidden until you turn on "Show answer key" on the Live
+  Bank page; the scorecard then compares alerts against them.
+- **Hourly rhythm.** Until SAML-D is downloaded, traffic follows a built-in hour-of-day and
+  weekday curve. After downloading it, delete `models/live_profiles.json` (or run
+  `python -m live.profiles`) to learn the rhythm from SAML-D.
+- Expired partitions (older than 14 bank days) are archived to `data/archive/` as Parquet
+  and dropped; the bank pauses when free disk falls below 5 GB.
+
+`python -m live.warmup` retrains the live models (`models/live_transaction_model.json`,
+`live_decision_weights.json`, `live_anomaly_reference.json`) on headless bank data. It only
+runs in a database whose name ends in `_warmup`.
+
+### Connecting a real bank
+
+Transactions can be pushed into the same pipeline through `POST /api/ingest/transactions`
+(JSON `{"transactions": [...]}`, up to 5,000 rows per call, columns as in
+`live.transactions`). Ingest is disabled until you set `AML_INGEST_KEY` in the API's
+environment: without it the endpoint answers 503. Clients send the key in the
+`X-Ingest-Key` header; a missing or wrong key gets 401. Choose the key yourself and keep it
+in your environment or `.env`; the start script never creates or prints it.
+
+To replay a CSV file (IBM format, or the `live.transactions` columns):
+
+```bash
+export AML_INGEST_KEY=...   # the same value the API was started with
+python scripts/replay_csv.py path/to/transactions.csv --rate 500 --url http://127.0.0.1:8000
+```
+
+Ingested rows are scored like the bank's own; they have no labels, so they never count in
+the scorecard.
+
+### Soak test
+
+```bash
+AML_POSTGRES_URI=postgresql+psycopg://user:pass@localhost:5432/aml_soak python -m live.soak --seconds 300 --tps 1000
+```
+
+Runs the bank at a forced 1,000 transactions per second with the worker and API alongside,
+then checks that every row was stored once, the worker catches up within 60 s, disk use
+stays within bound, and the stream and summary endpoints stay fast. It prints a JSON
+receipt and refuses any database whose name does not end in `_soak`.
+
+### Datasets
+
+Put these under `data/` (gitignored). Only IBM is required; the rest are optional and
+everything works without them. Download them yourself: nothing here fetches them for you.
+
+| Dataset | Folder | Used for | Licence |
+|---|---|---|---|
+| IBM Transactions for Anti Money Laundering (HI-Small), IBM Research, via Kaggle | `data/ibm_aml/` (`HI-Small_Trans.csv`, `HI-Small_Patterns.txt`) | amount, channel and degree profiles; laundering patterns for the planner | CDLA-Sharing-1.0 |
+| SAML-D synthetic AML transactions (Oztas et al.), via Kaggle | `data/saml_d/*.csv` | hourly and weekday rhythm, cross-border share, extra patterns | see its Kaggle page |
+| PaySim mobile money simulation (Lopez-Rojas et al.), via Kaggle | `data/paysim/*.csv` | mobile-money type mix | see its Kaggle page |
+| OpenSanctions targets (`targets.simple.csv`), OpenSanctions.org | `data/opensanctions/` | real sanctioned names as beneficiaries; OSINT name matching | CC BY-NC 4.0 (non-commercial) |
+| ICIJ Offshore Leaks database, International Consortium of Investigative Journalists | `data/icij/full-oldb/` | real offshore entity names as shell companies; OSINT name matching | ODbL 1.0 |
+
+SAML-D and PaySim come from Kaggle: sign in, accept the dataset terms on its page, download
+the archive and unzip the CSV files into the folder above. Kaggle requires an account, so
+this is a manual step. Data derived from these datasets keeps their terms: OpenSanctions
+data is for non-commercial use only, and ICIJ and IBM data must be attributed and shared
+under the same licence.
+
 ## Important
 
 All data is synthetic. IPs, identities, companies, and OSINT records are
