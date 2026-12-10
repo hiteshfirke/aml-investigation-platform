@@ -142,15 +142,16 @@ def ensure_partition_days(engine: Engine, days: Iterable[date], lock_timeout_s: 
     """Create the daily partitions of both tables for `days` (existing ones are skipped). CREATE ... PARTITION OF
     locks the parent, so it gives up after `lock_timeout_s` instead of queueing every reader behind it."""
     created: list[str] = []
+    days = sorted(set(days))
     with engine.begin() as conn:
         conn.execute(text(f"SET LOCAL lock_timeout = '{int(lock_timeout_s * 1000)}ms'"))
         for parent in ("transactions", "login_events"):
-            for day in sorted(set(days)):
+            for day in days:
                 name = f"{parent}_{_suffix(day)}"
                 if conn.execute(text("SELECT to_regclass(:n)"), {"n": f"live.{name}"}).scalar():
                     continue
                 conn.execute(text(
-                    f"CREATE TABLE live.{name} PARTITION OF live.{parent} "
+                    f"CREATE TABLE IF NOT EXISTS live.{name} PARTITION OF live.{parent} "  # bank/retention/ingest may race
                     f"FOR VALUES FROM ('{day}') TO ('{day + timedelta(days=1)}')"
                 ))
                 created.append(name)
