@@ -139,3 +139,36 @@ def test_endpoints_on_empty_live_schema(client):
     assert client.get("/api/live/scorecard?window=3d").status_code == 422
     assert client.get("/api/live/realism?window=3d").status_code == 422
     assert client.get("/api/live/scorecard?window=24h").json()["accounts"] == 0
+
+
+@needs_db
+def test_realism_uses_the_configured_tx_per_account_day_target(client, monkeypatch):
+    from live.config import load_live_config
+    seen = {}
+
+    def fake(conn, profiles, since, target_tx_per_account_day):
+        seen["target"] = target_tx_per_account_day
+        return {"overall": 1}
+
+    monkeypatch.setattr(live_api, "realism_report", fake)
+    assert client.get("/api/live/realism?window=24h").status_code == 200
+    assert seen["target"] == load_live_config().tx_per_account_day == 3.0
+
+
+@needs_db
+def test_api_engine_caps_statement_time(monkeypatch):
+    from sqlalchemy.exc import OperationalError
+
+    from live.config import LiveConfig
+    monkeypatch.setenv("AML_POSTGRES_URI", os.environ["AML_TEST_POSTGRES_URI"])
+    live_api._engine.cache_clear()
+    try:
+        with live_api._engine().connect() as c:
+            assert c.execute(text("SHOW statement_timeout")).scalar() == "15s"
+    finally:
+        live_api._engine().dispose()
+        live_api._engine.cache_clear()
+    eng = db.make_engine(LiveConfig(postgres_uri=os.environ["AML_TEST_POSTGRES_URI"]), statement_timeout_s=0.2)
+    with eng.connect() as c, pytest.raises(OperationalError, match="statement timeout"):
+        c.execute(text("SELECT pg_sleep(2)"))
+    eng.dispose()

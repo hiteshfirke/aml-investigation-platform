@@ -16,14 +16,16 @@ from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Requ
 from fastapi.concurrency import run_in_threadpool
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse, StreamingResponse
+import psycopg
 from pydantic import BaseModel, ConfigDict, StrictBool, field_validator
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from aml_simulator.schema import DATASET_SCHEMA
 from backend.guards import STATE_CHANGING
 from live.config import load_live_config
 from backend.services._live import EPOCH, parse_window, since_bank
-from live.db import make_engine
+from live.db import ensure_partition_days, free_disk_gb, make_engine
 from live.ingest import _parse_ts, validate_rows
 from live.profiles import load_profiles
 from live.realism import realism_report
@@ -38,7 +40,8 @@ _TX_COLS = DATASET_SCHEMA["transactions"]
 
 @lru_cache(maxsize=1)
 def _engine():
-    return make_engine(load_live_config())
+    cfg = load_live_config()
+    return make_engine(cfg, statement_timeout_s=cfg.api_statement_timeout_s)
 
 
 def bank_now() -> datetime:
@@ -70,12 +73,21 @@ def ingest_transactions(body: dict[str, Any] = Body(...)):
     if len(rows) > MAX_INGEST_ROWS:
         raise HTTPException(status_code=413, detail=f"at most {MAX_INGEST_ROWS} transactions per request")
     cfg = load_live_config()
-    valid, errors = validate_rows(rows, bank_now(), cfg.extra_currencies)
+    if free_disk_gb() < cfg.min_free_disk_gb:  # the bank pauses on the same check
+        raise HTTPException(status_code=503, detail="ingest paused: low disk space on the bank host",
+                            headers={"Retry-After": "60"})
+    valid, errors = validate_rows(rows, bank_now(), cfg.extra_currencies, cfg.retention_bank_days)
     if errors:
         return JSONResponse({"errors": errors, "accepted": 0}, status_code=422)
     txs = [{**{c: r.get(c) for c in _TX_COLS}, "timestamp": _parse_ts(r["timestamp"]),
             "status": r.get("status") or "COMPLETED"} for r in valid]
-    res = write_batch(_engine(), Batch(transactions=txs), source="ingest_api")
+    try:
+        ensure_partition_days(_engine(), {t["timestamp"].date() for t in txs})  # bounded by validate_rows
+        res = write_batch(_engine(), Batch(transactions=txs), source="ingest_api")
+    except (SQLAlchemyError, psycopg.Error):
+        log.exception("ingest write failed")  # details stay in the server log
+        raise HTTPException(status_code=503, detail="database unavailable; retry later",
+                            headers={"Retry-After": "5"}) from None
     return {"accepted": res.inserted, "duplicates": res.duplicates}
 
 
@@ -182,7 +194,8 @@ def get_realism(window: str = "24h"):
     except FileNotFoundError:
         return {"overall": None, "metrics": {}, "rhythm_source": None, "note": "profiles not built"}
     with _engine().connect() as c:
-        return realism_report(c, profiles, since_bank(c, delta) or EPOCH, target_tx_per_account_day=profiles.tx_per_account_day)
+        return realism_report(c, profiles, since_bank(c, delta) or EPOCH,
+                              target_tx_per_account_day=load_live_config().tx_per_account_day)
 
 
 def _require_reveal(reveal: bool) -> None:

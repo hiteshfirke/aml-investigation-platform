@@ -6,7 +6,8 @@ compression: 10.0          # 1 real minute = 10 bank minutes
 max_tps: 1000
 retention_bank_days: 14
 archive_dir: data/archive  # null disables archiving
-min_free_disk_gb: 5.0
+min_free_disk_gb: 5.0       # the bank pauses and ingest returns 503 below this
+api_statement_timeout_s: 15.0  # per statement on the API's DB connections
 worker_interval_s: 3.0
 window_bank_hours: 72
 scheme_horizon_bank_hours: 4.0

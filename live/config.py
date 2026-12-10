@@ -42,6 +42,7 @@ class LiveConfig:
     levels: dict[str, LevelSpec] = field(default_factory=_default_levels)
     data_dir: Path = Path("data")
     extra_currencies: tuple[str, ...] = ()  # accepted by the ingest API besides INR
+    api_statement_timeout_s: float = 15.0  # per statement on the API's connections; 0 disables
     seed: int | None = None
 
 

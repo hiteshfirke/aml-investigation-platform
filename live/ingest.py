@@ -17,7 +17,7 @@ def _parse_ts(v: Any) -> datetime:
     return d.astimezone().replace(tzinfo=None) if d.tzinfo else d
 
 
-def _check(row: dict, now_bank: datetime, currencies: frozenset[str]) -> tuple[str, str] | None:
+def _check(row: dict, now_bank: datetime, currencies: frozenset[str], retention_days: int | None) -> tuple[str, str] | None:
     for f in REQUIRED:
         if row.get(f) in (None, ""):
             return f, "required"
@@ -44,15 +44,21 @@ def _check(row: dict, now_bank: datetime, currencies: frozenset[str]) -> tuple[s
         return "timestamp", "must be an ISO-8601 string"
     if ts > now_bank + timedelta(days=1):
         return "timestamp", "more than 1 day ahead of bank time"
+    if retention_days is not None and ts.date() < now_bank.date() - timedelta(days=retention_days):
+        return "timestamp", (f"older than the {retention_days}-bank-day retention window (earliest "
+                             f"{now_bank.date() - timedelta(days=retention_days)}); re-base old data, e.g. "
+                             "scripts/replay_csv.py --shift-to-now")
     return None
 
 
-def validate_rows(rows: list[Any], now_bank: datetime,
-                  extra_currencies: tuple[str, ...] = ()) -> tuple[list[dict], list[dict]]:
+def validate_rows(rows: list[Any], now_bank: datetime, extra_currencies: tuple[str, ...] = (),
+                  retention_days: int | None = None) -> tuple[list[dict], list[dict]]:
+    """Accepted timestamps: from the first day still inside retention (older partitions are dropped) up to one
+    day ahead of bank time."""
     currencies = frozenset({"INR", *extra_currencies})
     valid, errors = [], []
     for i, row in enumerate(rows):
-        err = ("row", "must be an object") if not isinstance(row, dict) else _check(row, now_bank, currencies)
+        err = ("row", "must be an object") if not isinstance(row, dict) else _check(row, now_bank, currencies, retention_days)
         if err:
             errors.append({"index": i, "field": err[0], "message": err[1]})
         else:
