@@ -5,7 +5,6 @@ import json
 import logging
 import queue
 import random
-import shutil
 import signal
 import threading
 import time
@@ -21,7 +20,7 @@ from sqlalchemy import Engine, text
 from live.clock import BankClock
 from live.config import LiveConfig, load_live_config
 from live.criminal import Scheme, ollama_json, plan_scheme
-from live.db import drop_old_partitions, ensure_partitions, make_engine, migrate
+from live.db import drop_old_partitions, ensure_partitions, free_disk_gb, make_engine, migrate
 from live.entities import load_offshore, load_sanctions
 from live.graph import LiveGraph
 from live.population import ensure_population
@@ -35,8 +34,9 @@ POOL_MIN, POOL_MAX = 5, 30
 _STEP_COLS = "scheme_id, step_no, due_bank, from_account, to_account, amount, channel, transaction_id, emit_time"
 
 
-def _free_disk_gb(path: str = ".") -> float:
-    return shutil.disk_usage(path).free / 1e9
+_free_disk_gb = free_disk_gb
+MAINT_POLL_S = 60.0  # retention checks the bank day once a real minute
+MAINT_BACKOFF_MAX_S = 3600.0
 
 
 @dataclass
@@ -144,7 +144,9 @@ class Bank:
         self._last_tick = time.monotonic()
         self._slow = False
         self._dropped_total = 0
-        self._maint_hour: datetime | None = None
+        self._part_day: date | None = None
+        self.maintained_day: date | None = None  # bank day whose retention last succeeded
+        self.maint_failures = 0
         self._ready: queue.Queue[Scheme] = queue.Queue()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -193,13 +195,34 @@ class Bank:
                            + (", bank_time = :t" if bank_time else "")),
                       {"s": json.dumps(status), **({"t": bank_time} if bank_time else {})})
 
-    def _maintain(self, bank_day: date) -> None:
-        # ponytail: archiving runs inline on the tick thread; move to a worker if partitions get large
-        ensure_partitions(self.engine, bank_day, 3)
-        dropped = drop_old_partitions(self.engine, bank_day - timedelta(days=self.cfg.retention_bank_days),
-                                      self.cfg.archive_dir)
+    # --- maintenance thread: partitions ahead + retention, never on the tick ---------------------------------
+    def maintain(self) -> float:
+        """One retention pass, at most once per bank day: create partitions ahead, archive and drop expired ones.
+        Returns seconds until the next attempt; a failure backs off (doubling to an hour) and ticks carry on."""
+        day = self._bank_time.date()
+        if day == self.maintained_day:
+            return MAINT_POLL_S
+        try:
+            ensure_partitions(self.engine, day, 3)
+            dropped = drop_old_partitions(self.engine, day - timedelta(days=self.cfg.retention_bank_days),
+                                          self.cfg.archive_dir)
+        except Exception:  # noqa: BLE001 - e.g. lock timeout behind a long reader, unwritable archive dir
+            self.maint_failures += 1
+            wait = min(MAINT_BACKOFF_MAX_S, MAINT_POLL_S * 2 ** (self.maint_failures - 1))
+            log.exception("retention failed (%d in a row); retrying in %.0fs", self.maint_failures, wait)
+            return wait
         if dropped:
             log.info("dropped partitions %s", dropped)
+        self.maintained_day, self.maint_failures = day, 0
+        return MAINT_POLL_S
+
+    def start_maintenance(self) -> threading.Thread:
+        def loop():
+            while not self._stop.wait(self.maintain()):
+                pass
+        thread = threading.Thread(target=loop, name="retention", daemon=True)
+        thread.start()
+        return thread
 
     def tick(self) -> TickStats:
         started = time.monotonic()
@@ -221,10 +244,12 @@ class Bank:
             self._clock.set_compression(compression)
         bank_from, bank_to = self._bank_time, max(self._clock.now(), self._bank_time + timedelta(milliseconds=1))
 
-        hour = bank_to.replace(minute=0, second=0, microsecond=0)
-        if hour != self._maint_hour:
-            self._maintain(bank_to.date())
-            self._maint_hour = hour
+        if bank_to.date() != self._part_day:  # the day's partition must exist before the write; cheap if it does
+            try:
+                ensure_partitions(self.engine, bank_to.date(), 1)
+                self._part_day = bank_to.date()
+            except Exception:  # noqa: BLE001 - e.g. lock timeout: the write below fails and retries next tick
+                log.exception("could not create the partition for %s", bank_to.date())
 
         while True:  # new schemes start now; DB writes stay on this thread
             try:
@@ -382,6 +407,7 @@ def main() -> None:
     setup_population(cfg, engine, profiles, rng)
     bank = Bank(cfg, engine, LiveGraph.from_env(), _build_planner(cfg, profiles), rng, profiles)
     bank.start_planner()
+    bank.start_maintenance()
     stop = threading.Event()
     signal.signal(signal.SIGINT, lambda *_: stop.set())
     signal.signal(signal.SIGTERM, lambda *_: stop.set())

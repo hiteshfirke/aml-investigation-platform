@@ -1,16 +1,20 @@
 """Schema migration, daily partitions and retention for the live bank (schemas `live` and `labels`)."""
 from __future__ import annotations
 
+import gzip
 import logging
+import shutil
+from collections.abc import Iterable
 from datetime import date, timedelta
 from pathlib import Path
 
-import pandas as pd
 from sqlalchemy import Engine, create_engine, text
 
 from live.config import LiveConfig, load_live_config
 
 log = logging.getLogger(__name__)
+LOCK_TIMEOUT_S = 2.0  # DDL on the partitioned parents gives up rather than stall every reader queued behind it
+ARCHIVE_CHUNK_ROWS = 50_000
 
 _TX_COLS = """
     transaction_id TEXT NOT NULL, timestamp TIMESTAMP NOT NULL,
@@ -109,8 +113,11 @@ DDL = [
 ]
 
 
-def make_engine(cfg: LiveConfig) -> Engine:
-    return create_engine(cfg.postgres_uri, pool_pre_ping=True)
+def make_engine(cfg: LiveConfig, statement_timeout_s: float | None = None) -> Engine:
+    """`statement_timeout_s` caps every statement on the engine's connections (the API's: no page or SSE query can
+    hold locks for minutes); None leaves the server default (the bank, worker and warm-up)."""
+    args = {"options": f"-c statement_timeout={int(statement_timeout_s * 1000)}"} if statement_timeout_s else {}
+    return create_engine(cfg.postgres_uri, pool_pre_ping=True, connect_args=args)
 
 
 def migrate(engine: Engine) -> None:
@@ -119,17 +126,23 @@ def migrate(engine: Engine) -> None:
             conn.execute(text(stmt))
 
 
+def free_disk_gb(path: str = ".") -> float:
+    return shutil.disk_usage(path).free / 1e9
+
+
 def _suffix(day: date) -> str:
     return day.strftime("%Y%m%d")
 
 
-def ensure_partitions(engine: Engine, first_day: date, days: int) -> list[str]:
+def ensure_partition_days(engine: Engine, days: Iterable[date], lock_timeout_s: float = LOCK_TIMEOUT_S) -> list[str]:
+    """Create the daily partitions of both tables for `days` (existing ones are skipped). CREATE ... PARTITION OF
+    locks the parent, so it gives up after `lock_timeout_s` instead of queueing every reader behind it."""
     created: list[str] = []
     with engine.begin() as conn:
-        for parent, prefix in (("transactions", "transactions"), ("login_events", "login_events")):
-            for i in range(days):
-                day = first_day + timedelta(days=i)
-                name = f"{prefix}_{_suffix(day)}"
+        conn.execute(text(f"SET LOCAL lock_timeout = '{int(lock_timeout_s * 1000)}ms'"))
+        for parent in ("transactions", "login_events"):
+            for day in sorted(set(days)):
+                name = f"{parent}_{_suffix(day)}"
                 if conn.execute(text("SELECT to_regclass(:n)"), {"n": f"live.{name}"}).scalar():
                     continue
                 conn.execute(text(
@@ -140,34 +153,81 @@ def ensure_partitions(engine: Engine, first_day: date, days: int) -> list[str]:
     return created
 
 
+def ensure_partitions(engine: Engine, first_day: date, days: int) -> list[str]:
+    return ensure_partition_days(engine, [first_day + timedelta(days=i) for i in range(days)])
+
+
 def _archive(engine: Engine, name: str, archive_dir: Path) -> None:
+    """Stream one partition to Parquet (CSV.gz without pyarrow) in bounded chunks; written to a .part file and
+    renamed, so a file under its final name is always complete and a retry skips it."""
     archive_dir.mkdir(parents=True, exist_ok=True)
-    frame = pd.read_sql(text(f"SELECT * FROM live.{name}"), engine)
     try:
-        import pyarrow  # noqa: F401
-        frame.to_parquet(archive_dir / f"{name}.parquet", index=False)
+        import pyarrow as pa
+        import pyarrow.parquet as pq
     except ImportError:
-        log.warning("pyarrow not installed; archiving %s as CSV.gz", name)
-        frame.to_csv(archive_dir / f"{name}.csv.gz", index=False)
+        pa = None
+    final = archive_dir / f"{name}.{'parquet' if pa else 'csv.gz'}"
+    if final.exists():
+        return
+    part = final.with_name(final.name + ".part")
+    raw = engine.raw_connection()
+    try:
+        conn = raw.driver_connection
+        if pa is None:
+            log.warning("pyarrow not installed; archiving %s as CSV.gz", name)
+            with gzip.open(part, "wb") as out, conn.cursor().copy(
+                    f"COPY live.{name} TO STDOUT WITH (FORMAT csv, HEADER)") as cp:
+                for block in cp:
+                    out.write(block)
+        else:
+            types = {"text": pa.string(), "timestamp without time zone": pa.timestamp("us"), "bigint": pa.int64(),
+                     "double precision": pa.float64(), "integer": pa.int32(), "boolean": pa.bool_()}
+            cols = conn.execute("SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = "
+                                "'live' AND table_name = %s ORDER BY ordinal_position", (name,)).fetchall()
+            schema = pa.schema([(c, types[t]) for c, t in cols])
+            with conn.cursor(name=f"archive_{name}") as cur, pq.ParquetWriter(part, schema) as writer:
+                cur.execute(f"SELECT {', '.join(c for c, _ in cols)} FROM live.{name}")
+                while rows := cur.fetchmany(ARCHIVE_CHUNK_ROWS):
+                    writer.write_table(pa.Table.from_arrays(
+                        [pa.array(col, type=f.type) for col, f in zip(zip(*rows), schema)], schema=schema))
+        part.replace(final)
+    finally:
+        part.unlink(missing_ok=True)
+        raw.rollback()
+        raw.close()
 
 
-def drop_old_partitions(engine: Engine, before: date, archive_dir: Path | None) -> list[str]:
-    """Drop daily partitions whose day is earlier than `before`, archiving each first."""
-    with engine.connect() as conn:
-        names = [r[0] for r in conn.execute(text(
-            "SELECT c.relname FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid "
-            "JOIN pg_class p ON p.oid = i.inhparent JOIN pg_namespace n ON n.oid = p.relnamespace "
-            "WHERE n.nspname = 'live' AND p.relname IN ('transactions', 'login_events') ORDER BY c.relname"))]
+def drop_old_partitions(engine: Engine, before: date, archive_dir: Path | None,
+                        lock_timeout_s: float = LOCK_TIMEOUT_S) -> list[str]:
+    """Drop daily partitions whose day is earlier than `before`, archiving each first.
+
+    Each one is detached with DETACH PARTITION ... CONCURRENTLY (Postgres 14+), which never blocks readers of the
+    parent, then dropped. Every lock wait gives up after `lock_timeout_s` and raises; the caller retries later.
+    A partition left half-detached or detached-but-not-dropped by an earlier failure is finished on the retry."""
     cutoff = _suffix(before)
-    dropped = []
-    for name in names:
-        if name.rsplit("_", 1)[1] >= cutoff:
-            continue
-        if archive_dir is not None:
-            _archive(engine, name, archive_dir)
-        with engine.begin() as conn:
-            conn.execute(text(f"DROP TABLE live.{name}"))
-        dropped.append(name)
+    with engine.connect() as conn:
+        conn.execution_options(isolation_level="AUTOCOMMIT")  # DETACH ... CONCURRENTLY refuses a transaction block
+        found = conn.execute(text(
+            "SELECT c.relname, p.relname, coalesce(i.inhdetachpending, false) FROM pg_class c "
+            "JOIN pg_namespace n ON n.oid = c.relnamespace LEFT JOIN pg_inherits i ON i.inhrelid = c.oid "
+            "LEFT JOIN pg_class p ON p.oid = i.inhparent WHERE n.nspname = 'live' AND c.relkind = 'r' "
+            "AND c.relname ~ '^(transactions|login_events)_[0-9]{8}$' ORDER BY 1")).all()
+        concurrently = conn.dialect.server_version_info >= (14,)
+        dropped = []
+        conn.execute(text(f"SET lock_timeout = '{int(lock_timeout_s * 1000)}ms'"))
+        try:
+            for name, parent, pending in found:
+                if name.rsplit("_", 1)[1] >= cutoff:
+                    continue
+                if archive_dir is not None:
+                    _archive(engine, name, archive_dir)
+                if parent and concurrently:
+                    conn.execute(text(f"ALTER TABLE live.{parent} DETACH PARTITION live.{name} "
+                                      + ("FINALIZE" if pending else "CONCURRENTLY")))
+                conn.execute(text(f"DROP TABLE live.{name}"))  # pre-14: DROP waits at most lock_timeout too
+                dropped.append(name)
+        finally:
+            conn.execute(text("RESET lock_timeout"))
     return dropped
 
 

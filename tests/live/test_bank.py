@@ -289,3 +289,33 @@ def test_stale_prefix_step_with_existing_row_keeps_id_exactly_once(db):
     b.tick()
     assert q(db, "SELECT count(*) FROM live.transactions WHERE transaction_id = 'LTX_aaaaaa_000000000001'")[0][0] == 1
     assert q(db, "SELECT count(*) FROM labels.scheme_steps WHERE emitted")[0][0] == 3
+
+
+def test_failing_retention_backs_off_and_never_stops_ticks(db, monkeypatch):
+    calls = []
+
+    def broken(*a, **k):
+        calls.append(1)
+        raise OSError("archive dir not writable")
+
+    monkeypatch.setattr(bank_mod, "drop_old_partitions", broken)
+    monkeypatch.setattr(bank_mod, "burst_count", lambda *a: 10)
+    b = make_bank(db)
+    waits = [b.maintain() for _ in range(3)]
+    assert waits == [60.0, 120.0, 240.0] and b.maintained_day is None and len(calls) == 3
+    assert [b.tick().count for _ in range(3)] == [10, 10, 10]  # the bank keeps emitting; ticks never run retention
+    assert len(calls) == 3
+    monkeypatch.setattr(bank_mod, "drop_old_partitions", lambda *a, **k: [])
+    assert b.maintain() == 60.0 and b.maintained_day == b._bank_time.date() and b.maint_failures == 0
+
+
+def test_retention_runs_once_per_bank_day(db, monkeypatch):
+    calls = []
+    monkeypatch.setattr(bank_mod, "drop_old_partitions", lambda engine, before, archive: calls.append(before) or [])
+    b = make_bank(db)
+    b.maintain()
+    b.maintain()
+    assert calls == [BT.date() - timedelta(days=CFG.retention_bank_days)]
+    b._bank_time += timedelta(days=1)
+    b.maintain()
+    assert len(calls) == 2
