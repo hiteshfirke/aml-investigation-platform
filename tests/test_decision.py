@@ -126,7 +126,8 @@ def _cycle_rows():
 
 def test_fit_vectors_produces_loadable_weights(tmp_path):
     weights = dc.fit_vectors(_cycle_rows())
-    assert set(weights) - {"high_precision_target"} == set(json.loads(dc.DEFAULT_WEIGHTS_PATH.read_text()))
+    assert set(weights) - {"high_precision_target", "alert_budget", "high_set_by"} == set(
+        json.loads(dc.DEFAULT_WEIGHTS_PATH.read_text()))
     assert weights["high_precision_target"] == dc.LIVE_HIGH_PRECISION
     assert weights["signals"] == dc.SIGNALS + ["osint"] and len(weights["weights"]) == len(weights["signals"])
     path = tmp_path / "w.json"
@@ -160,3 +161,11 @@ def test_shipped_live_models_load():
     assert not set(weights["training_simulations"]) & set(weights["transaction_model_simulations"])
     assert tm.load(LIVE_MODEL_PATH) is not None
     assert RollingDetector.from_reference(ANOMALY_REFERENCE_PATH).fits == 1
+
+
+def test_threshold_for_budget_caps_the_share_of_negatives_at_high():
+    scores = [i / 100 for i in range(100)] + [0.995]
+    labels = [0] * 100 + [1]
+    cut = dc._threshold_for_budget(scores, labels, 0.05)
+    assert sum(s >= cut for s, y in zip(scores, labels) if not y) == 5
+    assert dc._threshold_for_budget(scores, labels, 0.0) > 0.99

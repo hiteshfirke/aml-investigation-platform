@@ -346,6 +346,7 @@ def main() -> None:
         "decision_fit": fit_info,
         "decision_weights": {**dict(zip(weights["signals"], weights["weights"])), "intercept": weights["intercept"],
                              "thresholds": weights["thresholds"], "high_precision_target": weights["high_precision_target"],
+                             "alert_budget": weights["alert_budget"], "high_set_by": weights["high_set_by"],
                              "p_sanctions_match_alone": round(decision.probability(weights, [0, 0, 0, 0, 0, 0, 1]), 3),
                              "p_ml_alone": round(decision.probability(weights, [1, 0, 0, 0, 0, 1, 0]), 3)},
         "held_out_alerting": held, "scorecard_held_out": card, "realism": realism, "timing": timing,

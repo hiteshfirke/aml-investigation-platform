@@ -43,6 +43,9 @@ HIGH_PRECISION, MEDIUM_PRECISION = 0.9, 0.2
 # Live fit (per-cycle inputs, account-level): an alert should be right at least half the time. 0.9 on ~30
 # validation positives was unstable and left HIGH recall near 5%.
 LIVE_HIGH_PRECISION = 0.5
+# ...and at most this share of normal (unlabelled) accounts may reach HIGH: the precision target alone, set on the
+# fit period, put 2.5% of held-out normal accounts at HIGH (warm-up 2026-12-10). The stricter cut wins.
+LIVE_ALERT_BUDGET = 0.005
 DEFAULT_WEIGHTS_PATH = Path(__file__).resolve().parents[2] / "models" / "decision_weights.json"
 
 RECOMMENDATIONS = {
@@ -238,15 +241,23 @@ def train(sim_dirs: list[Path], transaction_bundle: dict[str, Any]) -> dict[str,
     }
 
 
+def _threshold_for_budget(scores: list[float], labels: list[int], budget: float) -> float:
+    """Lowest cut at which at most `budget` of the negative accounts score at or above it."""
+    negatives = sorted((s for s, y in zip(scores, labels) if not y), reverse=True)
+    allowed = int(budget * len(negatives))
+    return negatives[allowed] + 1e-9 if allowed < len(negatives) else 0.0
+
+
 def fit_vectors(rows: list[tuple[str, list[float], int]], source: str = "live_warmup",
-                high_precision: float = LIVE_HIGH_PRECISION) -> dict[str, Any]:
+                high_precision: float = LIVE_HIGH_PRECISION, alert_budget: float = LIVE_ALERT_BUDGET) -> dict[str, Any]:
     """Live fusion weights from per-cycle decision inputs: (account, `live_vector`, label) rows, one per account
     per worker cycle, i.e. exactly what `decision_agent` scores at serve time.
 
     Accounts are split 70/30 by a stable hash; fit on the 70%. Thresholds are set per account on the 30%, because
     an account alerts when any of its cycles reaches HIGH: each validation account scores its highest cycle
-    probability, HIGH is the lowest cut with `high_precision` account-level precision and MEDIUM the lowest cut
-    with MEDIUM_PRECISION in the band below it. Then refit on all rows."""
+    probability, HIGH is the stricter of the lowest cut with `high_precision` account-level precision and the
+    lowest cut that puts at most `alert_budget` of the negative accounts at HIGH; MEDIUM is the lowest cut with
+    MEDIUM_PRECISION in the band below it. Then refit on all rows."""
     import zlib
 
     from sklearn.linear_model import LogisticRegression
@@ -261,7 +272,9 @@ def fit_vectors(rows: list[tuple[str, list[float], int]], source: str = "live_wa
             p, label = best.get(account, (0.0, 0))
             best[account] = (max(p, probability(fitted, x)), max(label, y))
     scores, labels = [s for s, _ in best.values()], [y for _, y in best.values()]
-    high = _threshold_for_precision(scores, labels, high_precision)
+    by_precision = _threshold_for_precision(scores, labels, high_precision)
+    by_budget = _threshold_for_budget(scores, labels, alert_budget)
+    high = max(by_precision, by_budget)
     thresholds = {"high": high, "medium": _threshold_for_precision(scores, labels, MEDIUM_PRECISION, below=high)}
     model = LogisticRegression(max_iter=2000).fit([x for _, x, _ in rows], [y for _, _, y in rows])
     return {
@@ -270,6 +283,8 @@ def fit_vectors(rows: list[tuple[str, list[float], int]], source: str = "live_wa
         "intercept": round(float(model.intercept_[0]), 6),
         "thresholds": {k: round(v, 6) for k, v in thresholds.items()},
         "high_precision_target": high_precision,
+        "alert_budget": alert_budget,
+        "high_set_by": "alert_budget" if by_budget > by_precision else "precision",
         "training_simulations": [source],
         "transaction_model_simulations": [],
     }
