@@ -17,6 +17,9 @@ export default function Scorecard({ timeWindow }) {
   }, [timeWindow])
 
   const agents = Object.entries(card?.agents || {})
+  const reasons = card?.decision_recall_by_reason || {}
+  const recall = (key, label) => reasons[key] ? `${label} ${reasons[key].caught}/${reasons[key].positives}` : null
+  const byReason = [recall('scheme_account', 'scheme accounts'), recall('sanctions_exposure', 'sanctions exposures')].filter(Boolean)
   return (
     <div className="panel">
       <div className="panel-header">
@@ -41,7 +44,8 @@ export default function Scorecard({ timeWindow }) {
           </tbody>
         </table>
       )}
-      {card && <p className="mt-2 text-xs text-slate-500">{card.positives.toLocaleString()} labelled of {card.accounts.toLocaleString()} active accounts; an agent catches a scheme when it flags one of its accounts.</p>}
+      {card && byReason.length > 0 && <p className="mt-2 text-sm">Decision alerts: {byReason.join(' · ')}</p>}
+      {card && <p className="mt-2 text-xs text-slate-500">{card.positives.toLocaleString()} labelled of {card.accounts.toLocaleString()} active accounts; a scheme counts as caught when one of its accounts reaches High after the scheme started.</p>}
     </div>
   )
 }
