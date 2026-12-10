@@ -249,6 +249,9 @@ class Bank:
             for s in steps:
                 self._add_step(s, batch, bank_from, bank_to)
             self._permute(batch.logins, "event_id")  # scheme logins must not form a trailing id block
+            # write order sets ingest_seq: shuffle so scheme rows (appended last) take random seq ranks
+            batch.transactions[:] = [batch.transactions[i] for i in self.rng.permutation(len(batch.transactions))]
+            batch.logins[:] = [batch.logins[i] for i in self.rng.permutation(len(batch.logins))]
             wrote = write_batch(self.engine, batch).seconds
             self.scheduler.mark_emitted(steps)
         except Exception:  # noqa: BLE001 - retry next tick; steps stay pending, bank time does not advance

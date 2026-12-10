@@ -203,6 +203,24 @@ def test_scheme_ids_share_prefix_and_interleave_with_normal_ids(db, monkeypatch)
     assert len(seq) == 72 and [x for x, _ in seq] == sorted({x for x, _ in seq})
 
 
+def test_scheme_rows_do_not_take_the_last_ingest_seq_of_each_tick(db, monkeypatch):
+    """ingest_seq order is row order: scheme rows must sit at random ranks, not at the end of every tick."""
+    monkeypatch.setattr(bank_mod, "burst_count", lambda *a: 40)
+    b = make_bank(db)
+    ranks = []
+    for k in range(4):
+        before = q(db, "SELECT coalesce(max(ingest_seq), 0) FROM live.transactions")[0][0]
+        sch = scheme(db, n=4, offsets=[0] * 4)
+        b.scheduler.add(replace(sch, scheme_id=f"SCH_test000000{k}"), b._bank_time - timedelta(hours=1))
+        b.tick()
+        rows = q(db, "SELECT l.scheme_id IS NOT NULL FROM live.transactions t LEFT JOIN labels.transaction_labels l "
+                     f"USING (transaction_id) WHERE t.ingest_seq > {before} ORDER BY t.ingest_seq")
+        assert len(rows) == 44
+        ranks += [i for i, (is_scheme,) in enumerate(rows) if is_scheme]
+    assert len(ranks) == 16
+    assert sum(r >= 40 for r in ranks) < 8  # all-last would put all 16 in the top 4 ranks of their tick
+
+
 def test_scheme_step_time_is_jittered_inside_tick_window_and_sender_logs_in(db):
     b = make_bank(db)
     b.rng = np.random.default_rng(1)
