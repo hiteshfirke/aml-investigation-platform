@@ -87,7 +87,7 @@ def run_cycle_agents(new_rows: list[dict], window: list[dict], accounts: list[st
                      companies: list[dict], beneficiaries: list[dict], graph_metrics: dict, name_index: NameIndex,
                      model: dict | None, weights: dict | None, account_rows: list[dict] = (),
                      prior_results: list[dict] = (), anomaly_state: RollingDetector | None = None,
-                     timings: dict[str, float] | None = None) -> list[dict]:
+                     timings: dict[str, float] | None = None, vectors_out: list | None = None) -> list[dict]:
     """One cycle of agent results in the `_result` shape (decision included).
 
     ML scores only `new_rows` (the window is its feature history); window agents run on `window` and keep
@@ -95,6 +95,8 @@ def run_cycle_agents(new_rows: list[dict], window: list[dict], accounts: list[st
     `prior_results` are earlier ML findings on window transactions, so the decision fuses the latest scores.
     `anomaly_state` scores touched accounts against a periodically refit population (spec 6.1) instead of
     refitting the detectors on every window.
+    `vectors_out` (warm-up only) receives (account, decision input vector) for each touched account: exactly
+    what the Decision Agent fuses this cycle, so its weights can be fit on serve-time inputs.
     """
     touched = set(accounts)
     new_ids = {str(r["transaction_id"]) for r in new_rows}
@@ -120,6 +122,9 @@ def run_cycle_agents(new_rows: list[dict], window: list[dict], accounts: list[st
     results += [r for r in window_results if _touches(r, touched)]
     results += timed("osint", osint_agent, companies, beneficiaries, name_index)
     evidence = results + list(prior_results)
+    if vectors_out is not None:
+        vectors_out += [(a, decision.live_vector(item)) for a, item in decision.account_evidence(evidence, window).items()
+                        if a in touched]
     fused = (timed("decision", decision.decision_agent, evidence, window, weights) if weights
              else timed("decision", combined_risk_agent, evidence))
     return results + [r for r in fused if r["entity_id"] in touched]
@@ -196,6 +201,7 @@ class Worker:
         self.model, self.weights, self.batch_limit = model, weights, batch_limit
         self.last_timings: dict[str, float] = {}
         self.anomaly_state = RollingDetector()
+        self.decision_log: list[tuple[datetime, str, list[float]]] | None = None  # warm-up: per-cycle inputs
 
     def _inputs(self, conn: Connection, new: list[dict], touched: list[str], since: datetime) -> dict:
         window = window_rows(conn, touched, since)
@@ -235,10 +241,14 @@ class Worker:
             inputs = self._inputs(conn, new, touched, bank_time - timedelta(hours=self.cfg.window_bank_hours))
             metrics = self.graph.metrics(touched) if self.graph is not None else {"hotspots": []}
             timings: dict[str, float] = {}
+            vectors = None if self.decision_log is None else []
             results = run_cycle_agents(
                 new, inputs["window"], touched, inputs["logins"], inputs["companies"], inputs["beneficiaries"],
                 metrics, self.name_index, self.model, self.weights, account_rows=inputs["account_rows"],
-                prior_results=inputs["prior_results"], anomaly_state=self.anomaly_state, timings=timings)
+                prior_results=inputs["prior_results"], anomaly_state=self.anomaly_state, timings=timings,
+                vectors_out=vectors)
+            if vectors:
+                self.decision_log += [(bank_time, a, v) for a, v in vectors]
             upsert_scores(conn, results, bank_time)
             opened = upsert_alerts(conn, results, bank_time)
             seq = max(r["ingest_seq"] for r in new)

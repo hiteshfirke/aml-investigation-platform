@@ -117,9 +117,17 @@ def test_osint_sanctions_hit_feeds_the_account():
     assert dc.vector(evidence["A0"]) == [0.9, 0.8, 0.0, 0.0, 0.0, 2.0]  # batch vector unchanged
 
 
-def test_fit_rows_produces_loadable_weights(tmp_path):
-    weights = dc.fit_rows(*_fit_inputs())
-    assert set(weights) == set(json.loads(dc.DEFAULT_WEIGHTS_PATH.read_text()))
+def _cycle_rows():
+    """Each account's evidence as three worker cycles' decision inputs."""
+    results, transactions, positives = _fit_inputs()
+    evidence = dc.account_evidence(results, transactions)
+    return [(a, dc.live_vector(e), int(a in positives)) for a, e in evidence.items() for _ in range(3)]
+
+
+def test_fit_vectors_produces_loadable_weights(tmp_path):
+    weights = dc.fit_vectors(_cycle_rows())
+    assert set(weights) - {"high_precision_target"} == set(json.loads(dc.DEFAULT_WEIGHTS_PATH.read_text()))
+    assert weights["high_precision_target"] == dc.LIVE_HIGH_PRECISION
     assert weights["signals"] == dc.SIGNALS + ["osint"] and len(weights["weights"]) == len(weights["signals"])
     path = tmp_path / "w.json"
     path.write_text(json.dumps(weights))

@@ -66,27 +66,28 @@ def generator_accounts(conn: Connection, since: datetime, until: datetime | None
         {"s": since, "u": until}) if a}
 
 
-def labelled_accounts(conn: Connection, since: datetime, until: datetime | None = None) -> list[tuple[str, str | None]]:
-    """(account, scheme id) for label rows overlapping [since, until): a scheme account from the scheme's start
-    to its end, a sanctions exposure at the exposing transfer."""
-    cut = "" if until is None else " AND l.from_bank < :u"
-    return [tuple(r) for r in conn.execute(text(
-        "SELECT l.account_id, l.scheme_id FROM labels.account_labels l LEFT JOIN labels.schemes s USING (scheme_id) "
-        f"WHERE coalesce(l.to_bank, s.end_bank, l.from_bank) >= :s{cut}"), {"s": since, "u": until})]
-
-
 def scorecard(conn: Connection, since_bank: datetime) -> dict:
     accounts = generator_accounts(conn, since_bank)
-    positives, scheme_accounts = set(), {}
-    for account, scheme in labelled_accounts(conn, since_bank):
+    positives, by_reason = set(), {}
+    for account, reason in conn.execute(text(
+            "SELECT l.account_id, l.reason FROM labels.account_labels l LEFT JOIN labels.schemes s USING (scheme_id) "
+            "WHERE coalesce(l.to_bank, s.end_bank, l.from_bank) >= :s"), {"s": since_bank}):
         if account in accounts:
             positives.add(account)
-        if scheme:
-            scheme_accounts.setdefault(scheme, set()).add(account)
+            by_reason.setdefault(reason, set()).add(account)
     predicted = {a: p & accounts for a, p in _predictions(conn, since_bank).items()}
-    planned = [s for (s,) in conn.execute(text("SELECT scheme_id FROM labels.schemes WHERE end_bank >= :s"),
-                                          {"s": since_bank})]
-    caught = sum(bool(scheme_accounts.get(s, set()) & predicted["decision"]) for s in planned)
+    planned = conn.execute(text("SELECT count(*) FROM labels.schemes WHERE end_bank >= :s"), {"s": since_bank}).scalar()
+    # caught: a scheme account reached HIGH (an alert or a HIGH decision) at or after the scheme started
+    caught = conn.execute(text(
+        "SELECT count(DISTINCT s.scheme_id) FROM labels.schemes s JOIN labels.account_labels l USING (scheme_id) "
+        "WHERE s.end_bank >= :s AND (EXISTS (SELECT 1 FROM live.alerts a WHERE a.account_id = l.account_id "
+        "AND a.last_seen_bank >= s.start_bank) OR EXISTS (SELECT 1 FROM live.agent_scores d "
+        "WHERE d.entity_id = l.account_id AND d.agent_name = 'decision' AND d.bank_time >= s.start_bank "
+        "AND d.result_data->>'risk_level' = 'HIGH'))"), {"s": since_bank}).scalar()
+    decided = predicted["decision"]
     return {"agents": {a: _confusion(p, positives, len(accounts)) for a, p in predicted.items()},
             "positives": len(positives), "accounts": len(accounts),
-            "schemes": {"planned": len(planned), "caught": caught}}
+            "decision_recall_by_reason": {r: {"positives": len(p), "caught": len(p & decided),
+                                              "recall": round(len(p & decided) / len(p), 3)}
+                                          for r, p in sorted(by_reason.items())},
+            "schemes": {"planned": planned, "caught": caught}}

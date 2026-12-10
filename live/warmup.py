@@ -4,16 +4,19 @@
 
 Bank-time timeline (no look-ahead, labels are targets only - no feature reads labels.*):
   [0, 40%)    trains the ML Transaction Agent (`transaction_model.train_rows`);
-  [40%, 70%)  the worker replays it with that model; its agent scores fit the Decision Agent (`decision.fit_rows`)
-              on data the transaction model never saw, as the batch path does;
-  [70%, 100%) held out: replayed with both new models, then scored against labels.* (the printed scorecard).
-Writes models/live_transaction_model.json (+ .meta.json), models/live_decision_weights.json and
-models/live_anomaly_reference.json, which the live worker loads; the batch models stay untouched.
-Never touches any database but the one given by --db / AML_WARMUP_POSTGRES_URI (refuses aml_sim).
+  [40%, 70%)  the worker replays it with that model in live-sized cycles (worker_interval_s x compression bank
+              seconds each); the per-cycle inputs the Decision Agent fuses fit its weights (`decision.fit_vectors`)
+              on data the transaction model never saw;
+  [70%, 100%) held out: replayed with the shipped models and again with the new ones (same cycles, same start
+              state), then scored against labels.* (recall per label reason, schemes caught, normal alert rate).
+Writes live_transaction_model.json (+ .meta.json), live_decision_weights.json and live_anomaly_reference.json to
+--out-dir (default models/, which the live worker loads); the batch models stay untouched.
+Never touches any database but the one given by --db / AML_WARMUP_POSTGRES_URI (refuses any not named *_warmup).
 """
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import logging
 import os
@@ -21,8 +24,10 @@ import queue
 import random
 import threading
 import time
+from collections import defaultdict
 from dataclasses import replace
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import numpy as np
 from sqlalchemy import Engine, make_url, text
@@ -37,7 +42,7 @@ from live.entities import load_offshore, load_sanctions
 from live.population import ensure_population
 from live.profiles import load_profiles
 from live.realism import realism_report
-from live.scorecard import generator_accounts, labelled_accounts, scorecard
+from live.scorecard import generator_accounts, scorecard
 from live.worker import ANOMALY_REFERENCE_PATH, LIVE_MODEL_PATH, LIVE_WEIGHTS_PATH, Worker, load_name_index
 
 log = logging.getLogger(__name__)
@@ -134,58 +139,92 @@ def generate(bank: Bank, engine: Engine, cfg: LiveConfig, end: datetime, scale: 
 
 
 def replay(worker: Worker, engine: Engine, until: datetime, chunk: int) -> int:
-    """Worker cycles over every row with timestamp < `until` (rows arrive in tick order, so seq order)."""
+    """Worker cycles of `chunk` rows over every row with timestamp < `until` (rows arrive in tick order)."""
     with engine.connect() as c:
         split_seq = c.execute(text("SELECT coalesce(max(ingest_seq), 0) FROM live.transactions "
                                    "WHERE timestamp < :u"), {"u": until}).scalar()
-    cycles = 0
-    while True:
-        with engine.connect() as c:
-            last = c.execute(text("SELECT last_seq FROM live.worker_state WHERE id = 1")).scalar()
-            left = c.execute(text("SELECT count(*) FROM live.transactions WHERE ingest_seq > :l AND ingest_seq <= :s"),
-                             {"l": last, "s": split_seq}).scalar()
-        if not left:
-            return cycles
+        last = c.execute(text("SELECT last_seq FROM live.worker_state WHERE id = 1")).scalar()
+        left = c.execute(text("SELECT count(*) FROM live.transactions WHERE ingest_seq > :l AND ingest_seq <= :s"),
+                         {"l": last, "s": split_seq}).scalar()
+    cycles, t0 = 0, time.monotonic()
+    while left > 0:
         worker.batch_limit = min(chunk, left)
         s = worker.cycle()
+        if not s.new_rows:
+            break
+        left -= s.new_rows
         cycles += 1
-        if cycles % 20 == 0:
-            log.info("replay cycle %d rows=%d accounts=%d alerts=%d %.1fs left=%d", cycles, s.new_rows,
-                     s.accounts_touched, s.alerts_opened, s.seconds, left - s.new_rows)
+        if cycles % 500 == 0:
+            log.info("replay cycle %d rows=%d alerts=%d %.2fs/cycle left=%d", cycles, s.new_rows, s.alerts_opened,
+                     (time.monotonic() - t0) / cycles, left)
+    return cycles
 
 
-def _score_rows(conn, since: datetime, until: datetime | None = None) -> list[dict]:
-    """Stored agent findings (not decisions) in the `_result` shape `decision.account_evidence` reads."""
-    cut = "" if until is None else " AND bank_time < :u"
-    return [{"result_id": f"{a}:{e}", "agent_name": a, "entity_id": e, "result_data": d,
-             "entity_type": "TRANSACTION" if a == "transaction" else "ACCOUNT"}
-            for e, a, d in conn.execute(text(
-                "SELECT entity_id, agent_name, result_data FROM live.agent_scores "
-                f"WHERE agent_name <> 'decision' AND bank_time >= :s{cut}"), {"s": since, "u": until})]
+def label_rows(conn) -> list[tuple]:
+    """(account, reason, scheme_id, start, end) for every label: a scheme account from its scheme's start to its
+    end, a sanctions exposure at the exposing transfer."""
+    return [tuple(r) for r in conn.execute(text(
+        "SELECT l.account_id, l.reason, l.scheme_id, coalesce(s.start_bank, l.from_bank), "
+        "coalesce(l.to_bank, s.end_bank, l.from_bank) FROM labels.account_labels l "
+        "LEFT JOIN labels.schemes s USING (scheme_id)"))]
 
 
-def _parties(conn, since: datetime, until: datetime | None = None) -> list[dict]:
-    cut = "" if until is None else " AND timestamp < :u"
-    return [dict(r) for r in conn.execute(text(
-        "SELECT transaction_id, sender_account_id, receiver_account_id, beneficiary_id, company_id "
-        f"FROM live.transactions WHERE timestamp >= :s{cut}"), {"s": since, "u": until}).mappings()]
+def cycle_labels(log_rows: list[tuple], labels: list[tuple], window_hours: float) -> list[tuple[str, list[float], int]]:
+    """Per-cycle decision inputs with their target: positive while the account's label is active, or within one
+    worker window after it (the evidence is still in the window the worker fuses)."""
+    spans = defaultdict(list)
+    for account, _, _, start, end in labels:
+        spans[account].append((start, end + timedelta(hours=window_hours)))
+    return [(a, x, int(any(s <= t <= e for s, e in spans.get(a, ())))) for t, a, x in log_rows]
 
 
-def high_rates(conn, since: datetime, weights_by_name: dict[str, dict | None]) -> dict:
-    """Share of held-out non-positive (normal-traffic) accounts each weights file would put at HIGH, on the
-    same stored evidence; plus the share of scored (flagged-by-any-agent) accounts at HIGH."""
-    evidence = decision.account_evidence(_score_rows(conn, since), _parties(conn, since))
-    accounts = generator_accounts(conn, since)
-    negatives = accounts - {a for a, _ in labelled_accounts(conn, since)}
-    out = {}
-    for name, w in weights_by_name.items():
-        if w is None:
-            continue
-        high = {a for a, item in evidence.items()
-                if decision.level(w, decision.probability(w, decision.live_vector(item))) == "HIGH"}
-        out[name] = {"normal_accounts_high": round(len(high & negatives) / max(len(negatives), 1), 4),
-                     "scored_accounts_high": round(len(high & accounts) / max(len(evidence.keys() & accounts), 1), 4)}
-    return out
+def alert_metrics(log_rows: list[tuple], weights: dict, labels: list[tuple], accounts: set[str],
+                  since: datetime) -> dict:
+    """Held-out alerting as the live worker would do it: an account alerts at any cycle whose decision input
+    reaches HIGH. Recall per label reason, schemes caught (a scheme account at HIGH at or after the scheme's
+    start), and the share of normal (unlabelled) accounts that alert."""
+    last_high: dict[str, datetime] = {}
+    for t, a, x in log_rows:
+        if decision.level(weights, decision.probability(weights, x)) == "HIGH":
+            last_high[a] = max(t, last_high.get(a, t))
+    live = [lab for lab in labels if lab[4] >= since and lab[0] in accounts]
+    by_reason: dict[str, set[str]] = defaultdict(set)
+    schemes: dict[str, tuple[datetime, set[str]]] = {}
+    for account, reason, scheme, start, _ in live:
+        by_reason[reason].add(account)
+        if scheme:
+            schemes.setdefault(scheme, (start, set()))[1].add(account)
+    positives = set().union(*by_reason.values()) if by_reason else set()
+    alerted = set(last_high) & accounts
+    normal = accounts - positives
+    recall = {r: {"positives": len(p), "alerted": len(p & alerted), "recall": round(len(p & alerted) / len(p), 3)}
+              for r, p in sorted(by_reason.items())}
+    caught = sum(any(last_high.get(a, datetime.min) >= start for a in accs) for start, accs in schemes.values())
+    return {"alerted_accounts": len(alerted),
+            "precision": round(len(alerted & positives) / len(alerted), 3) if alerted else None,
+            "recall": round(len(alerted & positives) / len(positives), 3) if positives else None,
+            "recall_by_reason": recall,
+            "schemes": {"active": len(schemes), "caught": caught},
+            "normal_accounts": len(normal), "normal_alerted": len(alerted & normal),
+            "normal_alert_rate": round(len(alerted & normal) / max(len(normal), 1), 5),
+            "sanctions_only_alerts": len(alerted & by_reason.get("sanctions_exposure", set())
+                                         - by_reason.get("scheme_account", set()))}
+
+
+_SNAP = ("agent_scores", "alerts", "worker_state")
+
+
+def snapshot(engine: Engine, restore: bool = False) -> None:
+    """Copy (or put back) the worker's state so two held-out replays start from the same point."""
+    with engine.begin() as c:
+        for t in _SNAP:
+            if restore:
+                c.execute(text(f"TRUNCATE live.{t}"))
+                c.execute(text(f"INSERT INTO live.{t} SELECT * FROM live.snap_{t}"))
+                c.execute(text(f"DROP TABLE live.snap_{t}"))
+            else:
+                c.execute(text(f"DROP TABLE IF EXISTS live.snap_{t}"))
+                c.execute(text(f"CREATE TABLE live.snap_{t} AS SELECT * FROM live.{t}"))
 
 
 def main() -> None:
@@ -197,6 +236,8 @@ def main() -> None:
     parser.add_argument("--fresh", action="store_true", help="drop and recreate the live/labels schemas first")
     parser.add_argument("--accounts", type=int, default=WARMUP_ACCOUNTS, help="warm-up population; customers = 3/4")
     parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--out-dir", type=Path, default=LIVE_MODEL_PATH.parent,
+                        help="where the live_*.json models are written (default models/)")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     started = time.monotonic()
@@ -245,38 +286,70 @@ def main() -> None:
              bundle["training_positives"], bundle["threshold"])
 
     t0 = time.monotonic()
-    old_weights = decision.load()
-    chunk = max(1000, counts["tx"] // max(1, round(args.bank_days * 24)))  # ~one bank hour per cycle
+    old_model, old_weights = transaction_model.load(LIVE_MODEL_PATH), decision.load(LIVE_WEIGHTS_PATH)
+    # Live-sized cycles: one worker interval of bank time at the configured compression (3 s x 10 = 30 bank s).
+    cycle_bank_s = cfg.worker_interval_s * cfg.compression
+    chunk = max(1, round(counts["tx"] / (args.bank_days * 86400 / cycle_bank_s)))
     worker = Worker(cfg, engine, None, load_name_index(cfg), model=bundle, weights=None)
     with engine.begin() as c:  # skip [0, 40%): it is history for the windows, not scored
         c.execute(text("UPDATE live.worker_state SET last_seq = (SELECT coalesce(max(ingest_seq), 0) "
                        "FROM live.transactions WHERE timestamp < :u)"), {"u": tm_split})
+    worker.decision_log = []
     fit_cycles = replay(worker, engine, fit_split, chunk)
     with engine.connect() as c:
-        positives = {a for a, _ in labelled_accounts(c, tm_split, fit_split)}
-        weights = decision.fit_rows(_score_rows(c, tm_split, fit_split), _parties(c, tm_split, fit_split), positives,
-                                    source=f"live_warmup:{START:%Y-%m-%d}+40-70%")
+        labels = label_rows(c)
+    rows = cycle_labels(worker.decision_log, labels, cfg.window_bank_hours)
+    weights = decision.fit_vectors(rows, source=f"live_warmup:{START:%Y-%m-%d}+40-70%")
     weights["transaction_model_simulations"] = bundle["training_simulations"]
-    worker.weights = weights
+    fit_info = {"cycle_rows": len(rows), "positive_rows": sum(y for _, _, y in rows),
+                "accounts": len({a for a, _, _ in rows}), "positive_accounts": len({a for a, _, y in rows if y})}
+    del rows
+    timing["replay_fit_s"] = round(time.monotonic() - t0)
+
+    with engine.connect() as c:
+        held_accounts = generator_accounts(c, fit_split)
+    held: dict[str, dict] = {}
+    start_state = copy.deepcopy(worker.anomaly_state)
+    if old_model and old_weights:  # the shipped models on the same held-out stream, same cycle size
+        t0 = time.monotonic()
+        snapshot(engine)
+        worker.model, worker.weights, worker.decision_log = old_model, old_weights, []
+        replay(worker, engine, end + timedelta(days=1), chunk)
+        held["old (shipped models)"] = alert_metrics(worker.decision_log, old_weights, labels, held_accounts, fit_split)
+        snapshot(engine, restore=True)
+        worker.anomaly_state = copy.deepcopy(start_state)
+        timing["replay_held_out_old_s"] = round(time.monotonic() - t0)
+    t0 = time.monotonic()
+    worker.model, worker.weights, worker.decision_log = bundle, weights, []
     held_cycles = replay(worker, engine, end + timedelta(days=1), chunk)
-    timing["replay_s"] = round(time.monotonic() - t0)
+    held["new (warm-up models)"] = alert_metrics(worker.decision_log, weights, labels, held_accounts, fit_split)
+    if old_weights:  # isolates the fusion change: old weights on the new model's inputs
+        held["old weights, new transaction model"] = alert_metrics(worker.decision_log, old_weights, labels,
+                                                                   held_accounts, fit_split)
+    timing["replay_held_out_s"] = round(time.monotonic() - t0)
 
     with engine.connect() as c:
         card = scorecard(c, fit_split)
-        rates = high_rates(c, fit_split, {"before (shipped weights)": old_weights, "after (warm-up weights)": weights})
         realism = realism_report(c, profiles, START, end, cfg.tx_per_account_day)
-    transaction_model.save(bundle, LIVE_MODEL_PATH)
-    LIVE_WEIGHTS_PATH.write_text(json.dumps(weights, indent=2), encoding="utf-8")
-    worker.anomaly_state.save_reference(ANOMALY_REFERENCE_PATH)
+    out = args.out_dir
+    out.mkdir(parents=True, exist_ok=True)
+    transaction_model.save(bundle, out / LIVE_MODEL_PATH.name)
+    (out / LIVE_WEIGHTS_PATH.name).write_text(json.dumps(weights, indent=2), encoding="utf-8")
+    worker.anomaly_state.save_reference(out / ANOMALY_REFERENCE_PATH.name)
     timing["total_s"] = round(time.monotonic() - started)
     print(json.dumps({
         "population": {"accounts": accounts, "customers": cfg.customers, "scheme_rate_scale": round(scale, 4)},
         "bank": {**counts, "start": str(START), "tm_split": str(tm_split), "fit_split": str(fit_split), "end": str(end)},
-        "worker_cycles": {"fit": fit_cycles, "held_out": held_cycles, "rows_per_cycle": chunk},
+        "worker_cycles": {"fit": fit_cycles, "held_out": held_cycles, "rows_per_cycle": chunk,
+                          "bank_seconds_per_cycle": cycle_bank_s},
         "transaction_model": {k: bundle[k] for k in ("threshold", "training_rows", "training_positives")},
+        "decision_fit": fit_info,
         "decision_weights": {**dict(zip(weights["signals"], weights["weights"])), "intercept": weights["intercept"],
-                             "thresholds": weights["thresholds"], "fit_accounts_positive": len(positives)},
-        "scorecard_held_out": card, "normal_traffic_high_rate": rates, "realism": realism, "timing": timing,
+                             "thresholds": weights["thresholds"], "high_precision_target": weights["high_precision_target"],
+                             "p_sanctions_match_alone": round(decision.probability(weights, [0, 0, 0, 0, 0, 0, 1]), 3),
+                             "p_ml_alone": round(decision.probability(weights, [1, 0, 0, 0, 0, 1, 0]), 3)},
+        "held_out_alerting": held, "scorecard_held_out": card, "realism": realism, "timing": timing,
+        "written_to": str(out),
     }, indent=2, default=str))
 
 

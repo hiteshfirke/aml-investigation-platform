@@ -40,6 +40,9 @@ OSINT_SIGNAL = "osint"
 # bimodal: below the High band, the best band reaches ~20-25% precision (vs ~15% base
 # rate), so Medium means "worth an analyst's look", not "probably fraud".
 HIGH_PRECISION, MEDIUM_PRECISION = 0.9, 0.2
+# Live fit (per-cycle inputs, account-level): an alert should be right at least half the time. 0.9 on ~30
+# validation positives was unstable and left HIGH recall near 5%.
+LIVE_HIGH_PRECISION = 0.5
 DEFAULT_WEIGHTS_PATH = Path(__file__).resolve().parents[2] / "models" / "decision_weights.json"
 
 RECOMMENDATIONS = {
@@ -235,31 +238,38 @@ def train(sim_dirs: list[Path], transaction_bundle: dict[str, Any]) -> dict[str,
     }
 
 
-def fit_rows(results: list[dict[str, Any]], transactions: list[dict[str, Any]], positives: set[str],
-             source: str = "live_warmup") -> dict[str, Any]:
-    """`train` on in-memory agent results (the live bank), with the OSINT input. Flagged accounts are split
-    70/30 by a stable hash: fit on 70%, set the level thresholds on 30%, then refit on all."""
+def fit_vectors(rows: list[tuple[str, list[float], int]], source: str = "live_warmup",
+                high_precision: float = LIVE_HIGH_PRECISION) -> dict[str, Any]:
+    """Live fusion weights from per-cycle decision inputs: (account, `live_vector`, label) rows, one per account
+    per worker cycle, i.e. exactly what `decision_agent` scores at serve time.
+
+    Accounts are split 70/30 by a stable hash; fit on the 70%. Thresholds are set per account on the 30%, because
+    an account alerts when any of its cycles reaches HIGH: each validation account scores its highest cycle
+    probability, HIGH is the lowest cut with `high_precision` account-level precision and MEDIUM the lowest cut
+    with MEDIUM_PRECISION in the band below it. Then refit on all rows."""
     import zlib
 
     from sklearn.linear_model import LogisticRegression
 
-    evidence = account_evidence(results, transactions)
-    accounts = sorted(evidence)
-    X = [live_vector(evidence[a]) for a in accounts]
-    y = [int(a in positives) for a in accounts]
-    val = [zlib.crc32(a.encode()) % 10 < 3 for a in accounts]
-    fit = LogisticRegression(max_iter=2000).fit([x for x, v in zip(X, val) if not v], [t for t, v in zip(y, val) if not v])
+    val = [zlib.crc32(a.encode()) % 10 < 3 for a, _, _ in rows]
+    fit = LogisticRegression(max_iter=2000).fit([x for (_, x, _), v in zip(rows, val) if not v],
+                                                [y for (_, _, y), v in zip(rows, val) if not v])
     fitted = {"weights": fit.coef_[0].tolist(), "intercept": float(fit.intercept_[0])}
-    val_scores = [probability(fitted, x) for x, v in zip(X, val) if v]
-    val_y = [t for t, v in zip(y, val) if v]
-    high = _threshold_for_precision(val_scores, val_y, HIGH_PRECISION)
-    thresholds = {"high": high, "medium": _threshold_for_precision(val_scores, val_y, MEDIUM_PRECISION, below=high)}
-    model = LogisticRegression(max_iter=2000).fit(X, y)
+    best: dict[str, tuple[float, int]] = {}
+    for (account, x, y), v in zip(rows, val):
+        if v:
+            p, label = best.get(account, (0.0, 0))
+            best[account] = (max(p, probability(fitted, x)), max(label, y))
+    scores, labels = [s for s, _ in best.values()], [y for _, y in best.values()]
+    high = _threshold_for_precision(scores, labels, high_precision)
+    thresholds = {"high": high, "medium": _threshold_for_precision(scores, labels, MEDIUM_PRECISION, below=high)}
+    model = LogisticRegression(max_iter=2000).fit([x for _, x, _ in rows], [y for _, _, y in rows])
     return {
         "signals": SIGNALS + [OSINT_SIGNAL],
         "weights": [round(w, 6) for w in model.coef_[0].tolist()],
         "intercept": round(float(model.intercept_[0]), 6),
         "thresholds": {k: round(v, 6) for k, v in thresholds.items()},
+        "high_precision_target": high_precision,
         "training_simulations": [source],
         "transaction_model_simulations": [],
     }

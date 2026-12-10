@@ -56,6 +56,8 @@ def test_scorecard_counts_account_level(mig):
     t = card["agents"]["transaction"]
     assert (t["tp"], t["fp"], t["fn"]) == (1, 1, 1)  # A (tp), X (fp), B (fn)
     assert card["schemes"] == {"planned": 1, "caught": 1}
+    assert card["decision_recall_by_reason"] == {"sanctions_exposure": {"positives": 1, "caught": 0, "recall": 0.0},
+                                                 "scheme_account": {"positives": 1, "caught": 1, "recall": 1.0}}
 
 
 def test_scorecard_excludes_ingest_api_accounts(mig):
@@ -68,3 +70,11 @@ def test_scorecard_excludes_ingest_api_accounts(mig):
     assert card["accounts"] == 8 and card["positives"] == 2
     d = card["agents"]["decision"]
     assert (d["tp"], d["fp"], d["fn"]) == (1, 1, 1)
+
+
+def test_alert_raised_before_the_scheme_started_does_not_count_as_caught(mig):
+    with mig.begin() as c:
+        c.execute(text("UPDATE live.agent_scores SET bank_time = :t WHERE entity_id = 'A'"), {"t": T0 - timedelta(hours=1)})
+        c.execute(text("INSERT INTO live.alerts (alert_id, account_id, first_seen_bank, last_seen_bank) "
+                       "VALUES ('ALT_a', 'A', :t, :t)"), {"t": T0 - timedelta(hours=1)})
+        assert scorecard(c, T0 - timedelta(hours=2))["schemes"] == {"planned": 1, "caught": 0}

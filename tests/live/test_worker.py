@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 from sqlalchemy import event, text
 
+from backend.agents import decision as dc
 from backend.agents import transaction_model as tm
 from backend.agents.anomaly import RollingDetector
 from live import db, worker
@@ -109,6 +110,16 @@ def test_decision_fuses_window_results_for_touched_accounts():
     results = run(window[-1:], window, ["A", "B"], weights=weights)
     decisions = {r["entity_id"]: payload(r) for r in results if r["agent_name"] == "decision"}
     assert not {"X", "Y"} & set(decisions) and decisions["A"]["risk_level"] == "HIGH"
+
+
+def test_vectors_out_are_the_inputs_the_decision_fuses():
+    window = [tx(f"A{i}", "A", "B", minutes=i) for i in range(6)] + [tx(f"X{i}", "X", "Y", minutes=i) for i in range(6)]
+    vectors = []
+    results = run(window[-1:], window, ["A", "B"], weights=SIMILARITY_HIGH, vectors_out=vectors)
+    decisions = {r["entity_id"]: payload(r) for r in results if r["agent_name"] == "decision"}
+    assert {a for a, _ in vectors} == set(decisions) <= {"A", "B"}
+    for account, x in vectors:  # same vector -> same probability as the stored decision
+        assert round(dc.probability(SIMILARITY_HIGH, x), 4) == decisions[account]["risk_probability"]
 
 
 def _population(n=200, seed=1):
