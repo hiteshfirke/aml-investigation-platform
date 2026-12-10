@@ -149,7 +149,8 @@ def upsert_scores(conn: Connection, results: list[dict], bank_time: datetime) ->
 
 
 def upsert_alerts(conn: Connection, results: list[dict], bank_time: datetime) -> int:
-    """One alert row per High account; returns how many this call opened."""
+    """One active alert per High account; returns how many this call opened. A closed alert is never reopened:
+    a new HIGH on its account opens a new alert (new id, new investigation), the closed one keeps its record."""
     opened = 0
     for r in results:
         p = _payload(r)
@@ -159,7 +160,7 @@ def upsert_alerts(conn: Connection, results: list[dict], bank_time: datetime) ->
         row = conn.execute(text(
             "INSERT INTO live.alerts (alert_id, account_id, risk_level, probability, agents, first_seen_bank, "
             "last_seen_bank, status) VALUES (:id, :acc, 'HIGH', :p, CAST(:ag AS JSONB), :t, :t, 'open') "
-            "ON CONFLICT (account_id) DO UPDATE SET risk_level = EXCLUDED.risk_level, "
+            "ON CONFLICT (account_id) WHERE status <> 'closed' DO UPDATE SET risk_level = EXCLUDED.risk_level, "
             "probability = EXCLUDED.probability, agents = EXCLUDED.agents, last_seen_bank = EXCLUDED.last_seen_bank "
             "RETURNING (xmax = 0) AS inserted"),
             {"id": f"ALT_{uuid.uuid4().hex[:12]}", "acc": r["entity_id"], "p": prob,

@@ -172,3 +172,17 @@ def test_api_engine_caps_statement_time(monkeypatch):
     with eng.connect() as c, pytest.raises(OperationalError, match="statement timeout"):
         c.execute(text("SELECT pg_sleep(2)"))
     eng.dispose()
+
+
+@needs_db
+def test_closing_a_case_closes_its_alert(client, engine):
+    with engine.begin() as c:
+        c.execute(text("INSERT INTO live.alerts (alert_id, account_id, risk_level, probability, agents, "
+                       "first_seen_bank, last_seen_bank) VALUES ('ALT_1', 'A', 'HIGH', 0.9, '[]', :t, :t)"), {"t": T0})
+    case = client.post("/api/cases", json={"alert_id": "ALT_1"}).json()
+    assert client.patch(f"/api/cases/{case['case_id']}", json={"status": "INVESTIGATING"}).status_code == 200
+    with engine.connect() as c:
+        assert c.execute(text("SELECT status FROM live.alerts")).scalar() == "open"
+    assert client.patch(f"/api/cases/{case['case_id']}", json={"status": "CLOSED"}).status_code == 200
+    with engine.connect() as c:
+        assert c.execute(text("SELECT status FROM live.alerts")).scalar() == "closed"

@@ -245,6 +245,26 @@ def test_high_account_opens_one_alert(live_db, monkeypatch):
 
 
 @needs_db
+def test_high_after_a_closed_alert_opens_a_new_alert(live_db, monkeypatch):
+    monkeypatch.setattr(worker, "run_cycle_agents", lambda *a, **k: [_high("A")])
+    w = Worker(_cfg(), live_db, None, NameIndex())
+    write_batch(live_db, Batch(transactions=[tx("T1", "A", "B")]))
+    assert w.cycle().alerts_opened == 1
+    with live_db.begin() as c:
+        c.execute(text("UPDATE live.alerts SET status = 'closed'"))
+        c.execute(text("UPDATE live.bank_control SET bank_time = :t"), {"t": T0 + timedelta(hours=5)})
+    write_batch(live_db, Batch(transactions=[tx("T2", "A", "B", minutes=240)]))
+    assert w.cycle().alerts_opened == 1  # the account offended again: a fresh alert, the closed one stays closed
+    write_batch(live_db, Batch(transactions=[tx("T3", "A", "B", minutes=241)]))
+    assert w.cycle().alerts_opened == 0  # ...and later HIGHs update the new open alert
+    with live_db.connect() as c:
+        rows = c.execute(text("SELECT status, first_seen_bank, last_seen_bank FROM live.alerts "
+                              "WHERE account_id = 'A' ORDER BY first_seen_bank")).all()
+    assert rows == [("closed", T0 + timedelta(hours=1), T0 + timedelta(hours=1)),
+                    ("open", T0 + timedelta(hours=5), T0 + timedelta(hours=5))]
+
+
+@needs_db
 def test_agents_never_query_labels_or_public(live_db, monkeypatch):
     write_batch(live_db, Batch(transactions=[tx(f"T{i}", "A", "B", minutes=i) for i in range(6)]))
     monkeypatch.setattr(worker.llm_investigator, "generate", lambda case: {"summary": "ok"})

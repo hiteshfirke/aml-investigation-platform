@@ -28,13 +28,13 @@ generate button, no `sim_id`, no per-simulation files.
 | `GET` | `/api/live/control` | `{running, level, compression, bank_time, status}` |
 | `PUT` | `/api/live/control` | body any of `{running, level, compression}`; returns the control row |
 | `GET` | `/api/live/stream` | Server-Sent Events: `tick` `{bank_time, tps, volume_inr, recent, worker_lag_s, bank_status, planner}` and `alert` events |
-| `GET` | `/api/live/alerts?status=open&limit=100` | list of alerts |
+| `GET` | `/api/live/alerts?status=open&limit=100` | list of alerts (at most one non-closed alert per account; a HIGH on an account whose alert is closed opens a new alert) |
 | `GET` | `/api/live/alerts/{alert_id}` | alert + `scores` + latest `investigation` |
-| `GET` | `/api/live/scorecard?window=` | detection quality against the answer key |
+| `GET` | `/api/live/scorecard?window=` | detection quality against the answer key: per-agent confusion, `decision_recall_by_reason` (`scheme_account`, `sanctions_exposure`), `schemes {planned, caught}` (caught = a scheme account reached HIGH after the scheme started) |
 | `GET` | `/api/live/realism?window=` | realism report against the reference profiles |
 | `GET` | `/api/live/schemes?reveal=true` | planted schemes with their `alert_ids` |
 | `GET` | `/api/live/schemes/{scheme_id}?reveal=true` | one scheme with its `steps` |
-| `POST` | `/api/ingest/transactions` | header `X-Ingest-Key`; body `{"transactions": [...]}` (≤ 5,000) |
+| `POST` | `/api/ingest/transactions` | header `X-Ingest-Key`; body `{"transactions": [...]}` (≤ 5,000) → `{accepted, duplicates}`; any invalid row → `422 {errors: [{index, field, message}], accepted: 0}` (timestamps must lie between the first day inside retention and bank time + 1 day); database unavailable or free disk below `min_free_disk_gb` → `503` with `Retry-After`; key unset → `503`, wrong → `401` |
 
 ## Overview
 
@@ -133,7 +133,7 @@ the accounts of one scheme form one case (`alert_ids`) rather than one case per 
 |---|---|---|
 | `GET` | `/api/cases?status=` | `{cases: [...]}` for alerts seen in the window; unknown status → `400` |
 | `POST` | `/api/cases` | `{alert_id, priority?, assignee?, notes?}` → `201` with the case (the existing one if the alert already has a case); missing or non-string `alert_id`, or non-string `notes`/`assignee` → `422`; unknown alert → `404`; unknown priority → `400` |
-| `PATCH` | `/api/cases/{case_id}` | any of `{status, priority, assignee, disposition, notes}` → the case; non-string values (null ignored) → `422`; unknown status/priority/disposition → `400`; unknown case → `404` |
+| `PATCH` | `/api/cases/{case_id}` | any of `{status, priority, assignee, disposition, notes}` → the case; non-string values (null ignored) → `422`; unknown status/priority/disposition → `400`; unknown case → `404`. `status: CLOSED` also closes the case's alert (one-way) |
 
 ## Agent findings (`live.agent_scores`)
 

@@ -72,6 +72,8 @@ def update_case(engine: Engine, case_id: str, changes: dict[str, Any]) -> dict[s
     with engine.begin() as c:
         found = rows(c, "UPDATE live.cases SET " + ", ".join(f"{key} = :{key}" for key in updates)
                      + " WHERE case_id = :case_id RETURNING *", **updates, case_id=case_id)
+        if found and updates.get("status") == "CLOSED":  # one-way: a later HIGH on the account opens a new alert
+            c.execute(text("UPDATE live.alerts SET status = 'closed' WHERE alert_id = :a"), {"a": found[0]["alert_id"]})
     if not found:
         raise FileNotFoundError("case not found")
     return found[0]

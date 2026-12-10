@@ -68,12 +68,16 @@ DDL = [
         entity_id TEXT NOT NULL, agent_name TEXT NOT NULL, score DOUBLE PRECISION, result_data JSONB,
         bank_time TIMESTAMP, updated_at TIMESTAMP DEFAULT now(), PRIMARY KEY (entity_id, agent_name))""",
     """CREATE TABLE IF NOT EXISTS live.alerts (
-        alert_id TEXT PRIMARY KEY, account_id TEXT NOT NULL UNIQUE, risk_level TEXT, probability DOUBLE PRECISION,
+        alert_id TEXT PRIMARY KEY, account_id TEXT NOT NULL, risk_level TEXT, probability DOUBLE PRECISION,
         agents JSONB, first_seen_bank TIMESTAMP, last_seen_bank TIMESTAMP, status TEXT NOT NULL DEFAULT 'open',
         case_id TEXT)""",
     # Investigator backoff: a failed alert waits until investigate_after before it is retried.
     "ALTER TABLE live.alerts ADD COLUMN IF NOT EXISTS investigation_attempts INT NOT NULL DEFAULT 0",
     "ALTER TABLE live.alerts ADD COLUMN IF NOT EXISTS investigate_after TIMESTAMP",
+    # One active alert per account; a closed alert stays closed and a new HIGH opens a fresh one.
+    "ALTER TABLE live.alerts DROP CONSTRAINT IF EXISTS alerts_account_id_key",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ux_live_alerts_active_account ON live.alerts (account_id) "
+    "WHERE status <> 'closed'",
     # Mirrors public.agent_cases, keyed by alert_id instead of simulation_id/result_id.
     """CREATE TABLE IF NOT EXISTS live.cases (
         case_id VARCHAR(64) PRIMARY KEY, alert_id TEXT NOT NULL UNIQUE, run_id VARCHAR(64),
