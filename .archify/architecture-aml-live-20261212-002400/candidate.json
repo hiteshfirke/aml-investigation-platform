@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AML Investigation Platform — Live Architecture",
+    "locale": "en",
+    "output": "docs/architecture.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/hiteshfirke/aml-investigation-platform.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "28d7d39b0b3bfe1780e834903060ca12c8a13bdd"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "reference-data",
+      "type": "external",
+      "label": "Reference data",
+      "sublabel": "IBM · SAML-D · PaySim · watchlists",
+      "sources": [
+        { "path": "live/profiles.py", "line": 1, "end_line": 1 },
+        { "path": "live/entities.py", "line": 1, "end_line": 1 }
+      ]
+    },
+    {
+      "id": "live-bank",
+      "type": "backend",
+      "label": "Live bank",
+      "sublabel": "Traffic + scheme planner · 1-second ticks",
+      "sources": [
+        { "path": "live/bank.py", "line": 254, "end_line": 280 },
+        { "path": "live/bank.py", "line": 398, "end_line": 425 },
+        { "path": "live/criminal.py", "line": 1, "end_line": 5 }
+      ]
+    },
+    {
+      "id": "bank-feed",
+      "type": "external",
+      "label": "External bank feed",
+      "sublabel": "JSON transactions · key protected",
+      "sources": [
+        { "path": "backend/live_api.py", "line": 59, "end_line": 91 }
+      ]
+    },
+    {
+      "id": "live-store",
+      "type": "database",
+      "label": "PostgreSQL · live.*",
+      "sublabel": "Transactions · scores · alerts · cases · narratives",
+      "sources": [
+        { "path": "live/db.py", "line": 34, "end_line": 40 },
+        { "path": "live/db.py", "line": 60, "end_line": 99 },
+        { "path": "live/writer.py", "line": 47, "end_line": 65 }
+      ]
+    },
+    {
+      "id": "answer-key",
+      "type": "security",
+      "label": "PostgreSQL · labels.*",
+      "sublabel": "Hidden schemes and ground truth",
+      "sources": [
+        { "path": "live/db.py", "line": 101, "end_line": 115 },
+        { "path": "backend/live_api.py", "line": 201, "end_line": 235 }
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "AML worker",
+      "sublabel": "8 agents · new rows + rolling 72-hour window",
+      "sources": [
+        { "path": "live/worker.py", "line": 64, "end_line": 72 },
+        { "path": "live/worker.py", "line": 86, "end_line": 130 },
+        { "path": "live/worker.py", "line": 230, "end_line": 265 }
+      ]
+    },
+    {
+      "id": "investigator",
+      "type": "backend",
+      "label": "Investigator thread",
+      "sublabel": "Case trail · verified narrative · STR draft",
+      "sources": [
+        { "path": "live/worker.py", "line": 267, "end_line": 326 },
+        { "path": "backend/agents/llm_investigator.py", "line": 1, "end_line": 20 }
+      ]
+    },
+    {
+      "id": "neo4j",
+      "type": "database",
+      "label": "Neo4j graph",
+      "sublabel": "Optional · derived account links",
+      "sources": [
+        { "path": "live/bank.py", "line": 290, "end_line": 295 },
+        { "path": "live/worker.py", "line": 243, "end_line": 243 }
+      ]
+    },
+    {
+      "id": "llm-provider",
+      "type": "external",
+      "label": "LLM provider",
+      "sublabel": "Ollama local · Anthropic optional for investigation",
+      "sources": [
+        { "path": "live/criminal.py", "line": 1, "end_line": 5 },
+        { "path": "live/bank.py", "line": 370, "end_line": 373 },
+        { "path": "backend/agents/llm_investigator.py", "line": 1, "end_line": 20 }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "FastAPI",
+      "sublabel": "REST · controls · SSE · gated answer-key routes",
+      "sources": [
+        { "path": "backend/app.py", "line": 36, "end_line": 40 },
+        { "path": "backend/live_api.py", "line": 143, "end_line": 186 },
+        { "path": "backend/live_api.py", "line": 238, "end_line": 293 }
+      ]
+    },
+    {
+      "id": "dashboard",
+      "type": "frontend",
+      "label": "React dashboard",
+      "sublabel": "11 views · investigation and case workflows",
+      "sources": [
+        { "path": "frontend/src/App.jsx", "line": 68, "end_line": 80 },
+        { "path": "frontend/src/api.js", "line": 23, "end_line": 55 }
+      ]
+    }
+  ],
+  "connections": [
+    { "id": "profiles-to-bank", "from": "reference-data", "to": "live-bank", "label": "fit profiles + patterns" },
+    { "id": "entities-to-worker", "from": "reference-data", "to": "worker", "label": "offline name index" },
+    { "id": "planner-model", "from": "live-bank", "to": "llm-provider", "label": "plan scheme · Ollama" },
+    { "id": "bank-live-write", "from": "live-bank", "to": "live-store", "label": "batched transactions + logins", "variant": "emphasis" },
+    { "id": "bank-label-write", "from": "live-bank", "to": "answer-key", "label": "persist schemes + labels", "variant": "security" },
+    { "id": "feed-to-api", "from": "bank-feed", "to": "api", "label": "POST /api/ingest/transactions · X-Ingest-Key" },
+    { "id": "api-live-write", "from": "api", "to": "live-store", "label": "validate + write batch" },
+    { "id": "live-to-worker", "from": "live-store", "to": "worker", "label": "poll ingest_seq + read window", "variant": "emphasis" },
+    { "id": "worker-live-write", "from": "worker", "to": "live-store", "label": "scores · alerts · analyst cases" },
+    { "id": "bank-graph-write", "from": "live-bank", "to": "neo4j", "label": "update derived graph · if enabled", "variant": "dashed" },
+    { "id": "worker-graph-read", "from": "worker", "to": "neo4j", "label": "query graph metrics · if enabled", "variant": "dashed" },
+    { "id": "alerts-to-investigator", "from": "worker", "to": "investigator", "label": "poll open alerts · separate thread" },
+    { "id": "case-prompt", "from": "investigator", "to": "llm-provider", "label": "case facts · optional provider", "variant": "dashed" },
+    { "id": "narrative-save", "from": "investigator", "to": "live-store", "label": "save verified narrative" },
+    { "id": "live-api", "from": "live-store", "to": "api", "label": "serve live data · REST + SSE" },
+    { "id": "labels-api", "from": "answer-key", "to": "api", "label": "scorecard · schemes only with reveal=true", "variant": "security" },
+    { "id": "ui-api", "from": "dashboard", "to": "api", "label": "read · control · investigate", "variant": "emphasis" },
+    { "id": "api-ui", "from": "api", "to": "dashboard", "label": "REST responses + live SSE" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Answer-key separation",
+      "items": [
+        "Scoring reads live.*; it never reads labels.*.",
+        "The scorecard reads the answer key; scheme detail requires reveal=true.",
+        "Batch training and offline evaluation are outside this live-runtime view."
+      ]
+    }
+  ]
+}
