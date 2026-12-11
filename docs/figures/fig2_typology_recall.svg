@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 410" width="1120" height="410" style="background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+
+  <style>
+    .t { font-size: 16px; font-weight: 700; fill: #0f172a; }
+    .sub { font-size: 11.5px; fill: #475569; }
+    .pt { font-size: 13px; font-weight: 700; fill: #1e293b; }
+    .ax { font-size: 11px; fill: #475569; }
+    .lbl { font-size: 11.5px; font-weight: 600; fill: #1e293b; }
+    .val { font-size: 10.5px; font-weight: 700; fill: #0f172a; }
+    .grid { stroke: #e2e8f0; stroke-width: 1; }
+    .axis { stroke: #64748b; stroke-width: 1.3; }
+    .legend { font-size: 11px; font-weight: 600; fill: #334155; }
+  </style>
+
+<text x="28" y="34" class="t">Figure B: Per-Typology Recall Across All Eight AML Laundering Scenarios (Held-Out Seeds)</text>
+<text x="28" y="54" class="sub">Union of 5 held-out simulations: AML-X Scenario Rules &amp; ML XGBoost (transaction level where reported) vs FraudGraph multi-scale (1d+3d)</text>
+<rect x="28" y="72" width="1064" height="316" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+<rect x="540" y="86" width="12" height="12" rx="2" fill="#1d4ed8"/>
+<text x="556" y="96" class="legend">AML-X Scenario Agent</text>
+<rect x="720" y="86" width="12" height="12" rx="2" fill="#10b981"/>
+<text x="736" y="96" class="legend">AML-X XGBoost (tx recall)</text>
+<rect x="900" y="86" width="12" height="12" rx="2" fill="#94a3b8"/>
+<text x="916" y="96" class="legend">FraudGraph (1d+3d union)</text>
+<line x1="72" y1="336.0" x2="1067" y2="336.0" class="grid"/>
+<text x="62" y="340.0" text-anchor="end" class="ax">0%</text>
+<line x1="72" y1="296.0" x2="1067" y2="296.0" class="grid"/>
+<text x="62" y="300.0" text-anchor="end" class="ax">20%</text>
+<line x1="72" y1="256.0" x2="1067" y2="256.0" class="grid"/>
+<text x="62" y="260.0" text-anchor="end" class="ax">40%</text>
+<line x1="72" y1="216.0" x2="1067" y2="216.0" class="grid"/>
+<text x="62" y="220.0" text-anchor="end" class="ax">60%</text>
+<line x1="72" y1="176.0" x2="1067" y2="176.0" class="grid"/>
+<text x="62" y="180.0" text-anchor="end" class="ax">80%</text>
+<line x1="72" y1="136.0" x2="1067" y2="136.0" class="grid"/>
+<text x="62" y="140.0" text-anchor="end" class="ax">100%</text>
+<line x1="72" y1="136" x2="72" y2="336" class="axis"/>
+<line x1="72" y1="336" x2="1067" y2="336" class="axis"/>
+<rect x="91.2" y="136.0" width="26" height="200.0" rx="3" fill="#1d4ed8"/>
+<text x="104.2" y="131.0" text-anchor="middle" class="val" style="font-size:10px;">100%</text>
+<rect x="121.2" y="146.0" width="26" height="190.0" rx="3" fill="#10b981"/>
+<text x="134.2" y="141.0" text-anchor="middle" class="val" style="font-size:10px;">95%</text>
+<rect x="151.2" y="310.0" width="26" height="26.0" rx="3" fill="#94a3b8"/>
+<text x="164.2" y="305.0" text-anchor="middle" class="val" style="font-size:10px;">13%</text>
+<text x="134.2" y="356" text-anchor="middle" class="lbl">Circular transfer</text>
+<rect x="215.6" y="136.0" width="26" height="200.0" rx="3" fill="#1d4ed8"/>
+<text x="228.6" y="131.0" text-anchor="middle" class="val" style="font-size:10px;">100%</text>
+<rect x="245.6" y="138.0" width="26" height="198.0" rx="3" fill="#10b981"/>
+<text x="258.6" y="133.0" text-anchor="middle" class="val" style="font-size:10px;">99%</text>
+<rect x="275.6" y="284.0" width="26" height="52.0" rx="3" fill="#94a3b8"/>
+<text x="288.6" y="279.0" text-anchor="middle" class="val" style="font-size:10px;">26%</text>
+<text x="258.6" y="356" text-anchor="middle" class="lbl">Shell company</text>
+<rect x="339.9" y="136.0" width="26" height="200.0" rx="3" fill="#1d4ed8"/>
+<text x="352.9" y="131.0" text-anchor="middle" class="val" style="font-size:10px;">100%</text>
+<rect x="369.9" y="154.0" width="26" height="182.0" rx="3" fill="#10b981"/>
+<text x="382.9" y="149.0" text-anchor="middle" class="val" style="font-size:10px;">91%</text>
+<rect x="399.9" y="296.0" width="26" height="40.0" rx="3" fill="#94a3b8"/>
+<text x="412.9" y="291.0" text-anchor="middle" class="val" style="font-size:10px;">20%</text>
+<text x="382.9" y="356" text-anchor="middle" class="lbl">Money mule</text>
+<rect x="479.3" y="136.0" width="26" height="200.0" rx="3" fill="#1d4ed8"/>
+<text x="492.3" y="131.0" text-anchor="middle" class="val" style="font-size:10px;">100%</text>
+<rect x="509.3" y="138.0" width="26" height="198.0" rx="3" fill="#94a3b8"/>
+<text x="522.3" y="133.0" text-anchor="middle" class="val" style="font-size:10px;">99%</text>
+<text x="507.3" y="356" text-anchor="middle" class="lbl">Structuring</text>
+<rect x="588.7" y="142.0" width="26" height="194.0" rx="3" fill="#1d4ed8"/>
+<text x="601.7" y="137.0" text-anchor="middle" class="val" style="font-size:10px;">97%</text>
+<rect x="618.7" y="170.0" width="26" height="166.0" rx="3" fill="#10b981"/>
+<text x="631.7" y="165.0" text-anchor="middle" class="val" style="font-size:10px;">83%</text>
+<rect x="648.7" y="296.0" width="26" height="40.0" rx="3" fill="#94a3b8"/>
+<text x="661.7" y="291.0" text-anchor="middle" class="val" style="font-size:10px;">20%</text>
+<text x="631.7" y="356" text-anchor="middle" class="lbl">Funnel account</text>
+<rect x="713.1" y="148.0" width="26" height="188.0" rx="3" fill="#1d4ed8"/>
+<text x="726.1" y="143.0" text-anchor="middle" class="val" style="font-size:10px;">94%</text>
+<rect x="743.1" y="146.0" width="26" height="190.0" rx="3" fill="#10b981"/>
+<text x="756.1" y="141.0" text-anchor="middle" class="val" style="font-size:10px;">95%</text>
+<rect x="773.1" y="298.0" width="26" height="38.0" rx="3" fill="#94a3b8"/>
+<text x="786.1" y="293.0" text-anchor="middle" class="val" style="font-size:10px;">19%</text>
+<text x="756.1" y="356" text-anchor="middle" class="lbl">Layering</text>
+<rect x="837.4" y="154.0" width="26" height="182.0" rx="3" fill="#1d4ed8"/>
+<text x="850.4" y="149.0" text-anchor="middle" class="val" style="font-size:10px;">91%</text>
+<rect x="867.4" y="230.0" width="26" height="106.0" rx="3" fill="#10b981"/>
+<text x="880.4" y="225.0" text-anchor="middle" class="val" style="font-size:10px;">53%</text>
+<rect x="897.4" y="296.0" width="26" height="40.0" rx="3" fill="#94a3b8"/>
+<text x="910.4" y="291.0" text-anchor="middle" class="val" style="font-size:10px;">20%</text>
+<text x="880.4" y="356" text-anchor="middle" class="lbl">Cross-border chain</text>
+<rect x="961.8" y="174.0" width="26" height="162.0" rx="3" fill="#1d4ed8"/>
+<text x="974.8" y="169.0" text-anchor="middle" class="val" style="font-size:10px;">81%</text>
+<rect x="991.8" y="136.0" width="26" height="200.0" rx="3" fill="#10b981"/>
+<text x="1004.8" y="131.0" text-anchor="middle" class="val" style="font-size:10px;">100%</text>
+<rect x="1021.8" y="300.0" width="26" height="36.0" rx="3" fill="#94a3b8"/>
+<text x="1034.8" y="295.0" text-anchor="middle" class="val" style="font-size:10px;">18%</text>
+<text x="1004.8" y="356" text-anchor="middle" class="lbl">Dormant reactivation</text>
+</svg>

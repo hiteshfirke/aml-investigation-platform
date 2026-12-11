@@ -6,6 +6,8 @@ A synthetic Indian bank runs continuously and writes bursty, per-second traffic 
 Decision Agent fuses their evidence into alerts, and an LLM investigator writes each case up. A FastAPI + React
 dashboard shows all of it live, with a hidden answer key to score the agents against.
 
+- **Research & verification docs:** [ARCHITECTURE.md](ARCHITECTURE.md) (Archify-verified architecture & code audit), [PROOF.md](PROOF.md) (live confusion matrices, held-out ablations, FraudGraph comparison, UI figures), and [paper/](paper/README.md) (IEEEtran LaTeX manuscript, BibTeX, CSV tables, SVG/PNG plots).
+
 ## Quick start (live mode)
 
 Needs Python 3.11+, PostgreSQL on `localhost:5432` (a database such as `aml_live` owned by the configured user),

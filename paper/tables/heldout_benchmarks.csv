@@ -1,0 +1,13 @@
+suite,method,precision,recall,f1,pr_auc,notes
+transaction_agent,XGBoost (14 leak-free features),0.92+-0.02,0.91+-0.02,0.91+-0.01,0.970,Trained 8 sims evaluated 5 unseen seeds
+transaction_agent,Random Forest (14 leak-free features),0.90+-0.01,0.93+-0.02,0.91+-0.01,0.970,Same leak-free feature matrix
+transaction_agent,Typology rules (Scenario Agent),0.85+-0.03,0.97+-0.01,0.91+-0.02,,Graph & temporal pattern rules
+transaction_agent,Previous rule Transaction Agent,0.17+-0.02,0.36+-0.07,0.23+-0.01,,Legacy heuristic baseline
+decision_fusion,Decision Agent (Learned Logistic Fusion),0.933,0.939,,0.979,HIGH precision=0.933; HIGH+MED recall=0.939
+decision_fusion,Strongest single agent signal,,,,0.949,Leave-one-out upper single bound
+decision_fusion,Agreeing agents count,,,,0.821,Corroboration count alone
+decision_fusion,Previous heuristic combiner,,,,0.420,max_score + 15 per extra agent
+anomaly_ensemble,Isolation Forest + One-Class SVM,0.459,0.156,,0.289,Unsupervised top 5% review budget (base rate 0.15)
+anomaly_ensemble,Isolation Forest (300 trees),0.489,0.167,,0.284,Peak burst features
+anomaly_ensemble,One-Class SVM (RBF nu=0.05),0.434,0.148,,0.282,Peak burst features
+anomaly_ensemble,MLP Autoencoder (11-8-3-8-11),0.317,0.108,,0.245,Reconstruction error alone

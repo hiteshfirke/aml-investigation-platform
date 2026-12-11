@@ -1,0 +1,161 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{url}
+\usepackage{hyperref}
+
+\title{AML-X: An Explainable Multi-Agent Platform for Real-Time Anti-Money Laundering Detection and Grounded Investigation}
+
+\author{
+  \IEEEauthorblockN{Hitesh Firke}
+  \IEEEauthorblockA{AML-X Research Platform \\
+  \url{https://github.com/hiteshfirke/aml-investigation-platform}}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Conventional anti-money laundering (AML) engines suffer from severe false-positive fatigue, brittle rule-only heuristics, ground-truth label leakage across simulator features, and opaque risk scores that slow down compliance analysts. We present \textbf{AML-X}, a continuous live synthetic banking engine and eight-agent explainable AML investigation platform running over daily partitioned PostgreSQL event logs. AML-X enforces a strict schema-level \textit{Label Firewall} (\texttt{live.*} vs.\ \texttt{labels.*}) and removes five simulator-artifact fields from training features to prevent artificial inflation. On five untouched held-out multi-typology simulations, the leak-free XGBoost Transaction Agent achieves $F_1 = 0.91 \pm 0.01$ ($\text{PR-AUC} = 0.97$) versus $F_1 = 0.23$ for legacy rules; the learned Logistic Decision Fusion combines seven agent signals to reach $\text{PR-AUC} = 0.979$ and $93.3\%$ high-risk precision; and the Scenario Agent reaches $F_1 = 0.857 \pm 0.020$ versus $0.309 \pm 0.023$ for a re-implemented Graph Drift Index (FraudGraph) baseline. On a running $150{,}000$-customer live bank ($154{,}917$ active accounts; $337{,}455$ window transactions), calibrating the High-alert tier to a $\le 0.5\%$ normal-account false-positive budget yields $98.6\%$ Decision precision ($73\text{ TP},\,1\text{ FP}$, $\text{FPR} = 0.0006\%$) and $97.3\%$ recall on sanctions exposures. Finally, a proportional fund-flow tracer ($0.93$ trail completeness) feeds a locally hosted LLM Investigator (\texttt{qwen2.5:14b}) guarded by an automated entity-ID and INR-amount verifier ($6/6$ verified narratives with zero invented IDs).
+\end{abstract}
+
+\begin{IEEEkeywords}
+Anti-Money Laundering, Multi-Agent Systems, XGBoost, Evidence Fusion, Explainable AI, Grounded LLM Investigation
+\end{IEEEkeywords}
+
+\section{Introduction}
+Financial crime spans coordinated multi-hop topologies---structuring, money-mule rings, layering, circular transfers, funnel accounts, shell pass-throughs, dormant reactivation, and cross-border chains---rather than isolated suspicious transfers. Existing rule engines trigger excessive false alarms, while single-method graph detectors struggle when benign background traffic becomes dense or spans multi-day payment rails \cite{fraudgraph2026}. Furthermore, academic AML benchmarks frequently fail in practice due to two methodological flaws: (1) allowing generator artifacts (such as missing beneficiary metadata or synthetic IP markers) to leak into tree splits, and (2) emitting scalar risk numbers without reconstructing end-to-end money movement or Suspicious Transaction Report (STR) narratives.
+
+AML-X addresses these gaps end to end with four main contributions:
+\begin{enumerate}
+  \item \textbf{Partitioned Live Synthetic Bank with Label Firewall:} A $1\times$--$60\times$ clock-compressed banking simulator calibrated to IBM AML \cite{altman2023ibm}, optional SAML-D \cite{oztas2023samld}/PaySim \cite{lopez2016paysim} profiles, and offline OpenSanctions/ICIJ watchlists \cite{opensanctions,icij_offshore}, isolating ground truth in \texttt{labels.*}.
+  \item \textbf{Leak-Free Hybrid Multi-Agent Scoring:} Eight complementary agents fusing a 14-feature XGBoost model \cite{chen2016xgboost}, eight temporal graph typology rules, an unsupervised Isolation Forest + One-Class SVM ensemble \cite{liu2008isolation,scholkopf2001estimating}, offline OSINT watchlist matching, behavioral/similarity signals, and budget-constrained logistic Decision fusion.
+  \item \textbf{Proportional Fund Tracing \& Verified LLM Reports:} Account-role attribution (\textit{Origin} $\rightarrow$ \textit{Exit}) and structured local LLM synthesis (\texttt{qwen2.5:14b} \cite{qwen25}) checked deterministically against case IDs and INR amounts.
+  \item \textbf{Verified Interactive Investigation UI \& Open Evaluation:} An 11-view FastAPI + React dashboard audited statically via \texttt{tt-a1i/archify} \cite{archify2026} and empirically against held-out seeds and live stream scorecards.
+\end{enumerate}
+
+\section{System Architecture}
+Figure~\ref{fig:architecture} illustrates the four-layer architecture verified against repository commit \texttt{7ccd502} using Archify \cite{archify2026}. Data ingestion writes validated transfers (up to $5{,}000$ rows per authenticated call) and simulated bank traffic into daily partitioned PostgreSQL~18 tables (\texttt{live.transactions}, \texttt{live.login\_events}) with zero-downtime $14$-day Parquet archival via \texttt{DETACH PARTITION CONCURRENTLY}. Every $3\text{ s}$, the streaming worker queries only \texttt{live.*} over a rolling $72$-bank-hour window, never reading \texttt{labels.*}, which is accessible strictly via gated evaluation endpoints (\texttt{/api/live/scorecard}, \texttt{?reveal=true}).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../docs/architecture.png}
+  \caption{AML-X four-layer architecture audited with Archify (\texttt{validate}, \texttt{deliver}, \texttt{check}, and \texttt{browser-check} passed; zero edge crossovers; 21/21 source citations verified).}
+  \label{fig:architecture}
+\end{figure*}
+
+\section{Methodology}
+
+\subsection{Leak-Free ML Transaction Agent}
+Every account-to-account transfer is vectorized over $14$ strictly causal behavioural features computed up to the transaction timestamp: \texttt{log\_amount}, \texttt{amount\_percentile}, \texttt{amount\_vs\_sender\_median}, \texttt{cross\_border}, \texttt{sender\_out\_72h}, \texttt{sender\_receivers\_72h}, \texttt{sender\_in\_72h}, \texttt{pass\_through\_ratio}, \texttt{pair\_repeats\_72h}, \texttt{receiver\_senders\_48h}, \texttt{hours\_since\_sender\_active}, \texttt{sender\_devices\_7d}, \texttt{sender\_dormant}, and \texttt{receiver\_dormant}. Five artifact columns (beneficiary presence, company reference presence, channel/type subset, IP mismatch, and fixed clock-hour alignment) are explicitly excluded; otherwise an artifact-only tree reaches $\text{PR-AUC} = 0.910$ without learning laundering behaviour. XGBoost ($300$ trees, depth $5$, class-balanced via \texttt{scale\_pos\_weight}) is trained in \texttt{models/live\_transaction\_model.json} ($240{,}935$ warm-up rows, $818$ positives, threshold $0.9245$).
+
+\subsection{Typologies, Unsupervised Ensemble, and Decision Fusion}
+Eight typology detectors (\texttt{typologies.py}) identify explicit multi-transfer patterns, while an unsupervised ensemble combines Isolation Forest ($300$ trees) and One-Class SVM ($\text{RBF}, \nu=0.05$) over peak-burst account features (top $5\%$ alert budget; an MLP $11\text{-}8\text{-}3\text{-}8\text{-}11$ autoencoder is also computed). The Decision Agent fuses seven normalized agent signals $\mathbf{x} \in \mathbb{R}^7$ (\texttt{ml\_transaction}, \texttt{scenario}, \texttt{anomaly}, \texttt{behavior}, \texttt{similarity}, \texttt{corroborating\_agents}, and \texttt{osint}) via logistic regression:
+\begin{equation}
+  p(\text{risk}) = \sigma\!\left(\beta_0 + \sum_{k=1}^{7} w_k x_k\right), \quad \text{score} = \text{round}(100 \cdot p).
+\end{equation}
+To prevent alert flooding in production streams, the \textsc{High} threshold is bounded by the stricter of a validation precision target and a $\le 0.5\%$ normal-account false-positive cap (\texttt{LIVE\_ALERT\_BUDGET = 0.005}).
+
+\subsection{Money Trail Reconstruction \& Grounded LLM Verification}
+For each alerted pattern or connected scheme cluster, proportional fund tracing computes sender/receiver balances along time-ordered hops, classifies node roles (\textit{Origin}, \textit{Distributor}, \textit{Intermediary}, \textit{Collector}, \textit{Exit}), and quantifies unreturned funds at risk. Rather than exposing raw databases to an unconstrained generative model, \texttt{llm\_investigator.py} passes a schema-constrained prompt to local Ollama (\texttt{qwen2.5:14b}, temperature $0$, $16\text{k}$ context) or opt-in Anthropic Claude, then enforces deterministic post-generation checks: (1) every cited account, transaction, company, or device identifier must exist in the case payload (else the output is rejected in favor of a deterministic template), (2) every finding must cite concrete evidence IDs, and (3) every formatted INR amount is checked against case figures within tolerance ($\pm 1\text{ INR}$ or $\pm 0.5\%$). Verified narratives feed downloadable Markdown STR drafts.
+
+\section{Experimental Results}
+
+\subsection{Live Streaming Confusion Matrix \& Traffic Realism}
+We evaluate AML-X live over PostgreSQL (\texttt{window=24h}, bank time \texttt{2026-12-12T03:45}) spanning $150{,}000$ customers, $200{,}000$ accounts, $337{,}455$ window transactions, $171{,}382$ graph links ($2.21$ avg counterparties), and $84{,}748$ agent findings across $154{,}917$ active accounts ($268$ labelled positives, $154{,}649$ negatives). Table~\ref{tab:live_confusion} reports the full live confusion matrices. Figure~\ref{fig:ablation_realism}(b) shows the statistical realism check against IBM HI-Small priors: \textbf{87.4 / 100} overall (Channel Mix $\text{TV}=0.0009 \rightarrow 99.9$, Amounts $\text{KS}=0.0065 \rightarrow 99.4$, Tx/Day $=2.855 \rightarrow 95.2$, Out-Degree $\text{KS}=0.1099 \rightarrow 89.0$, Default Hourly Curve $\rightarrow 53.5$).
+
+\begin{table*}[t]
+\centering
+\caption{Live Streaming Multi-Agent Confusion Matrices ($N = 154{,}917$ active accounts, $268$ positives, \texttt{window=24h})}
+\label{tab:live_confusion}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Agent & TP & FP & FN & TN & Accuracy & Specificity & FPR & Precision & Recall & $F_1$ \\
+\midrule
+\textbf{Decision Fusion} & \textbf{73} & \textbf{1} & 195 & 154,648 & \textbf{99.87\%} & \textbf{99.999\%} & \textbf{0.0006\%} & \textbf{0.986} & 0.272 & \textbf{0.427} \\
+OSINT Watchlist & 75 & 10 & 193 & 154,639 & 99.87\% & 99.994\% & 0.0065\% & 0.882 & 0.280 & 0.425 \\
+Transaction (XGBoost) & 76 & 2,692 & 192 & 151,957 & 98.14\% & 98.259\% & 1.7407\% & 0.027 & 0.284 & 0.050 \\
+Similarity Rules & 24 & 3,587 & 244 & 151,062 & 97.53\% & 97.681\% & 2.3194\% & 0.007 & 0.090 & 0.012 \\
+Scenario (Typologies) & 173 & 38,958 & \textbf{95} & 115,691 & 74.79\% & 74.809\% & 25.1912\% & 0.004 & \textbf{0.646} & 0.009 \\
+Anomaly (IF+OCSVM) & 43 & 11,064 & 225 & 143,585 & 92.71\% & 92.846\% & 7.1543\% & 0.004 & 0.160 & 0.008 \\
+Behavior Thresholds & 0 & 1 & 268 & 154,648 & 99.83\% & 99.999\% & 0.0006\% & 0.000 & 0.000 & 0.000 \\
+Graph (Neo4j offline) & 0 & 0 & 268 & 154,649 & 99.83\% & 100.000\% & 0.0000\% & 0.000 & 0.000 & 0.000 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Notice how Scenario alone triggers $38{,}958$ false positives under rapid $24\text{h}$ stream conditions while achieving the highest raw recall ($0.646$), whereas Decision Fusion suppresses false positives down to $1$ ($\text{FPR}=0.0006\%$, $98.6\%$ precision) with $97.3\%$ recall on sanctions exposures ($73/75$). Graph reports $0$ because optional Neo4j was offline; live Behavior finds sparse anomalies because default traffic assigns one device per customer.
+
+\subsection{Held-Out Multi-Seed Evaluation, Ablations, and Baseline Comparison}
+Across five untouched held-out simulations (seeds $101, 202, 303, 404, 505$; $\sim 190$ positive accounts per run), Figure~\ref{fig:model_comparison}, Figure~\ref{fig:typology_recall}, and Table~\ref{tab:comparison} quantify component quality and compare AML-X against baselines and a re-implementation of \textbf{FraudGraph} \cite{fraudgraph2026} (Graph Drift Index + multi-scale Louvain windows). AML-X achieves $F_1 = 0.857 \pm 0.020$ at account level versus $0.309 \pm 0.023$ for FraudGraph ($1\text{d}+3\text{d}$) and $0.334$ for a volume/degree rule baseline. On Decision fusion, learned weights achieve $\text{PR-AUC} = 0.979$ ($93.3\%$ High precision, $93.9\%$ High+Medium recall) versus $0.420$ for the legacy heuristic combiner. Feature ablation in Figure~\ref{fig:ablation_realism}(a) confirms that behavioural and graph features carry the XGBoost detector ($\text{PR-AUC}$ drops from $0.977$ to $0.324$ with amount alone).
+
+\begin{table}[t]
+\centering
+\caption{Account-Level Comparison on 5 Held-Out Seeds (Mean $\pm$ Std)}
+\label{tab:comparison}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & Precision & Recall & $F_1$ & FPR \\
+\midrule
+Rule baseline & $0.223{\scriptstyle\pm.01}$ & $0.664{\scriptstyle\pm.04}$ & $0.334{\scriptstyle\pm.02}$ & .397 \\
+Isolation Forest (5\%) & $0.508{\scriptstyle\pm.09}$ & $0.173{\scriptstyle\pm.03}$ & $0.258{\scriptstyle\pm.05}$ & .029 \\
+FraudGraph (GDI 5\%) & $0.471{\scriptstyle\pm.07}$ & $0.161{\scriptstyle\pm.03}$ & $0.239{\scriptstyle\pm.04}$ & .031 \\
+FraudGraph (1d+3d) & $0.374{\scriptstyle\pm.03}$ & $0.263{\scriptstyle\pm.02}$ & $0.309{\scriptstyle\pm.02}$ & .076 \\
+FraudGraph (236 flags) & $0.255{\scriptstyle\pm.03}$ & $0.316{\scriptstyle\pm.04}$ & $0.282{\scriptstyle\pm.03}$ & .159 \\
+\textbf{AML-X Scenario (all)} & $\mathbf{0.776{\scriptstyle\pm.03}}$ & $\mathbf{0.958{\scriptstyle\pm.02}}$ & $\mathbf{0.857{\scriptstyle\pm.02}}$ & .048 \\
+AML-X Scenario (primary) & $\mathbf{0.857{\scriptstyle\pm.02}}$ & $0.264{\scriptstyle\pm.01}$ & $0.404{\scriptstyle\pm.01}$ & \textbf{.008} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../docs/figures/fig1_model_comparison.png}
+  \caption{(a) Account-level precision, recall, and $F_1$ vs.\ baselines on 5 held-out simulations; (b) Evidence fusion combiner $\text{PR-AUC}$ comparison.}
+  \label{fig:model_comparison}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../docs/figures/fig2_typology_recall.png}
+  \caption{Account-level recall across all 8 AML typologies (AML-X Scenario Agent and leak-free XGBoost vs.\ FraudGraph $1\text{d}+3\text{d}$ union).}
+  \label{fig:typology_recall}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../docs/figures/fig3_ablation_realism.png}
+  \caption{(a) XGBoost leak-free feature ablation ($\text{PR-AUC}$); (b) Live bank statistical realism scorecard across five distributional dimensions.}
+  \label{fig:ablation_realism}
+\end{figure*}
+
+\subsection{Investigation Reconstruction, LLM Verification, and Interactive UI}
+Across five held-out seeds, the Money Trail module attains $0.93 \pm 0.01$ trail completeness, $0.89 \pm 0.03$ account purity, $0.91 \pm 0.03$ role classification accuracy, $0.91 \pm 0.02$ final-holder recall, $0.18 \pm 0.11$ relative amount-at-risk error, and $1.00$ shell-company identification. Running \texttt{qwen2.5:14b} locally yielded $6/6$ verified investigation narratives with $0$ invented identifiers and $0$ mismatched INR amounts ($56$--$73\text{ s}$ per case). Figure~\ref{fig:money_trail_ui} showcases the interactive Network Intelligence ego-graph and Money Trail investigation workspace captured via Playwright.
+
+\begin{figure*}[t]
+  \centering
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{../docs/screenshots/08_network_intelligence.png}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{../docs/screenshots/11_money_trail.png}
+  \end{minipage}
+  \caption{Interactive UI captures (1440px): (left) Network Intelligence SVG ego-graph and structure drilldowns; (right) Money Trail proportional flow diagram, role table, and verified investigator narrative.}
+  \label{fig:money_trail_ui}
+\end{figure*}
+
+\section{Limitations \& Ethical Statement}
+\textbf{Limitations:} Scenario rules reflect multi-day synthetic patterns tuned to AML-X; fair cross-benchmarking requires running AML-X detectors on external FraudGraph UPI streams and labeled IBM AML \cite{altman2023ibm} graphs. Behavior thresholding and route similarity currently lack per-customer longitudinal baselines and vector embeddings. In the live scorecard, multi-stage \texttt{scheme\_account} recall under strict $0.5\%$ alert-budget calibration lags single-agent recall on short windows and warrants longer-horizon tuning.
+
+\textbf{Ethical Use:} Although live watchlists plant real OpenSanctions \cite{opensanctions} and ICIJ Offshore Leaks \cite{icij_offshore} entity names, all accounts, balances, transfers, and laundering schemes in AML-X are purely synthetic and make no factual claim about real individuals or legal entities.
+
+\section{Conclusion}
+AML-X demonstrates that coupling partitioned real-time transaction streams, strict observable/ground-truth label isolation, leak-free multi-agent fusion, budget-calibrated alerts, and verifier-checked local LLM synthesis resolves alert fatigue while delivering transparent, auditable financial crime investigations.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

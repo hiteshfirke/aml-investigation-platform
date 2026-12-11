@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 400" width="1120" height="400" style="background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+
+  <style>
+    .t { font-size: 16px; font-weight: 700; fill: #0f172a; }
+    .sub { font-size: 11.5px; fill: #475569; }
+    .pt { font-size: 13px; font-weight: 700; fill: #1e293b; }
+    .ax { font-size: 11px; fill: #475569; }
+    .lbl { font-size: 11.5px; font-weight: 600; fill: #1e293b; }
+    .val { font-size: 10.5px; font-weight: 700; fill: #0f172a; }
+    .grid { stroke: #e2e8f0; stroke-width: 1; }
+    .axis { stroke: #64748b; stroke-width: 1.3; }
+    .legend { font-size: 11px; font-weight: 600; fill: #334155; }
+  </style>
+
+<text x="28" y="34" class="t">Figure C: Leak-Free Feature Ablation &amp; Live Bank Statistical Realism (/100)</text>
+<text x="28" y="54" class="sub">Left: XGBoost PR-AUC across leak-free feature groups; Right: KS / Total-Variation similarity against IBM HI-Small reference priors (n=337,455 live tx)</text>
+<rect x="28" y="72" width="525" height="308" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+<rect x="572" y="72" width="520" height="308" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="46" y="98" class="pt">(a) XGBoost Leak-Free Feature Ablation (PR-AUC)</text>
+<text x="590" y="98" class="pt">(b) Live Bank Traffic Realism Scorecard (/100)</text>
+<line x1="50.0" y1="126" x2="50.0" y2="338" class="grid"/>
+<text x="50.0" y="356" text-anchor="middle" class="ax">0.0</text>
+<line x1="134.0" y1="126" x2="134.0" y2="338" class="grid"/>
+<text x="134.0" y="356" text-anchor="middle" class="ax">0.2</text>
+<line x1="218.0" y1="126" x2="218.0" y2="338" class="grid"/>
+<text x="218.0" y="356" text-anchor="middle" class="ax">0.4</text>
+<line x1="302.0" y1="126" x2="302.0" y2="338" class="grid"/>
+<text x="302.0" y="356" text-anchor="middle" class="ax">0.6</text>
+<line x1="386.0" y1="126" x2="386.0" y2="338" class="grid"/>
+<text x="386.0" y="356" text-anchor="middle" class="ax">0.8</text>
+<line x1="470.0" y1="126" x2="470.0" y2="338" class="grid"/>
+<text x="470.0" y="356" text-anchor="middle" class="ax">1.0</text>
+<line x1="50" y1="126" x2="50" y2="338" class="axis"/>
+<text x="54" y="136" class="lbl">All 14 Leak-Free Features</text>
+<rect x="50" y="142" width="410.3" height="22" rx="4" fill="#2563eb"/>
+<text x="468.3" y="157" class="val">0.977</text>
+<text x="54" y="188" class="lbl">Without cross_border Feature</text>
+<rect x="50" y="194" width="366.7" height="22" rx="4" fill="#3b82f6"/>
+<text x="424.7" y="209" class="val">0.873</text>
+<text x="54" y="240" class="lbl">Behaviour &amp; Graph Only (No Amount)</text>
+<rect x="50" y="246" width="300.3" height="22" rx="4" fill="#60a5fa"/>
+<text x="358.3" y="261" class="val">0.715</text>
+<text x="54" y="292" class="lbl">Amount Features Only</text>
+<rect x="50" y="298" width="136.1" height="22" rx="4" fill="#94a3b8"/>
+<text x="194.1" y="313" class="val">0.324</text>
+<line x1="594.0" y1="120" x2="594.0" y2="348" class="grid"/>
+<text x="594.0" y="364" text-anchor="middle" class="ax">0</text>
+<line x1="677.0" y1="120" x2="677.0" y2="348" class="grid"/>
+<text x="677.0" y="364" text-anchor="middle" class="ax">20</text>
+<line x1="760.0" y1="120" x2="760.0" y2="348" class="grid"/>
+<text x="760.0" y="364" text-anchor="middle" class="ax">40</text>
+<line x1="843.0" y1="120" x2="843.0" y2="348" class="grid"/>
+<text x="843.0" y="364" text-anchor="middle" class="ax">60</text>
+<line x1="926.0" y1="120" x2="926.0" y2="348" class="grid"/>
+<text x="926.0" y="364" text-anchor="middle" class="ax">80</text>
+<line x1="1009.0" y1="120" x2="1009.0" y2="348" class="grid"/>
+<text x="1009.0" y="364" text-anchor="middle" class="ax">100</text>
+<line x1="594" y1="120" x2="594" y2="348" class="axis"/>
+<text x="598" y="130" class="lbl" style="font-size:11px;">Channel Mix (TV=0.0009)</text>
+<rect x="594" y="134" width="414.6" height="15" rx="3" fill="#059669"/>
+<text x="1015.6" y="145" class="val">99.9</text>
+<text x="598" y="166" class="lbl" style="font-size:11px;">Transfer Amounts (KS=0.0065)</text>
+<rect x="594" y="170" width="412.5" height="15" rx="3" fill="#059669"/>
+<text x="1013.5" y="181" class="val">99.4</text>
+<text x="598" y="202" class="lbl" style="font-size:11px;">Tx / Account / Day (2.86 vs 3.0)</text>
+<rect x="594" y="206" width="395.1" height="15" rx="3" fill="#10b981"/>
+<text x="996.1" y="217" class="val">95.2</text>
+<text x="598" y="238" class="lbl" style="font-size:11px;">Out-Degree Distrib. (KS=0.1099)</text>
+<rect x="594" y="242" width="369.4" height="15" rx="3" fill="#34d399"/>
+<text x="970.4" y="253" class="val">89.0</text>
+<text x="598" y="274" class="lbl" style="font-size:11px;">Overall Realism Score</text>
+<rect x="594" y="278" width="362.7" height="15" rx="3" fill="#1d4ed8"/>
+<text x="963.7" y="289" class="val">87.4</text>
+<text x="598" y="310" class="lbl" style="font-size:11px;">Hourly Rhythm (Default Curve)</text>
+<rect x="594" y="314" width="222.0" height="15" rx="3" fill="#f59e0b"/>
+<text x="823.0" y="325" class="val">53.5</text>
+</svg>
