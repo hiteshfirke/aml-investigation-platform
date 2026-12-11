@@ -1,5 +1,7 @@
 # LLM Investigator
 
+> **Current workflow:** the live worker persists alert investigations in `live.investigations`; the narrative endpoints and Money Trail/STR workflow are described below. The older batch simulator does not invoke the live worker. Live API routes and case behavior are documented in [`backend/API_CONTRACT.md`](../backend/API_CONTRACT.md).
+
 Synopsis objective 6: "generate explainable investigation reports using Large Language Models (LLMs) that summarize suspicious activities and recommend investigator actions". Architecture: "LLM Investigator (case summary, reasoning, investigation report, recommended action)".
 
 Code: `backend/agents/llm_investigator.py`, `generate_narrative` / `get_narrative` in `backend/services/investigation_service.py`. UI: "Investigator narrative" panel on the Money Trail page.

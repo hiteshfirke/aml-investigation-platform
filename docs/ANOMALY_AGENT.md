@@ -1,5 +1,7 @@
 # Anomaly Detection Agent
 
+> **Scope:** this page records the offline batch-simulator design and held-out results. The live worker uses a rolling `RollingDetector` reference (`models/live_anomaly_reference.json`) and scores accounts touched in each cycle; it is evaluated separately through `/api/live/scorecard` and `python -m live.warmup`. Do not read the batch figures below as live-stream metrics. See [SYNOPSIS_STATUS.md](SYNOPSIS_STATUS.md) for the live system map.
+
 Synopsis architecture: "Anomaly Detection Agent: Isolation Forest, Autoencoder, One-Class SVM".
 
 Code: `backend/agents/anomaly.py`, `anomaly_agent` in `backend/agents/scoring.py`.

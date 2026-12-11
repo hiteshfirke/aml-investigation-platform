@@ -1,6 +1,8 @@
 # Live AML Bank Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Archive status (12 Dec 2026):** this implementation plan is complete and retained as a historical build record. Its checklist, proposed file structure, and task instructions describe the plan as written on 8 Dec; do not use them as current setup or API documentation. The delivered system and current limitations are summarized in [SYNOPSIS_STATUS.md](../../SYNOPSIS_STATUS.md), the root README, and [`backend/API_CONTRACT.md`](../../../backend/API_CONTRACT.md).
+
+> **Original planning note:** the steps below were the proposed execution sequence. Checkbox states are preserved from that working plan and are not a current task list.
 
 **Goal:** Replace the batch simulator with a continuously running AI-driven bank (learned normal behaviour + LLM-planned laundering schemes) whose bursty transaction stream is analysed live by the existing agents, with a live dashboard, demo controls, scorecard and realism check.
 
