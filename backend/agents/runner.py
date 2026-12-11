@@ -19,10 +19,11 @@ _FINDING = ("SELECT agent_name || ':' || entity_id AS result_id, 'live' AS run_i
 
 
 def get_agent_results(engine: Engine, window: timedelta | None, agent_name: str | None = None,
-                      limit: int = 100) -> dict[str, Any]:
+                      limit: int = 100, sort: str = "recent") -> dict[str, Any]:
+    order = "score DESC, bank_time DESC, entity_id" if sort == "score" else "bank_time DESC, score DESC, entity_id"
     with engine.connect() as c:
         found = rows(c, _FINDING + " WHERE bank_time >= :since AND (CAST(:agent AS text) IS NULL OR agent_name = :agent) "
-                                   "ORDER BY bank_time DESC, score DESC, entity_id LIMIT :n",
+                                   f"ORDER BY {order} LIMIT :n",
                      since=window_start(c, window), agent=agent_name, n=max(1, min(limit, 1000)))
     return {"count": len(found), "results": found}
 

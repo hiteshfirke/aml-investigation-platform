@@ -30,15 +30,18 @@ function formatRationale(value) {
   return formatItem(value)
 }
 
-export default function AgentIntelligencePage({ timeWindow, empty }) {
+export default function AgentIntelligencePage({ timeWindow, empty, onOpenTrail = null }) {
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [agentFilter, setAgentFilter] = useState('all')
   const [minimumRisk, setMinimumRisk] = useState(0)
+  const [entityQuery, setEntityQuery] = useState('')
+  const [rowLimit, setRowLimit] = useState(15)
   const [investigation, setInvestigation] = useState(null)
   const [investigationLoading, setInvestigationLoading] = useState(false)
   const [caseRecord, setCaseRecord] = useState(null)
+  const [notesDraft, setNotesDraft] = useState('')
   const [openAlert, setOpenAlert] = useState(null)
   // True until the alert and case of the selected entity are known; Create case waits for it.
   const [caseLookup, setCaseLookup] = useState(false)
@@ -46,13 +49,13 @@ export default function AgentIntelligencePage({ timeWindow, empty }) {
   const [caseSaving, setCaseSaving] = useState(false)
   const [caseMessage, setCaseMessage] = useState('')
 
-  // The live worker is one continuous run: its latest score per entity and agent, within the window.
+  // The live worker is one continuous run: fetch the highest-scoring findings per agent in the window.
   const loadResults = async () => {
     setLoading(true)
     setError('')
     try {
       const agentResults = await Promise.all(AGENTS.map(async (agent) => (
-        (await getJSON('/agents/results', { window: timeWindow, agent: agent.id, limit: 250 })).results || []
+        (await getJSON('/agents/results', { window: timeWindow, agent: agent.id, limit: 250, sort: 'score' })).results || []
       )))
       setResults(agentResults.flat())
     } catch (err) {
@@ -77,10 +80,11 @@ export default function AgentIntelligencePage({ timeWindow, empty }) {
   const filteredResults = results
     .filter((result) => agentFilter === 'all' || result.agent_name === agentFilter)
     .filter((result) => Number(result.result_data?.risk_score || 0) >= minimumRisk)
+    .filter((result) => !entityQuery.trim() || String(result.entity_id).toLowerCase().includes(entityQuery.trim().toLowerCase()))
   const highestRisk = filteredResults
     .map((result) => ({ ...result, data: result.result_data || {} }))
     .sort((left, right) => (right.data.risk_score || 0) - (left.data.risk_score || 0))
-    .slice(0, 8)
+    .slice(0, rowLimit)
 
   // Cases are opened from alerts: the finding's account must have an open alert.
   // Replies for an entity that is no longer selected are dropped (the token moved on).
@@ -90,6 +94,7 @@ export default function AgentIntelligencePage({ timeWindow, empty }) {
     setInvestigation(null)
     setOpenAlert(null)
     setCaseRecord(null)
+    setNotesDraft('')
     setCaseMessage('')
     setCaseLookup(true)
     setInvestigationLoading(true)
@@ -103,8 +108,10 @@ export default function AgentIntelligencePage({ timeWindow, empty }) {
       const found = (alerts || []).find((item) => item.account_id === result.entity_id) || null
       const { cases = [] } = found?.case_id ? await getJSON('/cases', { window: timeWindow }) : {}
       if (!current()) return
+      const matchedCase = found ? cases.find((item) => item.alert_id === found.alert_id) || null : null
       setOpenAlert(found)
-      setCaseRecord(cases.find((item) => item.alert_id === found.alert_id) || null)
+      setCaseRecord(matchedCase)
+      setNotesDraft(matchedCase?.notes || '')
       setCaseLookup(false)
     } catch (err) {
       if (current()) {
@@ -122,9 +129,11 @@ export default function AgentIntelligencePage({ timeWindow, empty }) {
     setCaseSaving(true)
     setCaseMessage('')
     try {
-      setCaseRecord(caseRecord
+      const saved = caseRecord
         ? await sendJSON('PATCH', `/cases/${encodeURIComponent(caseRecord.case_id)}`, changes)
-        : await sendJSON('POST', '/cases', { alert_id: openAlert.alert_id, priority: 'MEDIUM', notes: '' }))
+        : await sendJSON('POST', '/cases', { alert_id: openAlert.alert_id, priority: 'MEDIUM', notes: '' })
+      setCaseRecord(saved)
+      setNotesDraft(saved.notes || '')
       setCaseMessage(caseRecord ? 'Case updated' : 'Case created')
     } catch (err) {
       setCaseMessage(err.message)
@@ -139,7 +148,7 @@ export default function AgentIntelligencePage({ timeWindow, empty }) {
         <div className="panel-header">
           <div>
             <h2>Agent Intelligence</h2>
-            <p className="mt-1 text-sm text-slate-500">Latest scores from the live worker, which runs every agent each cycle.</p>
+            <p className="mt-1 text-sm text-slate-500">Top-scoring findings from the live worker; click an agent card to filter or an entity to inspect evidence.</p>
           </div>
           <button type="button" className="secondary-btn" onClick={loadResults}>Refresh findings</button>
         </div>
@@ -149,16 +158,28 @@ export default function AgentIntelligencePage({ timeWindow, empty }) {
           <div className="p-4 text-sm text-slate-500">Loading agent findings…</div>
         ) : (
           <div className="grid gap-4 md:grid-cols-3">
-            {AGENTS.map((agent) => (
-              <div key={agent.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <span className={`delta ${agent.tone}`}>{agent.label}</span>
-                  <strong className="text-xl text-slate-900">{grouped[agent.id]?.length || 0}</strong>
-                </div>
-                <p className="mt-3 text-sm leading-6 text-slate-600">{agent.description}</p>
-                <div className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">persisted findings</div>
-              </div>
-            ))}
+            {AGENTS.map((agent) => {
+              const count = grouped[agent.id]?.length || 0
+              const active = agentFilter === agent.id
+              return (
+                <button
+                  key={agent.id}
+                  type="button"
+                  onClick={() => setAgentFilter(active ? 'all' : agent.id)}
+                  aria-pressed={active}
+                  className={`rounded-xl border p-4 text-left transition cursor-pointer ${active ? 'border-blue-500 bg-blue-50/70' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'}`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className={`delta ${agent.tone}`}>{agent.label}</span>
+                    <strong className="text-xl text-slate-900">{count >= 250 ? '250+' : count}</strong>
+                  </div>
+                  <p className="mt-3 text-sm leading-6 text-slate-600">{agent.description}</p>
+                  <div className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                    {active ? 'Filtered · click to show all' : 'Click to filter findings'}
+                  </div>
+                </button>
+              )
+            })}
           </div>
         )}
       </div>
@@ -166,7 +187,14 @@ export default function AgentIntelligencePage({ timeWindow, empty }) {
       <div className="panel">
         <div className="panel-header">
           <h2>Highest-risk findings</h2>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              className="input"
+              placeholder="Search entity ID"
+              value={entityQuery}
+              onChange={(event) => setEntityQuery(event.target.value)}
+              aria-label="Search finding entity"
+            />
             <select className="input" value={agentFilter} onChange={(event) => setAgentFilter(event.target.value)} aria-label="Filter by agent">
               <option value="all">All agents</option>
               {AGENTS.map((agent) => <option key={agent.id} value={agent.id}>{agent.label}</option>)}
@@ -175,6 +203,11 @@ export default function AgentIntelligencePage({ timeWindow, empty }) {
               <option value={0}>Any risk</option>
               <option value={50}>Risk 50+</option>
               <option value={75}>Risk 75+</option>
+            </select>
+            <select className="input" value={rowLimit} onChange={(event) => setRowLimit(Number(event.target.value))} aria-label="Rows to show">
+              <option value={8}>Top 8</option>
+              <option value={15}>Top 15</option>
+              <option value={50}>Top 50</option>
             </select>
             <span className="chip">{filteredResults.length} findings</span>
           </div>
@@ -278,11 +311,23 @@ export default function AgentIntelligencePage({ timeWindow, empty }) {
                       </p>
                     </div>
                     {!caseRecord ? openAlert && (
-                      <button type="button" className="primary-btn" disabled={caseSaving} onClick={() => saveCase()}>
-                        {caseSaving ? 'Creating…' : 'Create case'}
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        {onOpenTrail && (
+                          <button type="button" className="secondary-btn" onClick={() => onOpenTrail(openAlert.alert_id)}>
+                            View Money Trail
+                          </button>
+                        )}
+                        <button type="button" className="primary-btn" disabled={caseSaving} onClick={() => saveCase()}>
+                          {caseSaving ? 'Creating…' : 'Create case'}
+                        </button>
+                      </div>
                     ) : (
                       <div className="flex flex-wrap items-center gap-2">
+                        {onOpenTrail && openAlert && (
+                          <button type="button" className="secondary-btn" onClick={() => onOpenTrail(openAlert.alert_id)}>
+                            View Money Trail
+                          </button>
+                        )}
                         <select className="input" value={caseRecord.status} disabled={caseSaving} onChange={(event) => saveCase({ status: event.target.value })} aria-label="Case status">
                           <option value="OPEN">Open</option>
                           <option value="INVESTIGATING">Investigating</option>
@@ -300,8 +345,14 @@ export default function AgentIntelligencePage({ timeWindow, empty }) {
                   </div>
                   {caseRecord && (
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <input className="input min-w-64 flex-1" defaultValue={caseRecord.notes} placeholder="Investigator notes" id="case-notes" />
-                      <button type="button" className="secondary-btn" disabled={caseSaving} onClick={() => saveCase({ notes: document.getElementById('case-notes')?.value || '' })}>Save notes</button>
+                      <input
+                        className="input min-w-64 flex-1"
+                        value={notesDraft}
+                        onChange={(event) => setNotesDraft(event.target.value)}
+                        placeholder="Investigator notes"
+                        aria-label="Investigator notes"
+                      />
+                      <button type="button" className="secondary-btn" disabled={caseSaving} onClick={() => saveCase({ notes: notesDraft })}>Save notes</button>
                     </div>
                   )}
                   {caseMessage && <div className="mt-2 text-sm text-slate-600">{caseMessage}</div>}

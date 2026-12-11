@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { getJSON } from '../../api'
+import { getJSON, sendJSON } from '../../api'
 
 const ROLE_STYLE = {
   ORIGIN: { label: 'Origin', fill: '#dbeafe', stroke: '#2563eb', text: 'text-blue-700 bg-blue-50 border-blue-200' },
@@ -84,7 +84,7 @@ function edgePath(from, to, labelNearSource) {
   return { d: `M ${x1} ${y1} C ${x1} ${drop}, ${x2} ${drop}, ${x2} ${y2}`, lx: (x1 + x2) / 2, ly: drop - 6, anchor: 'middle' }
 }
 
-function TrailDiagram({ caseData }) {
+function TrailDiagram({ caseData, selectedAccount = '', onSelectAccount = null }) {
   const { position, width, height, edges } = useMemo(() => layoutTrail(caseData), [caseData])
   const extra = edges.some((edge) => position[edge.to].x <= position[edge.from].x) ? 40 : 0
   const inCount = {}
@@ -104,9 +104,10 @@ function TrailDiagram({ caseData }) {
         </defs>
         {edges.map((edge) => {
           const { d, lx, ly, anchor } = edgePath(position[edge.from], position[edge.to], inCount[edge.to] >= outCount[edge.from])
+          const highlighted = !selectedAccount || edge.from === selectedAccount || edge.to === selectedAccount
           return (
-            <g key={`${edge.from}-${edge.to}`}>
-              <path d={d} fill="none" stroke="#94a3b8" strokeWidth={1.5 + Math.min(3, edge.count)} markerEnd="url(#trail-arrow)" />
+            <g key={`${edge.from}-${edge.to}`} opacity={highlighted ? 1 : 0.25}>
+              <path d={d} fill="none" stroke={highlighted && selectedAccount ? '#2563eb' : '#94a3b8'} strokeWidth={1.5 + Math.min(3, edge.count)} markerEnd="url(#trail-arrow)" />
               <text x={lx} y={ly - 5} textAnchor={anchor} fontSize="11" fill="#334155" paintOrder="stroke" stroke="#f8fafc" strokeWidth="4">
                 {money(edge.amount)}{edge.count > 1 ? ` · ${edge.count}×` : ''}
               </text>
@@ -116,10 +117,20 @@ function TrailDiagram({ caseData }) {
         {caseData.accounts.map((account) => {
           const { x, y } = position[account.account_id]
           const style = ROLE_STYLE[account.role] || ROLE_STYLE.INTERMEDIARY
+          const active = selectedAccount === account.account_id
           return (
-            <g key={account.account_id}>
-              <title>{`${account.account_id} · ${style.label} · received ${money(account.amount_in)} · sent ${money(account.amount_out)} · holds ${money(account.amount_held)}`}</title>
-              <rect x={x} y={y} width={NODE_W} height={NODE_H} rx="10" fill={style.fill} stroke={style.stroke} strokeWidth="1.5" />
+            <g
+              key={account.account_id}
+              onClick={() => onSelectAccount?.(active ? '' : account.account_id)}
+              style={{ cursor: onSelectAccount ? 'pointer' : 'default' }}
+            >
+              <title>{`${account.account_id} · ${style.label} · received ${money(account.amount_in)} · sent ${money(account.amount_out)} · holds ${money(account.amount_held)} (click to filter timeline)`}</title>
+              <rect
+                x={x} y={y} width={NODE_W} height={NODE_H} rx="10"
+                fill={style.fill}
+                stroke={active ? '#0f172a' : style.stroke}
+                strokeWidth={active ? '3' : '1.5'}
+              />
               <text x={x + 10} y={y + 19} fontSize="12" fontWeight="600" fill="#0f172a">{shortId(account.account_id)}</text>
               <text x={x + 10} y={y + 37} fontSize="11" fill="#475569">
                 {style.label}{account.amount_held > 0 ? ` · holds ${money(account.amount_held)}` : ''}
@@ -219,12 +230,16 @@ function NarrativePanel({ caseId }) {
   )
 }
 
-export default function MoneyTrailPage({ timeWindow, focus = null }) {
+export default function MoneyTrailPage({ timeWindow, focus = null, onOpenCases = null, onOpenTransactions = null }) {
   const [summary, setSummary] = useState({ cases: [], total_amount_at_risk: 0 })
   const [typology, setTypology] = useState('ALL')
+  const [queueSearch, setQueueSearch] = useState('')
+  const [sortBy, setSortBy] = useState('risk_amount')
   const [selectedId, setSelectedId] = useState('')
+  const [selectedAccount, setSelectedAccount] = useState('')
   const [caseData, setCaseData] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [caseBusy, setCaseBusy] = useState(false)
   const [error, setError] = useState('')
   const [notFound, setNotFound] = useState('')
 
@@ -234,6 +249,7 @@ export default function MoneyTrailPage({ timeWindow, focus = null }) {
     const searched = summary.cases.find((item) => item.case_id === focus.query)
     if (searched) {
       setTypology('ALL')
+      setQueueSearch('')
       setSelectedId(searched.case_id)
     }
     setNotFound(searched ? '' : focus.query)
@@ -243,6 +259,7 @@ export default function MoneyTrailPage({ timeWindow, focus = null }) {
     setNotFound('')
     setCaseData(null)
     setSelectedId('')
+    setSelectedAccount('')
     setTypology('ALL')
     let cancelled = false
     setLoading(true)
@@ -262,6 +279,7 @@ export default function MoneyTrailPage({ timeWindow, focus = null }) {
 
   useEffect(() => {
     if (!selectedId) return
+    setSelectedAccount('')
     let cancelled = false
     getJSON(`/investigation-cases/${encodeURIComponent(selectedId)}`)
       .then((data) => !cancelled && setCaseData(data))
@@ -269,9 +287,41 @@ export default function MoneyTrailPage({ timeWindow, focus = null }) {
     return () => { cancelled = true }
   }, [selectedId])
 
+  const openAnalystCase = async () => {
+    if (!caseData || !onOpenCases) return
+    setCaseBusy(true)
+    setError('')
+    try {
+      const created = await sendJSON('POST', '/cases', {
+        alert_id: caseData.case_id,
+        priority: caseData.risk_score >= 75 ? 'HIGH' : 'MEDIUM',
+        notes: `${caseData.typology_label} (${money(caseData.amount_at_risk)} at risk)`,
+      })
+      onOpenCases(created.case_id)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setCaseBusy(false)
+    }
+  }
+
   const typologies = useMemo(() => [...new Set(summary.cases.map((c) => c.typology_label))].sort(), [summary])
-  const visibleCases = summary.cases.filter((c) => typology === 'ALL' || c.typology_label === typology)
+  const visibleCases = useMemo(() => {
+    const q = queueSearch.trim().toLowerCase()
+    const list = summary.cases.filter((c) => (
+      (typology === 'ALL' || c.typology_label === typology)
+      && (!q || c.case_id.toLowerCase().includes(q) || c.typology_label.toLowerCase().includes(q))
+    ))
+    if (sortBy === 'risk_score') return [...list].sort((a, b) => (b.risk_score || 0) - (a.risk_score || 0))
+    if (sortBy === 'recent') return [...list].sort((a, b) => String(b.end_time || '').localeCompare(String(a.end_time || '')))
+    return list
+  }, [summary, typology, queueSearch, sortBy])
   const largest = summary.cases[0]
+  const visibleTrail = useMemo(() => (
+    !caseData ? [] : selectedAccount
+      ? caseData.trail.filter((s) => s.sender === selectedAccount || s.receiver === selectedAccount)
+      : caseData.trail
+  ), [caseData, selectedAccount])
 
   return (
     <div className="space-y-6">
@@ -294,15 +344,29 @@ export default function MoneyTrailPage({ timeWindow, focus = null }) {
 
       <div className="grid gap-6 xl:grid-cols-[0.42fr_1fr]">
         <div className="panel">
-          <div className="panel-header">
+          <div className="panel-header flex-wrap gap-2">
             <h3 className="whitespace-nowrap">Case queue</h3>
-            <select className="input" value={typology} onChange={(event) => setTypology(event.target.value)} aria-label="Filter cases by typology">
-              <option value="ALL">All typologies</option>
-              {typologies.map((label) => <option key={label} value={label}>{label}</option>)}
-            </select>
+            <div className="flex flex-wrap gap-2">
+              <input
+                className="input"
+                placeholder="Search case"
+                value={queueSearch}
+                onChange={(e) => setQueueSearch(e.target.value)}
+                aria-label="Search money trail cases"
+              />
+              <select className="input" value={typology} onChange={(event) => setTypology(event.target.value)} aria-label="Filter cases by typology">
+                <option value="ALL">All typologies</option>
+                {typologies.map((label) => <option key={label} value={label}>{label}</option>)}
+              </select>
+              <select className="input" value={sortBy} onChange={(event) => setSortBy(event.target.value)} aria-label="Sort cases">
+                <option value="risk_amount">Sort: Amount at risk</option>
+                <option value="risk_score">Sort: Risk score</option>
+                <option value="recent">Sort: Most recent</option>
+              </select>
+            </div>
           </div>
           {loading ? <div className="p-4 text-sm text-slate-500">Reconstructing cases…</div> : visibleCases.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500">{summary.cases.length ? 'No cases of this typology.' : 'No alert cases in this window yet. If the bank is not started, press Start on the Live page.'}</div>
+            <div className="p-8 text-center text-sm text-slate-500">{summary.cases.length ? 'No cases match the filter.' : 'No alert cases in this window yet. If the bank is not started, press Start on the Live page.'}</div>
           ) : (
             <div className="max-h-[720px] divide-y divide-slate-100 overflow-y-auto">
               {visibleCases.map((item) => (
@@ -338,13 +402,20 @@ export default function MoneyTrailPage({ timeWindow, focus = null }) {
                   <h3>{caseData.case_id} · {caseData.typology_label}</h3>
                   <p className="mt-1 text-sm text-slate-500">{when(caseData.start_time)} → {when(caseData.end_time)} · risk {caseData.risk_score}/100</p>
                 </div>
-                <a
-                  className="secondary-btn"
-                  href={`/api/investigation-cases/${encodeURIComponent(caseData.case_id)}/str`}
-                  download
-                >
-                  Download STR draft
-                </a>
+                <div className="flex flex-wrap gap-2">
+                  {onOpenCases && (
+                    <button type="button" className="secondary-btn" disabled={caseBusy} onClick={openAnalystCase}>
+                      {caseBusy ? 'Opening…' : 'Manage Analyst Case'}
+                    </button>
+                  )}
+                  <a
+                    className="secondary-btn"
+                    href={`/api/investigation-cases/${encodeURIComponent(caseData.case_id)}/str`}
+                    download
+                  >
+                    Download STR draft
+                  </a>
+                </div>
               </div>
               <div className="space-y-6 p-4">
                 <div className="grid gap-3 md:grid-cols-4">
@@ -355,8 +426,21 @@ export default function MoneyTrailPage({ timeWindow, focus = null }) {
                 </div>
 
                 <section>
-                  <h4 className="mb-2 text-sm font-semibold text-slate-700">Money flow</h4>
-                  <TrailDiagram caseData={caseData} />
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-sm font-semibold text-slate-700">Money flow (click any account to filter timeline)</h4>
+                    {selectedAccount && (
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="chip font-mono">Focused: {selectedAccount}</span>
+                        {onOpenTransactions && (
+                          <button type="button" className="secondary-btn" onClick={() => onOpenTransactions(selectedAccount)}>
+                            View transactions
+                          </button>
+                        )}
+                        <button type="button" className="secondary-btn" onClick={() => setSelectedAccount('')}>Clear</button>
+                      </div>
+                    )}
+                  </div>
+                  <TrailDiagram caseData={caseData} selectedAccount={selectedAccount} onSelectAccount={setSelectedAccount} />
                   <div className="mt-2 flex flex-wrap gap-2">{Object.keys(ROLE_STYLE).map((role) => <RoleBadge key={role} role={role} />)}</div>
                 </section>
 
@@ -368,24 +452,37 @@ export default function MoneyTrailPage({ timeWindow, focus = null }) {
                         <tr><th className="py-2 pr-3">Account</th><th className="py-2 pr-3">Role</th><th className="py-2 pr-3 text-right">Received</th><th className="py-2 pr-3 text-right">Sent</th><th className="py-2 text-right">Holds at end</th></tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {caseData.accounts.map((account) => (
-                          <tr key={account.account_id}>
-                            <td className="py-2 pr-3 font-mono text-xs">{account.account_id}</td>
-                            <td className="py-2 pr-3"><RoleBadge role={account.role} /></td>
-                            <td className="py-2 pr-3 text-right">{money(account.amount_in)}</td>
-                            <td className="py-2 pr-3 text-right">{money(account.amount_out)}</td>
-                            <td className="py-2 text-right font-semibold">{money(account.amount_held)}</td>
-                          </tr>
-                        ))}
+                        {caseData.accounts.map((account) => {
+                          const active = selectedAccount === account.account_id
+                          return (
+                            <tr key={account.account_id} className={active ? 'bg-blue-50/60' : ''}>
+                              <td className="py-2 pr-3 font-mono text-xs">
+                                <button
+                                  type="button"
+                                  className="text-blue-700 hover:underline cursor-pointer"
+                                  onClick={() => setSelectedAccount(active ? '' : account.account_id)}
+                                >
+                                  {account.account_id}
+                                </button>
+                              </td>
+                              <td className="py-2 pr-3"><RoleBadge role={account.role} /></td>
+                              <td className="py-2 pr-3 text-right">{money(account.amount_in)}</td>
+                              <td className="py-2 pr-3 text-right">{money(account.amount_out)}</td>
+                              <td className="py-2 text-right font-semibold">{money(account.amount_held)}</td>
+                            </tr>
+                          )
+                        })}
                       </tbody>
                     </table>
                   </div>
                 </section>
 
                 <section>
-                  <h4 className="mb-2 text-sm font-semibold text-slate-700">Timeline</h4>
+                  <h4 className="mb-2 text-sm font-semibold text-slate-700">
+                    Timeline {selectedAccount ? `(${visibleTrail.length} of ${caseData.trail.length} involving ${selectedAccount})` : ''}
+                  </h4>
                   <ol className="space-y-2 border-l-2 border-slate-200 pl-4 text-sm">
-                    {caseData.trail.map((step) => (
+                    {visibleTrail.map((step) => (
                       <li key={step.transaction_id}>
                         <div className="text-xs text-slate-500">{when(step.timestamp)} · {step.transaction_id}{step.sender_country !== step.receiver_country ? ` · ${step.sender_country} → ${step.receiver_country}` : ''}</div>
                         <div><span className="font-mono text-xs">{shortId(step.sender)}</span> → <span className="font-mono text-xs">{shortId(step.receiver)}</span> <strong className="ml-1">{money(step.amount)}</strong></div>

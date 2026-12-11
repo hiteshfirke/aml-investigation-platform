@@ -1,5 +1,7 @@
 # Project plan
 
+> **Historical note:** This V1 plan tracks the August 2026 batch prototype and is superseded for live mode by [README.md](README.md), [backend/API_CONTRACT.md](backend/API_CONTRACT.md), and [docs/SYNOPSIS_STATUS.md](docs/SYNOPSIS_STATUS.md).
+
 ## Completed
 - Synthetic banking population generation with customers, accounts, companies, merchants, devices, IPs, beneficiaries, and relationships
 - Behavior-driven transaction generation and login event simulation

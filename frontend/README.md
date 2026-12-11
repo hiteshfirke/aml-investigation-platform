@@ -1,16 +1,29 @@
-# React + Vite
+# AML-X Dashboard Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + Vite + Tailwind CSS v4 dashboard for the live synthetic bank and multi-agent AML platform.
 
-Currently, two official plugins are available:
+## Commands
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm ci
+npm run dev      # Vite dev server on http://localhost:5173 (proxies /api to API_PORT, default 8000)
+npm run lint     # Oxlint check
+npm run build    # Production bundle in dist/
+npm run preview  # Preview production build on :4173 (proxies /api to API_PORT)
+```
 
-## React Compiler
+## Dashboard Views
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Every analytical view reads live data for the header `Window` (`1h`, `24h`, `7d`, `all`) and `Search` bar:
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- **Live Bank**: simulation start/pause, speed compression (`1x`–`60x`), suspicious level (`off`, `low`, `normal`, `high`, `crime_wave`), live transfer stream, open alerts, scorecard, and traffic realism check.
+- **Overview**: bank population totals, transfer KPIs, and activity breakdown.
+- **Population**: customer types, income/age distributions, and country geography.
+- **Transaction Intelligence**: transaction feed with search, country/type filters, pagination, and channel mix.
+- **Behavior Analytics**: clickable 24h hourly heatmap, device distribution with account counts, clickable weekly beneficiary growth bars, and interactive customer-group metric comparison (`Swap`).
+- **Concept Drift**: bank-day comparison table, `20%+ shifts only` toggle, clickable day columns, and period breakdown (p95 amount, channel mix, international/device sharing).
+- **Scenarios**: answer-key toggle (`reveal=true`), source/typology/prevalence filters, and multi-stage scheme step timeline (`/api/live/schemes/{id}`).
+- **Network Intelligence**: focus account search (`Inspect account`), clickable SVG ego-graph & counterparty pivot links, and expandable laundering structures linking into Money Trail.
+- **Agent Intelligence**: score-sorted findings (`sort=score`), clickable agent summary filters, minimum risk & entity search, and Investigation Evidence drawer with editable notes.
+- **Money Trail**: searchable/sortable case queue, clickable SVG flow nodes & account roles filtering the timeline, AI narrative generation/verification, STR draft download, and Case Management handoff.
+- **Case Management**: open cases from unassigned alerts (`POST /api/cases`), status/priority/disposition workflow, clear filters, and Money Trail link.

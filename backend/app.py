@@ -285,8 +285,8 @@ def investigation_case_str(case_id: str):
 
 @app.get("/api/agents/results")
 def agent_results(agent: str | None = Query(None, max_length=40), window: str = WINDOW,
-                  limit: int = Query(100, ge=1, le=1000)):
-    return _serve(get_agent_results, window, agent, limit)
+                  limit: int = Query(100, ge=1, le=1000), sort: str = Query("recent", pattern="^(recent|score)$")):
+    return _serve(get_agent_results, window, agent, limit, sort)
 
 
 @app.get("/api/agents/runs")

@@ -141,7 +141,7 @@ A finding's id is `<agent_name>:<entity_id>` (the worker keeps the latest score 
 
 | Path | Response |
 |---|---|
-| `GET /api/agents/results?agent=&limit=100` | `{count, results: [{result_id, run_id, entity_id, agent_name, entity_type, score, result_data, created_at}]}` |
+| `GET /api/agents/results?agent=&limit=100&sort=recent` | `{count, results: [{result_id, run_id, entity_id, agent_name, entity_type, score, result_data, created_at}]}` (`limit` ≤ 1,000; `sort=recent` orders newest first, `sort=score` orders by `score DESC, bank_time DESC, entity_id`; invalid `sort` → `422`) |
 | `GET /api/agents/runs` | `{runs: [{run_id: "live", created_at, finding_count}]}` (the worker is one continuous run) |
 | `GET /api/agents/investigations/{result_id}` | `{finding, evidence: {transactions, logins, graph_neighbors, osint?}}` from the window |
 

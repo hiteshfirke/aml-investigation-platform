@@ -10,7 +10,7 @@ async function loadNotifications(timeWindow) {
     if (!runs.length) {
       items.push({ id: 'no-run', page: 'live', alert: false, text: 'No agent findings in this window. If the bank is not started, press Start on the Live page.' })
     } else {
-      const decisions = await getJSON('/agents/results', { ...params, agent: 'decision', limit: 1000 })
+      const decisions = await getJSON('/agents/results', { ...params, agent: 'decision', limit: 1000, sort: 'score' })
       const high = (decisions.results || []).filter((row) => row.result_data?.risk_level === 'HIGH').length
       if (high) items.push({ id: 'high', page: 'agents', alert: true, text: `${high} High-risk accounts in this window` })
       items.push({ id: 'run', page: 'agents', alert: false, text: `${runs[0].finding_count} agent findings · latest ${new Date(runs[0].created_at).toLocaleString()} (bank time)` })

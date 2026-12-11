@@ -5,12 +5,24 @@ import BeneficiaryGrowth from './BeneficiaryGrowth'
 import CustomerComparison from './CustomerComparison'
 import { getJSON } from '../../api'
 
+const CUSTOMER_GROUPS = [
+  ['student', 'Student'],
+  ['employee', 'Employee'],
+  ['business_owner', 'Business Owner'],
+  ['self_employed', 'Self-Employed'],
+  ['retired', 'Retired'],
+  ['small_business', 'Small Business'],
+  ['high_net_worth', 'High Net Worth'],
+]
+
 export default function BehaviorPage({ timeWindow, empty: emptyMessage }) {
   const [error, setError] = useState('')
   const [hourly, setHourly] = useState(null)
   const [devices, setDevices] = useState(null)
   const [beneficiaries, setBeneficiaries] = useState(null)
   const [comparison, setComparison] = useState(null)
+  const [groupA, setGroupA] = useState('student')
+  const [groupB, setGroupB] = useState('employee')
 
   useEffect(() => {
     setError('')
@@ -19,10 +31,23 @@ export default function BehaviorPage({ timeWindow, empty: emptyMessage }) {
     load('/behavior/hourly', setHourly)
     load('/behavior/device-distribution', setDevices)
     load('/behavior/beneficiary-growth', setBeneficiaries)
-    load('/behavior/customer-comparison', setComparison, { groupA: 'students', groupB: 'employees' })
   }, [timeWindow])
 
+  useEffect(() => {
+    let cancelled = false
+    getJSON('/behavior/customer-comparison', { window: timeWindow, groupA, groupB })
+      .then((data) => !cancelled && setComparison(data))
+      .catch((err) => {
+        if (!cancelled) {
+          setComparison(null)
+          setError(err.message)
+        }
+      })
+    return () => { cancelled = true }
+  }, [timeWindow, groupA, groupB])
+
   const empty = hourly && !(hourly.hours || []).some((h) => h.count)
+  const labelOf = (id) => CUSTOMER_GROUPS.find(([k]) => k === id)?.[1] || id
 
   return (
     <div className="space-y-6">
@@ -52,7 +77,28 @@ export default function BehaviorPage({ timeWindow, empty: emptyMessage }) {
       </div>
 
       <div className="panel">
-        <div className="panel-header"><h3>Customer behavior comparison</h3><span className="chip">Students vs Employees</span></div>
+        <div className="panel-header">
+          <div>
+            <h3>Customer behavior comparison</h3>
+            <span className="chip">{labelOf(groupA)} vs {labelOf(groupB)}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select className="input" value={groupA} onChange={(e) => setGroupA(e.target.value)} aria-label="Comparison group A">
+              {CUSTOMER_GROUPS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={() => { setGroupA(groupB); setGroupB(groupA) }}
+              aria-label="Swap comparison groups"
+            >
+              Swap
+            </button>
+            <select className="input" value={groupB} onChange={(e) => setGroupB(e.target.value)} aria-label="Comparison group B">
+              {CUSTOMER_GROUPS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </div>
+        </div>
         <CustomerComparison comparison={comparison} />
       </div>
     </div>

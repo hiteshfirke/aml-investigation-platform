@@ -95,6 +95,9 @@ def test_agent_findings_read_live_scores(client):
     assert {r["result_id"] for r in results["results"]} == {"decision:HUB", "transaction:F0"}
     assert client.get("/api/agents/results?agent=transaction").json()["count"] == 1
     assert client.get("/api/agents/results?window=1h").json()["count"] == 2  # scored 1h before bank now
+    by_score = client.get("/api/agents/results?sort=score").json()["results"]
+    assert by_score[0]["score"] >= by_score[-1]["score"]
+    assert client.get("/api/agents/results?sort=bogus").status_code == 422
     runs = client.get("/api/agents/runs").json()["runs"]
     assert len(runs) == 1 and runs[0]["finding_count"] == 2
     inv = client.get("/api/agents/investigations/decision:HUB").json()
