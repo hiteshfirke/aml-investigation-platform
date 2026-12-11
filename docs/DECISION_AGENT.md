@@ -1,5 +1,7 @@
 # Decision Agent
 
+> **Scope:** this page documents offline batch fusion and its evaluation only. Live scoring uses separate weights in `models/live_decision_weights.json`, including the OpenSanctions exposure input, and separate live thresholds; see [SYNOPSIS_STATUS.md](SYNOPSIS_STATUS.md) and `GET /api/live/scorecard`. Batch PR-AUC and thresholds below are not live-stream results.
+
 Synopsis objective 7: "combine evidence from all AI agents using a Decision Agent that produces an overall risk score and investigation recommendation". Architecture: Evidence Fusion Engine (weighted aggregation) and Decision Agent (final risk score, level Low / Medium / High).
 
 Code: `backend/agents/decision.py`. Weights: `models/decision_weights.json` (plain JSON numbers; applied without any ML library).

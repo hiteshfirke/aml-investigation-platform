@@ -1,13 +1,13 @@
 # Live AML Bank — Design
 
-Date: 2026-12-08
-Status: draft, awaiting owner approval
+Date: 2026-12-08 (original design)
+Status: implemented; retained as a historical design record. The current system is live mode with legacy batch tools retained for offline evaluation; this file is not the operational contract. See the root README, `backend/API_CONTRACT.md`, and `docs/SYNOPSIS_STATUS.md` for the as-built behavior.
 
 ## 1. Intent
 
-The project today is a batch simulator: the user clicks **Generate**, a seeded
-script builds 30 days of synthetic bank data in one go, then the agents run over
-the finished set. Two problems with that:
+At the time of this design, the project was a batch simulator: the user clicked **Generate**, a seeded
+script built 30 days of synthetic bank data in one go, then the agents ran over
+the finished set. Those were the original motivations for this change:
 
 - It does not look or behave like a real system. A real AML platform watches a
   bank's transaction stream continuously.

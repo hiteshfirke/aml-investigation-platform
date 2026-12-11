@@ -1,5 +1,7 @@
 # ML Transaction Agent
 
+> **Scope:** this page records the offline batch model, its features, and held-out results. Live scoring loads the separately trained `models/live_transaction_model.json`; its quality is reported by `/api/live/scorecard` and `python -m live.warmup`. Batch performance below must not be presented as live-stream performance. See [SYNOPSIS_STATUS.md](SYNOPSIS_STATUS.md) for the two paths.
+
 Synopsis objective 2: "a Transaction Agent for detecting suspicious financial transactions using machine learning models" (architecture diagram: Random Forest, XGBoost).
 
 Code: `backend/agents/transaction_model.py` (features, training, evaluation), `ml_transaction_agent` in `backend/agents/scoring.py`. Model: `models/transaction_model.json` (XGBoost JSON, no pickle) and `models/transaction_model.meta.json`.
