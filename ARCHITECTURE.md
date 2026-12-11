@@ -2,59 +2,17 @@
 
 **AML-X** is a real-time synthetic banking, multi-agent anti-money laundering (AML) detection, and grounded LLM investigation platform backed by partitioned PostgreSQL tables and an interactive 11-view React dashboard.
 
-> Verified and rendered using **[tt-a1i/archify](https://github.com/tt-a1i/archify)** (`finalize architecture --quality showcase` at commit [`7ccd502`](commit/7ccd5029ab51508fb5cdd85c92cd5bb74ef86500): `validate`, `deliver`, `check`, and `browser-check` all **pass**, `21` repository source citations verified, `0` route crossovers). Exports: vector [`docs/architecture.svg`](docs/architecture.svg) and high-resolution [`docs/architecture.png`](docs/architecture.png).
+> Authored with **[tt-a1i/archify](https://github.com/tt-a1i/archify)** and pinned to project commit [`28d7d39`](https://github.com/hiteshfirke/aml-investigation-platform/commit/28d7d39b0b3bfe1780e834903060ca12c8a13bdd). Source citations and deterministic artifact checks passed. Archify's Chrome browser check could not complete because Chrome's DevTools pipe closed before inspection; visual/browser verification is outstanding. Exports: interactive [`docs/architecture.html`](docs/architecture.html) and static vector [`docs/architecture.svg`](docs/architecture.svg).
 
-![AML-X System Architecture (Archify Showcase)](docs/architecture.png)
+![AML Investigation Platform — Live Architecture](docs/architecture.svg)
 
 ---
 
-## Interactive Source Architecture (Mermaid)
+## Runtime flow
 
-```mermaid
-flowchart TB
-    subgraph L1["Layer 1 · Reference Profiles, Bank Simulation & Real-Time Ingestion"]
-        REF["Reference Datasets & Watchlists<br/>IBM HI-Small · SAML-D · PaySim<br/>OpenSanctions · ICIJ Offshore Leaks<br/>(live/profiles.py · live/entities.py)"]
-        BANK["Live Synthetic Bank Engine<br/>150k customers · 200k accounts<br/>1x–60x clock compression<br/>(live/bank.py · live/traffic.py · live/clock.py)"]
-        CRIM["Criminal Scenario Planner<br/>Local Ollama qwen2.5:14b or Templates<br/>8 typologies · off..crime_wave<br/>(live/criminal.py)"]
-        ING["Real-Time Ingest Guard<br/>POST /api/ingest/transactions<br/>X-Ingest-Key · max 5,000 rows<br/>(live/ingest.py · backend/live_api.py)"]
-        REF --> BANK
-        CRIM --> BANK
-    end
+The diagram follows the live path: the bank and external feed write to PostgreSQL; the worker reads `live.*`, scores new transactions and touched accounts, then writes findings back. A separate investigator thread turns open alerts into verified narratives. The API serves operational data to the dashboard and is the only reader of `labels.*` for scorecards or revealed scheme details.
 
-    subgraph L2["Layer 2 · Partitioned Storage & Strict Label Isolation Firewall"]
-        PG["PostgreSQL 18 (live.* · Observable Only)<br/>Partitioned transactions & login_events<br/>14-day retention + Parquet archive<br/>customers · accounts · agent_scores · alerts · cases · investigations"]
-        NEO["Neo4j Property Graph (Optional)<br/>Incremental MERGE mirror (:7687)<br/>(live/graph.py)"]
-        LBL["ISOLATED ANSWER KEY (labels.*)<br/>schemes · scheme_steps · scheme_accounts<br/>NEVER READ BY WORKER OR AGENTS"]
-    end
-
-    subgraph L3["Layer 3 · Streaming Multi-Agent Worker (live/worker.py · 3s cycle · 72h window)"]
-        A1["Transaction Agent<br/>XGBoost (14 leak-free features)<br/>PR-AUC 0.97"]
-        A2["Scenario Agent<br/>8 temporal/graph detectors<br/>typologies.py"]
-        A3["Anomaly Agent<br/>IF + OCSVM + AE<br/>Unsupervised top 5%"]
-        A4["OSINT Agent<br/>OpenSanctions & ICIJ<br/>offline watchlist match"]
-        A5["Behavior Agent<br/>Device/country/login<br/>thresholds"]
-        A6["Similarity Agent<br/>Repeated route<br/>fingerprints"]
-        A7["Graph Agent (Opt.)<br/>Neo4j degree &<br/>shared-device hotspots"]
-        DEC["Decision Agent & Evidence Fusion<br/>7-signal Logistic Regression (PR-AUC 0.979)<br/>HIGH bounded by <= 0.5% normal-account FP budget<br/>(backend/agents/decision.py)"]
-        INV["Money Trail & Grounded LLM Investigator<br/>Origin -> Exit role & holding attribution<br/>Ollama qwen2.5:14b / Claude + ID/INR Verifier<br/>(investigation.py · llm_investigator.py)"]
-        A1 & A2 & A3 & A4 & A5 & A6 & A7 --> DEC --> INV
-    end
-
-    subgraph L4["Layer 4 · FastAPI Backend (:8000) & Interactive React Dashboard (:5173)"]
-        API["FastAPI + SSE Server<br/>Rolling windows (1h|24h|7d|all)<br/>/api/live/stream · /api/agents/results?sort=score<br/>/api/cases CRUD · STR draft (.md)<br/>(backend/app.py · backend/live_api.py)"]
-        UI["11-View React 19 + Vite UI<br/>Live Bank · Overview · Population · Tx Intelligence<br/>Behavior Analytics · Concept Drift · Scenarios<br/>Network Intelligence · Agent Intelligence<br/>Money Trail · Case Management"]
-        API --> UI
-    end
-
-    BANK -- "live.writer batches" --> PG
-    ING -- "validated tx batches" --> PG
-    CRIM -. "ground-truth schemes" .-> LBL
-    PG --> L3
-    NEO -. "optional hotspots" .-> A7
-    INV -- "write alerts, investigations" --> PG
-    PG --> API
-    LBL -. "Scorecard & ?reveal=true ONLY" .-> API
-```
+The offline batch simulator and its benchmark figures are outside this live-runtime view.
 
 ---
 
@@ -70,7 +28,7 @@ flowchart TB
 ### Layer 2: Partitioned PostgreSQL Storage & Ground-Truth Firewall
 - **Observable Schema (`live.*` in [`live/db.py`](live/db.py)):** Stores operational entities and daily partitioned `live.transactions` / `live.login_events` ordered monotonically by `ingest_seq` via advisory-locked batch writes ([`live/writer.py`](live/writer.py)).
 - **Zero-Downtime Retention & Archival:** Partitions older than `14` bank days are streamed to compressed Parquet in `data/archive/`, detached via `DETACH PARTITION ... CONCURRENTLY` (never blocking live readers), and dropped.
-- **Strict Label Isolation (`labels.*`):** Ground truth (`labels.schemes`, `labels.scheme_steps`, `labels.scheme_accounts`) resides in a separate PostgreSQL schema. Neither `live/worker.py` nor any scoring module queries `labels.*`; only [`/api/live/scorecard`](live/scorecard.py), `/api/live/schemes?reveal=true`, and `/api/scenarios?reveal=true` access it (returning `403` unless explicitly revealed).
+- **Answer-key separation (`labels.*`):** Scheme and planted transaction/account labels live in a separate PostgreSQL schema (`labels.schemes`, `labels.scheme_steps`, `labels.transaction_labels`, and `labels.account_labels`). The worker and scoring agents read operational `live.*` data only. The scorecard reads labels for evaluation; scheme and scenario detail endpoints require `reveal=true`.
 
 ### Layer 3: Streaming Multi-Agent Worker & Grounded LLM Investigator
 Every `3 s` cycle, [`live/worker.py`](live/worker.py) advances a persistent `live.worker_state` cursor over new `ingest_seq` rows and evaluates a **72-bank-hour rolling window** using 8 specialized agents ([`backend/agents/scoring.py`](backend/agents/scoring.py)):
@@ -94,7 +52,9 @@ On a dedicated investigator thread inside [`live/worker.py`](live/worker.py) (an
 
 ---
 
-## Archify Code Analysis Recheck (`tt-a1i/archify`)
+## Previous Archify Code Analysis Snapshot (`tt-a1i/archify`)
+
+The following code-analysis report is a historical snapshot from project revision `7ccd5029ab51508fb5cdd85c92cd5bb74ef86500`; it has not been rerun as part of this architecture update. Treat its counts and findings as historical until refreshed.
 
 Static dependency and architectural health scan run across the working tree using `archify code-analysis prepare`:
 
@@ -103,12 +63,12 @@ Static dependency and architectural health scan run across the working tree usin
 | **Python Backend & Live Engine** | `pyright-parser@1.1.414` | `81` (+ `34` test files excluded) | `0` | **`0`** | `16` | Zero cycles or errors in `live/` and `backend/`; legacy batch package cycle `aml_simulator ↔ aml_simulator/exporters` (`aml_simulator/simulator.py:170`); `live/ingest.py:7` and `backend/live_api.py:24` import `DATASET_SCHEMA` from `aml_simulator.schema`, coupling live ingestion to the batch package; complexity hotspots in `build_neo4j_export_plan` (CC `68`), `TransactionGenerator.generate` (CC `46`), `build_features` (CC `35`), `bootstrap_population` (CC `27`), `account_features` (CC `26`). |
 | **Frontend React Dashboard** | `typescript@5.9.3` | `39` | `0` | **`1`** | `6` | Package-level dependency cycle `frontend/src → frontend/src/components → frontend/src` ([`frontend/src/App.jsx:13`](frontend/src/App.jsx#L13)) caused by [`frontend/src/components/NotificationsMenu.jsx:2`](frontend/src/components/NotificationsMenu.jsx#L2) importing `../api` (`frontend/src/api.js` at `src/` root; zero runtime file cycle—relocating `api.js` to `src/lib/api.js` breaks the package cycle); page component complexity signals in `MoneyTrailPage` (CC `48`), `AgentIntelligencePage` (CC `45`), `DriftPage` (CC `44`), `ScenariosPage` (CC `35`), `NetworkPage` (CC `29`), and `CaseManagementPage` (CC `25`). |
 
-**Diagram Gate Receipt (`archify finalize architecture --quality showcase`):**
-- `validate`: **pass** · `deliver`: **pass** · `check`: **pass** · `browser-check`: **pass**
-- `diagnostics`: **0** · `resolvedCrossovers`: **0** · `repositoryReferences`: **21/21 verified** at `7ccd5029ab51508fb5cdd85c92cd5bb74ef86500`
+**Current Diagram Gate Receipt (`archify finalize architecture --quality showcase`):**
+- `validate`: **pass** · `deliver`: **pass** · `check`: **pass** · `browser-check`: **failed to run to completion**
+- Chrome's DevTools read pipe ended before inspection (zero messages received), so viewport, readability, and theme checks remain unverified. The diagram source cites current project revision `28d7d39b0b3bfe1780e834903060ca12c8a13bdd`.
 
 ---
 
 ## Verification & Empirical Results
 
-Full live confusion matrices (`154,917` active accounts, Decision Precision `98.6%`), held-out multi-seed benchmarks (`XGBoost F1 0.91`, `Decision Fusion PR-AUC 0.979`), traffic realism scores (`87.4 / 100`), FraudGraph head-to-head comparisons, and Playwright UI captures are documented in **[PROOF.md](PROOF.md)**.
+Operational scorecards and historical offline evaluation results are documented in **[PROOF.md](PROOF.md)**. Offline benchmark metrics describe batch evaluation and should not be read as live-worker performance.

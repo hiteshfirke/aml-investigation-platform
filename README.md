@@ -6,7 +6,7 @@ A synthetic Indian bank runs continuously and writes bursty, per-second traffic 
 Decision Agent fuses their evidence into alerts, and an LLM investigator writes each case up. A FastAPI + React
 dashboard shows all of it live, with a hidden answer key to score the agents against.
 
-- **Research & verification docs:** [ARCHITECTURE.md](ARCHITECTURE.md) (Archify-verified architecture & code audit), [PROOF.md](PROOF.md) (live confusion matrices, held-out ablations, FraudGraph comparison, UI figures), and [paper/](paper/README.md) (IEEEtran LaTeX manuscript, BibTeX, CSV tables, SVG/PNG plots).
+- **Start here:** [Project Master Guide](docs/PROJECT_MASTER_GUIDE.md) explains the live system end to end. **Research & verification:** [ARCHITECTURE.md](ARCHITECTURE.md) (architecture diagram and code-analysis snapshot), [PROOF.md](PROOF.md) (live scorecards, held-out ablations, FraudGraph comparison, UI figures), and [paper/](paper/README.md) (IEEEtran LaTeX manuscript, BibTeX, CSV tables, SVG/PNG plots).
 
 ## Quick start (live mode)
 
